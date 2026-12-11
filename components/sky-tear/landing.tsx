@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, Files, GitCompareArrows, Network, ScanLine } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Files, GitCompareArrows, Network, ScanLine } from "lucide-react";
 import { GlareHover } from "@/components/magicui/landing-effects";
 import { brand } from "@/lib/brand";
 import { marketReaderComparisonPath, marketReaderReportPath } from "@/lib/samples";
@@ -15,6 +16,34 @@ const workflowLinks = [
   { label: "Compare versions", href: marketReaderComparisonPath, Icon: GitCompareArrows },
   { label: "Reports", href: "/app/reports", Icon: Files },
 ] as const;
+
+const modelEcosystems = [
+  { name: "Claude", logo: "claude" },
+  { name: "OpenAI", logo: "openai" },
+  { name: "Gemini", logo: "gemini" },
+  { name: "Qwen", logo: "qwen" },
+  { name: "DeepSeek", logo: "deepseek" },
+  { name: "Mistral", logo: "mistral" },
+] as const;
+
+function ModelEcosystems() {
+  return (
+    <section className="sky-models" aria-labelledby="sky-models-title">
+      <div className="sky-models-intro">
+        <h2 id="sky-models-title">AI model ecosystems</h2>
+        <p>Review skill code for any model.</p>
+      </div>
+      <ul className="sky-models-list" role="list">
+        {modelEcosystems.map(({ name, logo }) => (
+          <li key={logo}>
+            <Image src={`/images/models/${logo}.svg`} alt="" width={25} height={25} unoptimized />
+            <span>{name}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function WorkflowLinks() {
   return (
@@ -37,19 +66,22 @@ function Hero() {
       <div className="sky-hero-layout">
         <div className="sky-hero-copy">
           <h1 id="sky-hero-title">
-            <span>Understand what</span>{" "}<span>your AI skills</span>{" "}<span>can access.</span>
+            See what your <span>AI skills can access.</span>
           </h1>
-          <p>{brand.description}</p>
+          <p>Inspect skill code, see where credentials are sent, and review what changes before an update.</p>
           <div className="sky-hero-actions">
             <Link className="sky-hero-link magicui-glare-target" href="/analyze">
               Analyze a skill <ArrowUpRight size={18} aria-hidden="true" />
               <GlareHover />
             </Link>
-            <Link className="sky-sample-link" href={marketReaderReportPath}>Explore a sample report</Link>
+            <Link className="sky-sample-link" href={marketReaderReportPath}>
+              Explore a sample report <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
         </div>
         <TornSky scene="hero" />
       </div>
+      <ModelEcosystems />
     </section>
   );
 }
