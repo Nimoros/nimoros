@@ -1,0 +1,52 @@
+.aperture {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.stage, .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage { overflow: hidden; pointer-events: none; mask-image: var(--aperture-mask, none); }
+.stage canvas { display: none; }
+.stage[data-surface="webgl"] .webgl, .stage[data-surface="canvas"] .fallback { display: block; }
+
+/* Keep the silhouette in the layout while the browser initializes its drawing surface. */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  margin: auto;
+  aspect-ratio: 1;
+  max-width: 88%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 14deg, #282522 0deg, #8b7a68 2deg, #39342d 6deg, #282522 11.25deg);
+  mask-image: radial-gradient(ellipse, transparent 33%, #000 34% 70%, transparent 71%);
+  transform: rotate(-22deg) scaleX(.83);
+}
+.stage:is([data-surface="webgl"], [data-surface="canvas"])::before { display: none; }
+
+.playback {
+  position: absolute;
+  right: var(--aperture-control-right, 0px);
+  bottom: var(--aperture-control-bottom, 0px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #fff;
+  background: transparent;
+  pointer-events: auto;
+  visibility: hidden;
+}
+.stage:is([data-surface="webgl"], [data-surface="canvas"]) + .playback { visibility: visible; }
+.playback::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid #ffffff8c;
+  border-radius: inherit;
+  background: #12319ebf;
+  transition: background-color .16s, border-color .16s;
+}
+.playback svg { z-index: 1; }
+.playback:hover::before { background: var(--flowmead-blue); border-color: #fff; }
+.playback:focus-visible { outline: 2px solid #fff; outline-offset: -1px; }

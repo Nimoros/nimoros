@@ -1,0 +1,75 @@
+.card {
+  --inset: clamp(14px, 2vw, 24px);
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+  color: var(--ink);
+  background: var(--paper);
+  text-shadow: none;
+  pointer-events: auto;
+}
+
+.header { padding: 16px var(--inset) 14px; }
+.header h3 { font: 450 25px/1.15 var(--serif); letter-spacing: -.035em; }
+.header p { padding-top: 5px; color: var(--muted); font-size: 13px; }
+.card code, .row dt { font-family: var(--font-mono); }
+.header code { color: var(--ink); font-size: 12px; }
+
+.versions { margin: 0; }
+.row {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  border-top: 1px solid var(--hairline);
+  padding: 12px var(--inset);
+}
+.row dt { padding-top: 1px; font-size: 12px; }
+.row dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-width: 0;
+  margin: 0;
+}
+.destination { display: grid; gap: 2px; min-width: 0; }
+.destination span { color: var(--muted); font-size: 12px; }
+.destination code { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.result, .violation {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.result { color: var(--muted); }
+.violation { background: var(--ink); color: var(--paper); padding: 3px 7px; font-weight: 550; }
+.evidence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 10px;
+  background: var(--surface-muted);
+  border-top: 1px solid var(--hairline);
+  padding-inline: var(--inset);
+}
+.evidence code { color: var(--muted); font-size: 12px; }
+.evidence a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.evidence a:hover { text-decoration-thickness: 2px; }
+.evidence a:focus-visible { outline-offset: 0; }
+
+@container (max-width: 385px) {
+  .row dd { flex-direction: column; align-items: flex-start; }
+}

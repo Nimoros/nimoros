@@ -1,0 +1,207 @@
+import { gunzipSync } from "node:zlib";
+import { Parser } from "tar";
+import {
+  decodeSource, fileLimit, ignoredDirectories, inferredLanguage, isCodeKind, listLimit, manifestLimit, otherSource,
+  safeSourcePath, sensitivePath, sourceKind, sourceLimit, totalSourceLimit, type SourceFiles,
+} from "../analysis/source";
+import type { Project } from "../model";
+import { parseRepositoryInput, parseRepositoryScope } from "../repository";
+import { isRecord, readBytes, WorkspaceError } from "./http";
+
+const apiOrigin = "https://api.github.com";
+const archiveOrigin = "https://codeload.github.com";
+const archiveLimit = 16 * 1024 * 1024;
+const expandedLimit = 48 * 1024 * 1024;
+export type { SourceFile } from "../analysis/source";
+export type RepositorySource = SourceFiles & { project: Project & { repository: string; ref: string }; revision: string; ref: string; requestedRef?: string };
+
+async function githubRequest(url: string | URL, signal: AbortSignal, options: RequestInit = {}) {
+  try {
+    return await fetch(url, { cache: "no-store", redirect: "error", ...options, signal });
+  } catch (error) {
+    if (signal.aborted && signal.reason instanceof Error && signal.reason.name === "TimeoutError") {
+      throw new WorkspaceError("GitHub took too long to respond. Try the inspection again.", 504);
+    }
+    if (signal.aborted) throw error;
+    throw new WorkspaceError("Could not reach GitHub. Check the server connection and try again.", 502);
+  }
+}
+
+function checkResponse(response: Response, missing: string) {
+  if (response.ok) return;
+  void response.body?.cancel().catch(() => undefined);
+  if (response.status === 404 || response.status === 409) throw new WorkspaceError(missing, 404);
+  if (response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0") {
+    throw new WorkspaceError("GitHub's API rate limit was reached. Try again after it resets.", 429);
+  }
+  if (response.status === 403) throw new WorkspaceError("GitHub denied access to this repository.", 403);
+  throw new WorkspaceError("GitHub could not provide the repository contents. Try again.", 502);
+}
+
+export async function readRepositoryArchive(compressed: Buffer, scope = ""): Promise<SourceFiles> {
+  let expanded: Buffer;
+  try {
+    expanded = gunzipSync(compressed, { maxOutputLength: expandedLimit });
+  } catch (error) {
+    if (isRecord(error) && error.code === "ERR_BUFFER_TOO_LARGE") {
+      throw new WorkspaceError("The expanded repository exceeds the 48 MB inspection limit.", 413);
+    }
+    throw new WorkspaceError("GitHub returned an invalid repository archive.", 502);
+  }
+
+  const files: SourceFiles["files"] = [];
+  const unsupportedFiles: string[] = [];
+  const limits: string[] = [];
+  const paths = new Set<string>();
+  let omitted = 0;
+  let selectedBytes = 0;
+  let selectedFiles = 0;
+  let unsupported = 0;
+  const metadata: Pick<SourceFiles, "manifest" | "skill" | "packageMetadata"> = {};
+  const excludedFiles: string[] = [];
+  let foundScope = !scope;
+
+  function skip(path: string) {
+    unsupported++;
+    if (unsupportedFiles.length < listLimit) unsupportedFiles.push(path);
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    const parser = new Parser({ strict: true, onReadEntry(entry) {
+      const parts = entry.path.split("/");
+      const path = parts.slice(1).join("/").replace(/\/$/, "");
+      if (!safeSourcePath(entry.path.replace(/\/$/, "")) || !safeSourcePath(path) ||
+        (scope && path !== scope && !path.startsWith(scope + "/")) || paths.has(path)) {
+        entry.resume();
+        return;
+      }
+      if (path !== scope || entry.type === "Directory") foundScope = true;
+      const relative = scope ? path.slice(scope.length + 1) : path;
+      const kind = sourceKind(relative);
+      const excluded = sensitivePath(path) || path.split("/").some(part => ignoredDirectories.has(part));
+      if (excluded) {
+        if (excludedFiles.length < listLimit && (entry.type !== "Directory" || ignoredDirectories.has(relative.split("/").at(-1) ?? ""))) {
+          excludedFiles.push(path);
+        }
+      } else if (otherSource.test(path) || (kind && (entry.type !== "File" || entry.size > (isCodeKind(kind) ? sourceLimit : manifestLimit)))) {
+        if (kind !== "probe") skip(path);
+      } else if (kind) {
+        if (isCodeKind(kind) && (selectedFiles >= fileLimit || selectedBytes + entry.size > totalSourceLimit)) omitted++;
+        else {
+          paths.add(path);
+          if (isCodeKind(kind)) {
+            selectedBytes += entry.size;
+            selectedFiles++;
+          }
+          const chunks: Buffer[] = [];
+          entry.on("data", (chunk: Buffer) => chunks.push(chunk));
+          entry.on("end", () => {
+            try {
+              const text = decodeSource(Buffer.concat(chunks, entry.size));
+              if (isCodeKind(kind)) {
+                const language = kind === "probe" ? inferredLanguage(relative, text) : undefined;
+                if (kind === "code" || language) {
+                  files.push({ path, text, ...(language ? { language } : {}) });
+                  return;
+                }
+              } else metadata[kind] = text;
+            } catch {
+              if (kind !== "probe") skip(path);
+            }
+            if (isCodeKind(kind)) { selectedFiles--; selectedBytes -= entry.size; }
+          });
+        }
+      }
+      entry.resume();
+    } });
+    parser.once("end", resolve);
+    parser.once("error", () => reject(new WorkspaceError("GitHub returned an invalid repository archive.", 502)));
+    parser.end(expanded);
+  });
+
+  if (!foundScope) throw new WorkspaceError("This skill directory was not found at the selected commit.", 404);
+  if (omitted) limits.push(`${omitted} supported files exceeded the ${fileLimit}-file or 10 MB cumulative source limit.`);
+  if (unsupported > unsupportedFiles.length) limits.push(`${unsupported - unsupportedFiles.length} additional skipped files are outside the displayed list.`);
+  files.sort((a, b) => a.path.localeCompare(b.path));
+  unsupportedFiles.sort();
+  return { files, unsupportedFiles, limits, scope, ...metadata, ...(excludedFiles.length ? { excludedFiles } : {}) };
+}
+
+async function repositoryDetails(value: string, reference: string, signal: AbortSignal) {
+  let input: ReturnType<typeof parseRepositoryInput>;
+  try {
+    input = parseRepositoryInput(value, reference);
+  } catch (error) {
+    throw new WorkspaceError(error instanceof Error ? error.message : "Enter a valid repository address.", 400);
+  }
+  const headers = new Headers({
+    accept: "application/vnd.github+json",
+    "user-agent": "Flowmead repository inspection",
+    "x-github-api-version": "2026-03-10",
+  });
+  if (process.env.GITHUB_TOKEN) headers.set("authorization", `Bearer ${process.env.GITHUB_TOKEN}`);
+
+  const repoPath = `${apiOrigin}/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repository)}`;
+  const info = await githubRequest(repoPath, signal, { headers });
+  checkResponse(info, "This public GitHub repository was not found.");
+  const meta: unknown = JSON.parse((await readBytes(info, 256 * 1024, "The repository metadata is too large.")).toString());
+  if (!isRecord(meta) || meta.private !== false || meta.visibility !== "public") {
+    throw new WorkspaceError("Choose a public GitHub repository.", 400);
+  }
+  if (typeof meta.full_name !== "string" || typeof meta.default_branch !== "string" ||
+    typeof meta.id !== "number" || !Number.isSafeInteger(meta.id) || meta.id <= 0) {
+    throw new WorkspaceError("GitHub returned incomplete repository information.", 502);
+  }
+  const project = {
+    id: `github-${meta.id}`,
+    name: meta.full_name,
+    description: typeof meta.description === "string" && meta.description.trim() ? meta.description.slice(0, 500) : "Public GitHub repository",
+    repository: `https://github.com/${meta.full_name}`,
+    ref: meta.default_branch,
+  };
+  return { repoPath, headers, project, ref: input.ref || project.ref };
+}
+
+export async function describeRepository(value: string, requestSignal: AbortSignal) {
+  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(15_000)]);
+  return (await repositoryDetails(value, "", signal)).project;
+}
+
+export async function loadRepository(value: string, reference: string, requestSignal: AbortSignal, directory = ""): Promise<RepositorySource> {
+  let scope: string;
+  try { scope = parseRepositoryScope(directory); }
+  catch (error) { throw new WorkspaceError((error as Error).message, 400); }
+  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(25_000)]);
+  const { repoPath, headers, project, ref } = await repositoryDetails(value, reference, signal);
+  headers.set("accept", "application/vnd.github.sha");
+  const commit = await githubRequest(`${repoPath}/commits/${encodeURIComponent(ref)}`, signal, { headers });
+  checkResponse(commit, "GitHub could not find this branch, tag, or commit.");
+  const commitBody = (await readBytes(commit, 2 * 1024 * 1024, "The commit response is too large.")).toString().trim();
+  const revision = commitBody.startsWith("{") ? (JSON.parse(commitBody) as { sha?: string })?.sha : commitBody;
+  if (typeof revision !== "string" || !/^[a-f0-9]{40}$/i.test(revision)) {
+    throw new WorkspaceError("GitHub did not return a valid commit identifier.", 502);
+  }
+
+  headers.set("accept", "application/vnd.github+json");
+  const redirect = await githubRequest(`${repoPath}/tarball/${revision}`, signal, { headers, redirect: "manual" });
+  const location = redirect.headers.get("location");
+  if (redirect.status !== 302 || !location) {
+    checkResponse(redirect, "The archive for this commit is unavailable.");
+    throw new WorkspaceError("GitHub did not provide an archive link.", 502);
+  }
+  const archiveURL = new URL(location);
+  void redirect.body?.cancel().catch(() => undefined);
+  if (archiveURL.origin !== archiveOrigin || archiveURL.username || archiveURL.password) {
+    throw new WorkspaceError("GitHub returned an unexpected archive address.", 502);
+  }
+  const archive = await githubRequest(archiveURL, signal);
+  checkResponse(archive, "The archive for this commit is unavailable.");
+  const contents = await readRepositoryArchive(await readBytes(archive, archiveLimit, "The repository archive exceeds the 16 MB download limit."), scope);
+  return {
+    ...contents,
+    revision,
+    ref,
+    requestedRef: reference.trim(),
+    project,
+  };
+}

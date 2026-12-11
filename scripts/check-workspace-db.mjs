@@ -1,0 +1,47 @@
+import nextEnv from "@next/env";
+import { createPostgresClient } from "../lib/server/postgres-client.mjs";
+
+nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV === "development", { info() {}, error() {} });
+
+class ConfigurationError extends Error {}
+
+async function checkDatabase() {
+  const { DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL } = process.env;
+  if (!DATABASE_URL) throw new ConfigurationError("Set DATABASE_URL before checking storage.");
+  const sql = createPostgresClient(DATABASE_URL, 1);
+  try {
+    const [table] = await sql`SELECT relkind, relrowsecurity FROM pg_class WHERE oid = to_regclass('public.reports')`;
+    if (table?.relkind !== "r") throw new ConfigurationError("Table public.reports is missing. Run npm run db:migrate.");
+    if (!table.relrowsecurity) throw new ConfigurationError("Enable row-level security on public.reports.");
+    await sql`SELECT id FROM public.reports LIMIT 0`;
+    const exposed = await sql`SELECT 1 FROM pg_roles r
+      CROSS JOIN (VALUES ('public', 'public.reports'), ('nimoros', 'nimoros.reports')) AS target(schema_name, relation)
+      WHERE r.rolname IN ('anon', 'authenticated') AND has_schema_privilege(r.oid, target.schema_name, 'usage')
+      AND (has_table_privilege(r.oid, target.relation, 'select,insert,update,delete,truncate,references,trigger')
+        OR has_any_column_privilege(r.oid, target.relation, 'select,insert,update,references'))`;
+    if (exposed.length) throw new ConfigurationError("Public API roles have workspace report privileges. Check table and schema permissions.");
+    console.log("Verified Table Editor → public → reports, row-level security, and workspace permissions.");
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY;
+  if (!NEXT_PUBLIC_SUPABASE_URL && !key) return;
+  if (!NEXT_PUBLIC_SUPABASE_URL || !key) throw new ConfigurationError("Set both the Supabase URL and publishable key.");
+  const endpoint = new URL("/auth/v1/settings", NEXT_PUBLIC_SUPABASE_URL);
+  if (endpoint.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)) {
+    throw new ConfigurationError("Use HTTPS for the hosted Supabase API.");
+  }
+  const response = await fetch(endpoint, { headers: { apikey: key }, redirect: "error", signal: AbortSignal.timeout(10000) });
+  if (!response.ok) throw new ConfigurationError("Supabase rejected the public API configuration (HTTP " + response.status + ").");
+  console.log("Supabase URL and publishable key verified.");
+}
+
+try {
+  await checkDatabase();
+} catch (error) {
+  // Connection and URL parsing errors can contain credentials. Print only our own checks or a code.
+  if (error instanceof ConfigurationError) console.error(error.message);
+  else console.error("Workspace database check failed" + (/^[A-Z0-9_]{2,48}$/.test(error.code || "") ? " (" + error.code + ")." : "."));
+  process.exitCode = 1;
+}

@@ -1,0 +1,239 @@
+.ws-inspection-tabs, .ws-inspection-tab { max-width: var(--ws-form-width); }
+.ws-inspection-tab .ws-command { margin-block: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ws-inspection-tab .ws-notice { overflow-wrap: anywhere; }
+.ws-inspection-tab .ws-notice > div { min-width: 0; }
+
+.ws-repository-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: var(--ws-panel-padding) var(--ws-panel-padding) 0;
+}
+
+.ws-repository-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 var(--ws-section-size)/1.15 var(--ws-serif);
+  letter-spacing: -.035em;
+}
+
+.ws-repository-title p {
+  margin-top: 4px;
+  color: var(--ws-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ws-repository-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--ws-edge);
+  border-radius: 99px;
+  background: var(--ws-panel);
+  color: var(--ws-ink);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.ws-repository-status:is([data-status="queued"], [data-status="cancelled"]) {
+  border-style: dashed;
+  color: var(--ws-muted);
+}
+
+.ws-repository-status[data-status="failed"] {
+  border-color: var(--ws-primary-fill);
+  background: var(--ws-primary-fill);
+  color: var(--ws-primary-ink);
+}
+
+.ws-repository-form { padding: var(--ws-panel-padding); }
+.ws-repository-form .ws-field { margin: 0; }
+.ws-repository-form .ws-field small { overflow-wrap: anywhere; }
+.ws-repository-form :is(input, select):disabled { opacity: .7; }
+
+.ws-repository-url {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.ws-repository-url svg {
+  position: absolute;
+  inset-inline-start: 11px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  color: var(--ws-muted);
+}
+
+.ws-repository-url > input { padding-inline-start: 36px; }
+
+.ws-repository-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 10px;
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.ws-repository-options legend {
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0 0 4px;
+  border-bottom: 1px solid var(--ws-line);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ws-repository-option-row { display: flex; flex: 2 1 26rem; flex-wrap: wrap; gap: 8px 10px; min-width: 0; }
+.ws-repository-option-row > label { flex: 1 1 175px; }
+.ws-repository-options > .ws-field { flex: 1 1 13rem; }
+
+.ws-repository-progress {
+  padding: 0 var(--ws-panel-padding);
+  border-top: 1px solid var(--ws-line);
+}
+
+.ws-repository-progress summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--ws-control-height);
+  padding-block: 4px;
+  color: var(--ws-ink);
+  font-size: 13px;
+  font-weight: 550;
+  list-style: none;
+}
+
+.ws-repository-progress summary::-webkit-details-marker { display: none; }
+.ws-repository-progress summary:focus-visible { outline: 2px solid var(--ws-brand); outline-offset: 0; }
+.ws-repository-progress details[open] summary > svg { transform: rotate(180deg); }
+.ws-repository-progress .ws-notice, .ws-repository-report { margin: 0 0 8px; }
+
+.ws-repository-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0 8px;
+  list-style: none;
+}
+
+.ws-repository-steps li {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ws-repository-steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: 25px -8px;
+  inset-inline-start: 12px;
+  width: 1px;
+  background: var(--ws-line);
+}
+
+.ws-repository-step-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 25px;
+  block-size: 25px;
+  border: 1px solid var(--ws-line);
+  border-radius: 50%;
+  background: var(--ws-surface);
+  color: var(--ws-muted);
+}
+
+.ws-repository-steps li[data-state="current"] .ws-repository-step-icon {
+  border-color: var(--ws-primary-fill);
+  background: var(--ws-primary-fill);
+  color: var(--ws-primary-ink);
+}
+
+.ws-repository-steps li[data-state="complete"] .ws-repository-step-icon {
+  border-color: var(--ws-edge);
+  color: var(--ws-ink);
+}
+
+.ws-repository-steps strong { font-size: 13px; font-weight: 550; }
+.ws-repository-steps p { color: var(--ws-muted); font-size: 12px; line-height: 1.45; }
+
+.ws-repository-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 14px;
+  padding: 4px var(--ws-panel-padding);
+  border-top: 1px solid var(--ws-line);
+  background: var(--ws-surface);
+}
+
+.ws-repository-scope p {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--ws-muted);
+  font-size: 13px;
+}
+
+.ws-repository-scope p svg { margin-top: 2px; }
+.ws-repository-scope code, .ws-inspection-tab p code { font: 12px var(--ws-mono); }
+.ws-repository-scope a { min-height: 28px; }
+
+.ws-job-list { margin-top: var(--ws-section-space); }
+.ws-job-list h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--ws-line);
+  font: 400 var(--ws-section-size)/1.15 var(--ws-serif);
+  letter-spacing: -.035em;
+}
+
+.ws-job-list ul { margin: 0; padding: 0; list-style: none; }
+.ws-job-list li { border-bottom: 1px solid var(--ws-line); }
+.ws-job-list a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 4px;
+  overflow-wrap: anywhere;
+}
+
+.ws-job-list a:hover { background: var(--ws-surface); }
+.ws-job-list a:focus-visible { outline-offset: -2px; }
+.ws-job-list a > svg { color: var(--ws-muted); }
+.ws-repository-history-source { flex: 1; min-width: 0; }
+.ws-repository-history-source strong, .ws-repository-history-source small { display: block; }
+.ws-repository-history-source strong { font-size: 14px; font-weight: 550; }
+.ws-repository-history-source small { color: var(--ws-muted); font-size: 12px; }
+.ws-job-list .ws-repository-status { max-width: 45%; }
+
+@media (max-width: 540px) {
+  .ws-job-list a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .ws-job-list .ws-repository-status { grid-row: 2; justify-self: start; max-width: 100%; }
+  .ws-job-list a > svg { grid-column: 2; grid-row: 1 / 3; }
+}
+
+@media (pointer: coarse) {
+  .ws-repository-scope a { min-height: 44px; }
+}

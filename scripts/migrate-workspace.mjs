@@ -1,0 +1,128 @@
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { parseArgs } from "node:util";
+import nextEnv from "@next/env";
+import { createPostgresClient } from "../lib/server/postgres-client.mjs";
+
+const schema = new URL("../lib/server/postgres-schema.sql", import.meta.url);
+const usage = "Usage: node scripts/migrate-workspace.mjs [--import-sqlite [path]]";
+const sourceColumns = {
+  projects: "workspace, id, data, policy",
+  reports: "workspace, id, project, created_at, data, decision",
+  policy_versions: "workspace, project, version, data, saved_at",
+  workspace_preferences: "workspace, data",
+  workspace_activity: "workspace, created_at, data, id AS sqlite_id",
+  scan_jobs: "workspace, id, status, updated_at, data",
+  finding_reviews: "workspace, report, finding, data",
+  comparisons: "workspace, id, data, created_at",
+  access_baselines: "workspace, scope_key, report, selected_at",
+};
+
+class MigrationError extends Error {}
+
+async function insertRows(tx, table, rows) {
+  let inserted = 0;
+  let batch = [];
+  const target = table === "reports" ? "public.reports" : "nimoros." + table;
+  async function flush() {
+    const result = await tx`INSERT INTO ${tx(target)} ${tx(batch)} ON CONFLICT DO NOTHING`;
+    inserted += result.count;
+    batch = [];
+  }
+  for (const row of rows) {
+    batch.push(row);
+    if (batch.length === 20) await flush();
+  }
+  if (batch.length) await flush();
+  return inserted;
+}
+
+async function importWorkspaces(sql, filename) {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(filename, { readOnly: true });
+  try {
+    db.exec("PRAGMA busy_timeout = 5000; BEGIN");
+    const tables = new Set(db.prepare("SELECT name FROM sqlite_schema WHERE type = 'table'").all().map(row => row.name));
+    if (!["workspaces", "projects", "reports"].every(table => tables.has(table))) {
+      throw new MigrationError("The SQLite file does not contain the workspace, project and report tables.");
+    }
+    const version = db.prepare("PRAGMA user_version").get().user_version;
+    const queries = Object.entries(sourceColumns).filter(([table]) => tables.has(table)).map(([table, columns]) => {
+      const order = table === "workspace_activity" ? " ORDER BY id" : "";
+      return [table, db.prepare(`SELECT ${columns} FROM ${table} WHERE workspace = ?${order}`)];
+    });
+    if (version < 2) {
+      // Original installations stored policy history on project and report records.
+      queries.push(["policy_versions", db.prepare(`SELECT workspace, id AS project, json_extract(policy, '$.version') AS version,
+        policy AS data, NULL AS saved_at FROM projects WHERE workspace = ? AND policy IS NOT NULL`)]);
+      queries.push(["policy_versions", db.prepare(`SELECT workspace, project, json_extract(data, '$.policy.version') AS version,
+        json_extract(data, '$.policy') AS data, NULL AS saved_at FROM reports WHERE workspace = ?
+        AND json_extract(data, '$.provenance') = 'repository' AND json_type(data, '$.policy') = 'object'`)]);
+    }
+    let workspaces = 0;
+    let reports = 0;
+    for (const workspace of db.prepare("SELECT id, revision FROM workspaces ORDER BY id").iterate()) {
+      const result = await sql.begin(async tx => {
+        await tx`SELECT pg_advisory_xact_lock(hashtextextended(${workspace.id}, 0))`;
+        const added = await tx`INSERT INTO nimoros.workspaces ${tx(workspace)} ON CONFLICT (id) DO NOTHING`;
+        let copied = 0;
+        let copiedReports = 0;
+        for (const [table, statement] of queries) {
+          const count = await insertRows(tx, table, statement.iterate(workspace.id));
+          copied += count;
+          if (table === "reports") copiedReports += count;
+        }
+        if (!added.count && copied) {
+          await tx`UPDATE nimoros.workspaces SET revision = greatest(revision + 1, ${workspace.revision})
+            WHERE id = ${workspace.id}`;
+        }
+        return { workspaces: added.count, reports: copiedReports };
+      });
+      workspaces += result.workspaces;
+      reports += result.reports;
+    }
+    console.log(`SQLite import complete. Added ${workspaces} workspaces and ${reports} reports.`);
+  } finally {
+    db.close();
+  }
+}
+
+async function migrate() {
+  const { values, positionals } = parseArgs({
+    options: { "import-sqlite": { type: "boolean" }, help: { type: "boolean" } }, allowPositionals: true,
+  });
+  if (values.help) { console.log(usage); return; }
+  if (positionals.length > (values["import-sqlite"] ? 1 : 0)) throw new MigrationError(usage);
+  nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV === "development", { info() {}, error() {} });
+  const connection = process.env.DIRECT_URL || process.env.DATABASE_URL;
+  if (!connection) throw new MigrationError("Set DIRECT_URL or DATABASE_URL before migrating.");
+  const sql = createPostgresClient(connection, 1);
+  try {
+    const ddl = await readFile(schema, "utf8");
+    await sql.begin(async tx => {
+      await tx`SELECT pg_advisory_xact_lock(hashtextextended('nimoros.schema', 0))`;
+      await tx.unsafe(ddl).simple();
+    });
+    console.log("PostgreSQL workspace schema is ready.");
+    if (values["import-sqlite"]) {
+      const filename = resolve(positionals[0] || process.env.FLOWMEAD_DB_PATH || ".flowmead/workspace.sqlite");
+      await importWorkspaces(sql, filename);
+    }
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+try {
+  await migrate();
+} catch (error) {
+  if (error instanceof MigrationError) console.error(error.message);
+  else if (error.code?.startsWith("ERR_PARSE_ARGS")) console.error(usage);
+  else if (error.code === "NM001") console.error("Migration stopped. An existing relation already occupies public.reports. No schema changes were committed.");
+  else if (error.code === "NM002") console.error("Migration stopped. The existing nimoros.reports relation does not match the workspace schema. No schema changes were committed.");
+  else {
+    const code = /^[A-Z0-9_]{2,48}$/.test(error.code ?? "") ? ` (${error.code})` : "";
+    console.error(`Workspace migration failed${code}. Check the database connection, schema privileges and SQLite source, then retry.`);
+  }
+  process.exitCode = 1;
+}

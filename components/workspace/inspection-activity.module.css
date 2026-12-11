@@ -1,0 +1,180 @@
+.card {
+  container-type: inline-size;
+  min-width: 0;
+  border: 1px solid var(--ws-line);
+  background: var(--ws-panel);
+  font-variant-numeric: tabular-nums;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  padding: var(--ws-panel-padding);
+  border-bottom: 1px solid var(--ws-line);
+}
+
+.header h2 {
+  font: 400 var(--ws-section-size)/1.15 var(--ws-serif);
+  letter-spacing: -.035em;
+}
+.header p, .total, .legend, .detail {
+  color: var(--ws-muted);
+  font-size: 13px;
+}
+.header p { margin-top: 3px; }
+.periods {
+  display: inline-flex;
+  border: 1px solid var(--ws-line);
+  background: var(--ws-surface);
+  padding: 2px;
+}
+.periods button {
+  min-width: 40px;
+  min-height: 29px;
+  padding: 3px 8px;
+  color: var(--ws-muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+.periods button:hover { color: var(--ws-ink); }
+.periods button[aria-pressed=true] {
+  background: var(--ws-primary-fill);
+  color: var(--ws-primary-ink);
+}
+.periods button:focus-visible { z-index: 1; }
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  padding: var(--ws-panel-padding) var(--ws-panel-padding) 0;
+}
+.total strong {
+  color: var(--ws-ink);
+  font-size: 28px;
+  font-weight: 530;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+}
+
+.figure { --axis-gutter: 32px; margin: 0; }
+.plot, .dates { margin-inline: calc(var(--ws-panel-padding) + var(--axis-gutter)) calc(var(--ws-panel-padding) + 8px); }
+.plot {
+  position: relative;
+  height: clamp(140px, 15cqi, 185px);
+  margin-top: 27px;
+  border-left: 1px solid var(--ws-line);
+}
+.scale, .columns {
+  position: absolute;
+  inset: 0;
+}
+.scale { pointer-events: none; }
+.tick {
+  position: absolute;
+  width: 100%;
+  border-bottom: 1px dashed var(--ws-line);
+}
+.tick:first-child { border-bottom: 1px solid var(--ws-edge); }
+.tick > span {
+  position: absolute;
+  right: calc(100% + 7px);
+  transform: translateY(-50%);
+  color: var(--ws-muted);
+  font-size: 11px;
+  line-height: 1;
+}
+.columns, .dates { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.column {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+}
+.column[data-active=true] { background: color-mix(in srgb, var(--ws-ink) 5%, transparent); }
+.column:focus-visible { z-index: 1; outline-offset: -2px; }
+.bar {
+  position: relative;
+  width: min(56%, 66px);
+  min-height: 1px;
+  border-radius: 3px 3px 0 0;
+  background: color-mix(in srgb, var(--ws-ink) 74%, var(--ws-panel));
+}
+.column[data-active=true] .bar, .legend::before { background: var(--ws-ink); }
+.value {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ws-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.dates > span {
+  position: relative;
+  height: 31px;
+  text-align: center;
+}
+.dates > span::before {
+  content: "";
+  display: block;
+  margin: 0 auto 4px;
+  width: 1px;
+  height: 4px;
+  background: var(--ws-edge);
+}
+.dates > span > span {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--ws-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.empty {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: max-content;
+  max-width: 95%;
+  transform: translate(-50%, -50%);
+  padding: 4px 10px;
+  background: var(--ws-panel);
+  color: var(--ws-muted);
+  text-align: center;
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 7px var(--ws-panel-padding);
+  border-top: 1px solid var(--ws-line);
+  background: var(--ws-surface);
+}
+.legend, .detail { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.legend { align-items: center; }
+.legend::before { content: ""; width: 8px; height: 8px; }
+.detail strong { color: var(--ws-ink); font-weight: 550; }
+
+@container (max-width: 750px) {
+  .dates > span[data-medium=false] > span { display: none; }
+}
+@container (max-width: 480px) {
+  .figure { --axis-gutter: 24px; }
+  .dates > span[data-narrow=false] > span { display: none; }
+  .dates > span[data-narrow=true] > span { display: inline; }
+  .dates > span:last-child > span { left: auto; right: -6px; transform: none; }
+  .column[data-active=false] .value { display: none; }
+}
+@media (pointer: coarse) {
+  .periods button { min-width: 44px; min-height: 40px; }
+}

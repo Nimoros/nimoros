@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "flowmead.policy/v1",
+  "name": "Market Reader",
+  "defaultDecision": "review",
+  "operations": {
+    "network.request": "allow",
+    "environment.read": "allow",
+    "wallet.sign": "deny",
+    "wallet.sendTransaction": "deny",
+    "process.spawn": "deny"
+  },
+  "credentials": [{
+    "source": { "kind": "environment", "name": "MARKET_API_KEY" },
+    "allowedUses": [{ "origin": "https://api.market.example", "method": "GET", "placement": "header", "headerName": "Authorization" }],
+    "otherwise": "deny"
+  }],
+  "unknowns": "review"
+}

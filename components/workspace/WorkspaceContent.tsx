@@ -1,0 +1,18 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { refreshWorkspace } from "@/lib/store";
+import { useWorkspace } from "@/lib/use-review";
+
+export default function WorkspaceContent({ children }: { children: ReactNode }) {
+  const { status, error } = useWorkspace();
+  if (status === "loading") return <p role="status">Loading workspace…</p>;
+  if (status === "error") return (
+    <div className="ws-empty ws-panel" role="alert">
+      <h2>Workspace unavailable</h2>
+      <p>{error}</p>
+      <button className="ws-button ws-primary" type="button" onClick={() => void refreshWorkspace()}>Try again</button>
+    </div>
+  );
+  return children;
+}

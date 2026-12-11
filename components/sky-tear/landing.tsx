@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { ArrowUpRight, ChevronDown, Files, GitCompareArrows, Network, ScanLine } from "lucide-react";
+import { GlareHover } from "@/components/magicui/landing-effects";
+import { brand } from "@/lib/brand";
+import { marketReaderComparisonPath, marketReaderReportPath } from "@/lib/samples";
+import { FeatureShowcase } from "./FeatureShowcase";
+import { LandingNav } from "./LandingActions";
+import { InspectionStart } from "./InspectionStart";
+import { MarketReaderComparison } from "./MarketReaderComparison";
+import { TornSky } from "./TornSky";
+
+const workflowLinks = [
+  { label: "Inspect", href: "/app/inspect", Icon: ScanLine },
+  { label: "Access map", href: marketReaderReportPath + "?tab=access-map", Icon: Network },
+  { label: "Compare versions", href: marketReaderComparisonPath, Icon: GitCompareArrows },
+  { label: "Reports", href: "/app/reports", Icon: Files },
+] as const;
+
+function WorkflowLinks() {
+  return (
+    <nav className="sky-workflow-strip" aria-label="Inspection workflow">
+      {workflowLinks.map(({ label, href, Icon }) => (
+        <Link key={href} href={href} className="magicui-glare-target">
+          <Icon size={20} aria-hidden="true" />
+          {label}
+          <GlareHover />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function Hero() {
+  return (
+    <section className="sky-masthead" aria-labelledby="sky-hero-title">
+      <LandingNav />
+      <div className="sky-hero-layout">
+        <div className="sky-hero-copy">
+          <h1 id="sky-hero-title">
+            <span>Understand what</span>{" "}<span>your AI skills</span>{" "}<span>can access.</span>
+          </h1>
+          <p>{brand.description}</p>
+          <div className="sky-hero-actions">
+            <Link className="sky-hero-link magicui-glare-target" href="/analyze">
+              Analyze a skill <ArrowUpRight size={18} aria-hidden="true" />
+              <GlareHover />
+            </Link>
+            <Link className="sky-sample-link" href={marketReaderReportPath}>Explore a sample report</Link>
+          </div>
+        </div>
+        <TornSky scene="hero" />
+      </div>
+    </section>
+  );
+}
+
+function NightBand() {
+  return (
+    <TornSky scene="night">
+      <div className="sky-night-content">
+        <div className="sky-night-copy">
+          <h2 id="sky-night-title">
+            <span className="sky-line"><span>Review changes</span></span>{" "}
+            <span className="sky-line"><span>before you update.</span></span>
+          </h2>
+          <p>In the Market Reader sample, v1.1 adds one request. Follow the API key to see why the update needs review.</p>
+        </div>
+        <MarketReaderComparison />
+      </div>
+    </TornSky>
+  );
+}
+
+function InspectionFaq() {
+  return (
+    <section className="sky-faq" aria-labelledby="sky-faq-title">
+      <div>
+        <h2 id="sky-faq-title">Inspection FAQ</h2>
+        <Link className="sky-faq-guide" href="/docs">Read the documentation <ArrowUpRight size={15} aria-hidden="true" /></Link>
+      </div>
+      <div className="sky-faq-list">
+        <details open>
+          <summary>Does NIMOROS run the skill’s code?<ChevronDown size={18} aria-hidden="true" /></summary>
+          <p>NIMOROS reads the source files as text to identify access patterns without executing the skill.</p>
+        </details>
+        <details>
+          <summary>Which files can NIMOROS inspect?<ChevronDown size={18} aria-hidden="true" /></summary>
+          <p>It checks source files across languages, including Python, Java, Rust, Go, JavaScript and TypeScript, as well as tagged code blocks in <code>SKILL.md</code>.</p>
+        </details>
+        <details>
+          <summary>When is my imported report saved?<ChevronDown size={18} aria-hidden="true" /></summary>
+          <p>A local JSON report stays in the current browser tab until you choose <strong>Save to workspace</strong> to keep a copy.</p>
+        </details>
+      </div>
+    </section>
+  );
+}
+
+export function SkyTearLanding({ fontClassName }: { fontClassName: string }) {
+  return (
+    <main className={`sky-tear ${fontClassName}`} id="main-content" tabIndex={-1}>
+      <Hero />
+      <WorkflowLinks />
+      <FeatureShowcase />
+      <NightBand />
+      <InspectionStart />
+      <InspectionFaq />
+      <footer className="sky-footer">
+        <div className="sky-footer-identity">
+          <p>© 2026 {brand.name}</p>
+          <a className="sky-footer-x" href="https://x.com/nimorosai" target="_blank" rel="noopener noreferrer"
+            aria-label="NIMOROS on X (@nimorosai, opens in a new tab)">
+            <svg aria-hidden="true" width="16" height="17" viewBox="0 0 1200 1227" fill="currentColor">
+              <path d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/>
+            </svg>
+            @nimorosai
+          </a>
+        </div>
+        <nav aria-label="Footer navigation">
+          <Link href="/docs#privacy">Privacy</Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/docs">Documentation</Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/app">Workspace</Link>
+        </nav>
+      </footer>
+    </main>
+  );
+}

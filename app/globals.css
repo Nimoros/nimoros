@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --nimoros-paper: #fff;
+  --nimoros-paper-hover: #dedede;
+  --nimoros-ink: #121212;
+  --nimoros-ink-hover: #333;
+  --nimoros-muted: #5a5a5a;
+  --nimoros-line: #e5e5e5;
+  --nimoros-edge: #929292;
+  --nimoros-surface: #f5f5f5;
+  --nimoros-raised: #ebebeb;
+  --nimoros-dark: #0b0b0b;
+  --nimoros-dark-panel: #161616;
+  --nimoros-dark-surface: #222;
+  --nimoros-dark-raised: #303030;
+  --nimoros-dark-line: #343434;
+  --nimoros-dark-edge: #696969;
+  --nimoros-dark-muted: #bcbcbc;
+  --nimoros-backdrop: #bdbdbd;
+  --nimoros-overlay: #0009;
+  --public-page-inset: max(clamp(18px, 4.8vw, 72px), calc((100% - 82rem) / 2));
+
+  --canvas: var(--nimoros-paper);
+  --surface: var(--nimoros-surface);
+  --surface-raised: var(--nimoros-raised);
+  --ink: var(--nimoros-ink);
+  --muted: var(--nimoros-muted);
+  --line: var(--nimoros-line);
+  --accent: var(--nimoros-ink);
+  --font-sans: var(--geist-sans), Arial, sans-serif;
+  --font-mono: var(--geist-mono), ui-monospace, SFMono-Regular, Consolas, monospace;
+  --flowmead-blue: var(--accent);
+  --flowmead-navy: var(--nimoros-dark-panel);
+  --flowmead-display: Newsreader, Georgia, serif;
+  --flowmead-sans: Geist, var(--font-sans);
+}
+* { box-sizing: border-box; }
+html { background: var(--canvas); scroll-padding-top: 84px; scrollbar-color: var(--nimoros-edge) transparent; }
+body { margin: 0; color: var(--ink); background: var(--canvas); accent-color: var(--accent); font: 400 16px/1.5 var(--font-sans); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; }
+button, select, summary, label[for] { cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: inherit; text-decoration: none; }
+a, button, input, textarea, select, summary, [tabindex] { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+button, a { touch-action: manipulation; }
+::selection { background: var(--accent); color: var(--canvas); }
+.brand-wordmark { display: inline-flex; align-items: center; gap: 8px; font: 500 19px/1 var(--flowmead-sans); letter-spacing: -.05em; }
+.brand-wordmark-disc {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--brand-disc-size, 32px);
+  height: var(--brand-disc-size, 32px);
+}
+.brand-wordmark-disc img { width: 100%; height: 100%; object-fit: contain; filter: grayscale(1); }
+.skip-link { position:fixed; left:12px; top:12px; z-index:100; transform:translateY(-200%); padding:12px 16px; background:var(--ink); color:var(--canvas); border-radius:5px; }
+.skip-link:focus { transform:none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}

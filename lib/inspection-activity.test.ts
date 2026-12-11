@@ -1,0 +1,78 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { inspectionActivity, type ActivityPeriod } from "./inspection-activity";
+
+const hour = 60 * 60 * 1000;
+const reportAt = (time: number) => ({ createdAt: new Date(time).toISOString() });
+
+test("24 hours includes the window edges and assigns shared boundaries to the next interval", () => {
+  const now = Date.parse("2026-12-11T12:15:30.987Z");
+  const start = now - 24 * hour;
+  const reports = [now, start - 1, now + 1, start + 2 * hour, start, now - 1, start + 2 * hour - 1].map(reportAt);
+  const activity = inspectionActivity([...reports, { createdAt: "invalid" }], now, 1);
+  assert.deepEqual(activity.buckets.map(bucket => bucket.start), Array.from({ length: 12 }, (_, i) => start + i * 2 * hour));
+  assert.deepEqual(activity.buckets.map(bucket => bucket.end), Array.from({ length: 12 }, (_, i) => start + (i + 1) * 2 * hour));
+  assert.deepEqual(activity.buckets.map(bucket => bucket.count), [2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2]);
+  assert.equal(activity.total, 5);
+});
+
+test("calendar windows include today and continue across month and year boundaries", () => {
+  const now = new Date(2026, 0, 3, 12).getTime();
+  for (const [days, span] of [[7, 1], [30, 3], [90, 6]] as const) {
+    const start = new Date(2026, 0, 4 - days).getTime();
+    const boundary = new Date(2026, 0, 4 - days + span).getTime();
+    const reports = [now + 1, start - 1, start, boundary - 1, boundary, now].map(reportAt);
+    const { buckets, total } = inspectionActivity(reports, now, days);
+    assert.equal(total, 4);
+    assert.equal(buckets.length, days / span);
+    buckets.forEach((bucket, i) => {
+      assert.equal(bucket.start, new Date(2026, 0, 4 - days + i * span).getTime());
+      assert.equal(bucket.end, buckets[i + 1]?.start ?? now);
+    });
+    assert.equal(buckets[0].count, 2);
+    assert.equal(buckets[1].count, 1);
+    assert.equal(buckets.at(-1)?.count, 1);
+  }
+  const midnight = new Date(2026, 0, 3).getTime();
+  const { buckets, total } = inspectionActivity([reportAt(midnight), reportAt(midnight - 1)], midnight, 7);
+  assert.equal(total, 2);
+  assert.equal(buckets.at(-2)?.count, 1);
+  assert.deepEqual(buckets.at(-1), { start: midnight, end: midnight, count: 1 });
+});
+
+test("local days follow daylight-saving transitions while two-hour intervals retain their duration", () => {
+  const previousZone = process.env.TZ;
+  try {
+    process.env.TZ = "America/New_York";
+    for (const [month, date, hoursInDay] of [[2, 8, 23], [10, 1, 25]]) {
+      const start = new Date(2026, month, date).getTime();
+      const end = new Date(2026, month, date + 1).getTime();
+      const now = new Date(2026, month, date + 1, 12).getTime();
+      const reports = [start, end - 1, end].map(reportAt);
+      const { buckets } = inspectionActivity(reports, now, 7);
+      assert.equal(end - start, hoursInDay * hour);
+      assert.deepEqual(buckets.at(-2), { start, end, count: 2 });
+      assert.deepEqual(buckets.at(-1), { start: end, end: now, count: 1 });
+      const rolling = inspectionActivity(reports, now, 1);
+      assert.ok(rolling.buckets.every(bucket => bucket.end - bucket.start === 2 * hour));
+    }
+  } finally {
+    if (previousZone === undefined) delete process.env.TZ;
+    else process.env.TZ = previousZone;
+  }
+});
+
+test("empty series keep zero counts, and integer tick marks cover the largest bucket", () => {
+  const now = Date.parse("2026-12-11T12:00:00Z");
+  for (const days of [1, 7, 30, 90] satisfies ActivityPeriod[]) {
+    const empty = inspectionActivity([], now, days);
+    assert.equal(empty.total, 0);
+    assert.ok(empty.buckets.every(bucket => bucket.count === 0));
+    assert.deepEqual(empty.ticks, [0, 1]);
+  }
+  for (const [peak, step, top] of [[1, 1, 1], [5, 2, 6], [21, 10, 30], [12483, 5000, 15000]]) {
+    const { total, ticks } = inspectionActivity(Array(peak).fill(reportAt(now)), now, 7);
+    assert.equal(total, peak);
+    assert.deepEqual(ticks, Array.from({ length: top / step + 1 }, (_, i) => i * step));
+  }
+});
