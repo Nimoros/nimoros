@@ -69,13 +69,15 @@ float tornField(vec2 point) {
   if (u_night) {
     float seam = mix(.5 * u_aspect + .36, .1 * u_aspect, u_open);
     seam += .12 * point.y + .17 * signedNoise(vec2(17. + point.y * 3.4, 4.8));
+    seam += .045 * sin(u_time * .65 + point.y * 2.) + u_parallax.x * .045;
     field = point.x - seam;
   } else if (u_open > 0.) {
-    vec2 fromCenter = (point - vec2(0., -.02)) / vec2(.94, 1.);
+    vec2 fromCenter = (point - vec2(0., -.02) - u_parallax * .028) / vec2(.94, 1.);
     float shape = .57 * signedNoise(point * 4.1 + 5.2)
                 + .29 * signedNoise(point * 8.2 + 1.7)
                 + .14 * signedNoise(point * 16.4 + 8.1);
-    field = .235 * u_open - length(fromCenter) + .08 * shape * min(u_open, 1.);
+    float ripple = .016 * sin(u_time * 1.2 + point.x * 7. + point.y * 4.);
+    field = (.235 + ripple) * u_open - length(fromCenter) + .08 * shape * min(u_open, 1.);
   }
 
   for (int index = 0; index < ${tearLimit}; index++) {
@@ -106,11 +108,11 @@ void main() {
   float edgeWidth = mix(.007, .023, noise(point * 47. + 3.));
   float inside = smoothstep(-u_pixel, u_pixel, field);
 
-  vec2 flowOffset = vec2(u_time * .022, u_time * -.016);
+  vec2 flowOffset = vec2(u_time * .085, u_time * -.045);
   vec2 flow = vec2(signedNoise(point * 2.2 + flowOffset + 5.),
                    signedNoise(point * 2.2 + flowOffset + 11.)) * .006;
-  vec2 drift = vec2(.012 * sin(u_time * .05236), 0.);
-  vec2 skyUv = coverUv(u_imageAspects.x, 1.06) + drift + flow + u_parallax * .006;
+  vec2 drift = vec2(.037 * sin(u_time * .38), .012 * sin(u_time * .53));
+  vec2 skyUv = coverUv(u_imageAspects.x, 1.14) + drift + flow + u_parallax * .016;
   vec3 color = texture2D(u_sky, skyUv).rgb;
 
   float lip = smoothstep(-edgeWidth - .05, -edgeWidth, field);
@@ -125,7 +127,7 @@ void main() {
   }
 
   if (inside > 0.) {
-    vec2 underUv = coverUv(u_imageAspects.y, u_night ? 1.06 : 1.10) - u_parallax * .016;
+    vec2 underUv = coverUv(u_imageAspects.y, u_night ? 1.06 : 1.10) - u_parallax * .022 - drift * .15;
     vec3 under = monochrome(texture2D(u_under, underUv).rgb);
     float light = mix(.42, 1., smoothstep(0., .075, field));
     color = mix(color, under * light, inside);
@@ -133,7 +135,8 @@ void main() {
 
   if (!u_night && u_open > .5) {
     float revealed = smoothstep(.5, .96, u_open);
-    vec2 center = vec2(.045, -.195 + .05 * (1. - revealed));
+    vec2 center = vec2(.045, -.195 + .05 * (1. - revealed)) + u_parallax * .04;
+    center.y += .014 * sin(u_time * 1.2 + .8);
     vec2 handUv = (point - center) / .50 + .5;
     if (handUv.x > -.05 && handUv.x < 1.08 && handUv.y > -.08 && handUv.y < 1.06) {
       vec4 hand = handAt(handUv);

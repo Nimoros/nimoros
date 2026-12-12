@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { ArrowRight, ArrowUpRight, ChevronDown, Files, GitCompareArrows, Network, ScanLine } from "lucide-react";
 import { GlareHover } from "@/components/magicui/landing-effects";
 import { brand } from "@/lib/brand";
@@ -34,8 +35,8 @@ function ModelEcosystems() {
         <p>Review skill code for any model.</p>
       </div>
       <ul className="sky-models-list" role="list">
-        {modelEcosystems.map(({ name, logo }) => (
-          <li key={logo} data-model={logo}>
+        {modelEcosystems.map(({ name, logo }, index) => (
+          <li key={logo} data-model={logo} style={{ "--step": index } as CSSProperties}>
             <Image src={`/images/models/${logo}.svg`} alt="" width={25} height={25} unoptimized />
             <span>{name}</span>
           </li>
@@ -66,7 +67,12 @@ function Hero() {
       <div className="sky-hero-layout">
         <div className="sky-hero-copy">
           <h1 id="sky-hero-title">
-            See what your <span>AI skills can access.</span>
+            <span>See what your</span>{" "}
+            <span>AI skills can <span className="sky-emphasis">access.
+              <svg aria-hidden="true" viewBox="0 0 200 16" preserveAspectRatio="none">
+                <path d="M2 13Q82 -4 197 7Q140 5 80 14" pathLength="1" />
+              </svg>
+            </span></span>
           </h1>
           <p>Inspect skill code, see where credentials are sent, and review what changes before an update.</p>
           <div className="sky-hero-actions">

@@ -1,0 +1,59 @@
+.trace > div {
+  position: relative;
+  padding-left: 18px;
+  --arrival: calc(140ms + var(--step) * 230ms);
+}
+
+.trace > div::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sky-accent);
+  box-shadow: 0 0 0 3px var(--surface-muted);
+}
+
+.trace > div:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 16px;
+  bottom: -12px;
+  width: 1px;
+  background: color-mix(in srgb, var(--sky-accent) 45%, transparent);
+  transform-origin: top;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .media[data-entered] .trace > div::before {
+    animation: mark 360ms var(--ease) var(--arrival) backwards;
+  }
+
+  .media[data-entered] .trace > div:not(:last-child)::after {
+    animation: connect 230ms ease-in-out var(--arrival) backwards;
+  }
+
+  .media[data-entered] .trace :is(dt, dd) {
+    animation: readout 420ms var(--ease) var(--arrival) backwards;
+  }
+
+  .switching li {
+    animation: readout 400ms var(--ease) calc(50ms + var(--step) * 60ms) backwards;
+  }
+}
+
+@keyframes mark {
+  from { transform: scale(0); }
+  50% { transform: scale(1.35); }
+}
+
+@keyframes connect {
+  from { transform: scaleY(0); }
+}
+
+@keyframes readout {
+  from { opacity: 0; transform: translateX(-8px); }
+}

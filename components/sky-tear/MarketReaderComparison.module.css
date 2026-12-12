@@ -70,6 +70,30 @@
 .evidence a:hover { text-decoration-thickness: 2px; }
 .evidence a:focus-visible { outline-offset: 0; }
 
+@media (prefers-reduced-motion: no-preference) {
+  :global(.sky-night[data-entered]) .card {
+    animation: lift .7s var(--ease) .15s backwards;
+
+    .row { animation: trace .55s var(--ease) .4s backwards; }
+    .row + .row { animation-delay: .72s; }
+    .violation { animation: flag .45s var(--ease) 1.02s backwards; }
+  }
+  .card:focus-within { opacity: 1 !important; transform: none !important; }
+}
+
+@keyframes lift {
+  from { transform: translateY(24px) rotate(-1.5deg); opacity: 0; }
+}
+
+@keyframes trace {
+  from { opacity: 0; transform: translateX(-12px); }
+}
+
+@keyframes flag {
+  from { transform: scale(.8); opacity: 0; }
+  60% { transform: scale(1.05); }
+}
+
 @container (max-width: 385px) {
   .row dd { flex-direction: column; align-items: flex-start; }
 }

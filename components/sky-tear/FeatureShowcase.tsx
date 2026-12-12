@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { BlurFade } from "@/components/magicui/blur-fade";
 import { marketReaderComparisonPath, marketReaderReportPath, marketReaderSample } from "@/lib/samples";
+import styles from "./FeatureShowcase.module.css";
 
 const features = [
   {
@@ -74,7 +75,7 @@ const features = [
   },
 ] as const;
 
-function SampleReportCard({ example, enter }: { example: (typeof features)[number]["example"]; enter: boolean }) {
+function SampleReportCard({ example }: { example: (typeof features)[number]["example"] }) {
   return (
     <aside className="sky-report-card" aria-labelledby="sky-sample-title">
       <div className="sky-report-panel">
@@ -82,14 +83,14 @@ function SampleReportCard({ example, enter }: { example: (typeof features)[numbe
           <FileCode2 size={19} aria-hidden="true" />
           <div><h3 id="sky-sample-title">{marketReaderSample.name}</h3><p>Source sample</p></div>
         </header>
-        <BlurFade key={example.href} enter={enter}>
-          <dl>
-            {example.rows.map(([label, value]) => (
-              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-            ))}
-          </dl>
-          <Link href={example.href}>{example.action} <ArrowUpRight size={14} aria-hidden="true" /></Link>
-        </BlurFade>
+        <dl className={styles.trace} key={example.href}>
+          {example.rows.map(([label, value], index) => (
+            <div key={label} style={{ "--step": index } as CSSProperties}>
+              <dt>{label}</dt><dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link href={example.href}>{example.action} <ArrowUpRight size={14} aria-hidden="true" /></Link>
       </div>
     </aside>
   );
@@ -107,6 +108,7 @@ function moveCollage(event: PointerEvent<HTMLDivElement>) {
 
 export function FeatureShowcase() {
   const outer = useRef<HTMLElement>(null);
+  const media = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const [{ selected, enter }, setSelection] = useState({ selected: 0, enter: false });
   const [autoplay, setAutoplay] = useState(true);
@@ -115,13 +117,22 @@ export function FeatureShowcase() {
 
   useEffect(() => {
     const section = outer.current;
-    if (!section) return;
+    if (!section || !("IntersectionObserver" in window)) return;
     section.dataset.observed = "";
-    const observer = new IntersectionObserver(([entry]) => {
-      section.dataset.visible = String(entry.isIntersecting);
-      if (entry.isIntersecting) section.dataset.entered = "";
+    const observer = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting, intersectionRatio } of entries) {
+        if (target === section) {
+          section.dataset.visible = String(intersectionRatio >= .13);
+          if (isIntersecting) section.dataset.entered = "";
+        } else if (intersectionRatio >= .13) {
+          target.setAttribute("data-entered", "");
+          observer.unobserve(target);
+        }
+      }
     }, { threshold: .13 });
     observer.observe(section);
+    // On narrow screens the sample sits below the full tab panel.
+    if (media.current) observer.observe(media.current);
     return () => observer.disconnect();
   }, []);
 
@@ -197,9 +208,9 @@ export function FeatureShowcase() {
                   <p>{slide.description}</p>
                 </BlurFade>
               </div>
-              <ul className="sky-feature-list sky-reveal">
-                {slide.items.map(({ label, detail, Icon }) => (
-                  <li key={label}>
+              <ul className={`sky-feature-list sky-reveal ${index === selected && enter ? styles.switching : ""}`}>
+                {slide.items.map(({ label, detail, Icon }, step) => (
+                  <li key={label} style={{ "--step": step } as CSSProperties}>
                     <Icon size={21} aria-hidden="true" />
                     <div><h3>{label}</h3><p>{detail}</p></div>
                   </li>
@@ -210,14 +221,15 @@ export function FeatureShowcase() {
         </div>
       </div>
       <div
-        className="sky-feature-media sky-reveal"
+        ref={media}
+        className={`sky-feature-media sky-reveal ${styles.media}`}
         onPointerMove={moveCollage}
         onPointerLeave={(event) => event.currentTarget.removeAttribute("style")}
       >
         <div className="sky-collage">
           <Image src="/images/sky-tear/statues.webp" alt="Classical sandstone statues against a cloudy sky and a small moon" unoptimized fill sizes="(max-width: 860px) 92vw, 44vw" />
         </div>
-        <SampleReportCard example={feature.example} enter={enter} />
+        <SampleReportCard example={feature.example} />
       </div>
     </section>
   );

@@ -25,11 +25,11 @@ export function InspectionStart() {
 
   return (
     <section className={styles.section} aria-labelledby="inspection-start-title">
-      <div className={styles.intro}>
+      <div className={`${styles.intro} sky-arrive`}>
         <h2 id="inspection-start-title">Inspect your own repository</h2>
         <p>Choose a branch and optional skill directory in the workspace before running your inspection.</p>
       </div>
-      <Form className={styles.form} action="/app/inspect" onSubmit={configure}>
+      <Form className={`${styles.form} sky-arrive`} action="/app/inspect" onSubmit={configure}>
         <label htmlFor="inspection-start-url">Public GitHub repository URL</label>
         <div className={styles.controls}>
           <input

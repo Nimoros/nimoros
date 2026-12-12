@@ -29,6 +29,7 @@ export function mountPaper(
   let frame: number | null = null;
   let previousTime: number | undefined;
   let elapsed = 0;
+  let paused = false;
 
   function addTear(point: Point, radius: number, duration: number) {
     if (tears.length >= tearLimit) tears.shift();
@@ -56,17 +57,25 @@ export function mountPaper(
     if (!renderer || !visible || document.hidden) return;
 
     const still = motion.matches;
-    if (!still) {
-      elapsed += now - (previousTime ?? now);
+    if (!still && !paused) {
+      const delta = now - (previousTime ?? now);
+      // Spend fewer frames on ambient drift than on the opening and pointer input.
+      const fps = pointer.inside || elapsed < 1850 ? 60 : 30;
+      if (previousTime !== undefined && delta < 1000 / fps - 1) {
+        synchronize();
+        return;
+      }
+      elapsed += Math.min(delta, 100);
       previousTime = now;
-      parallax.x = lerp(parallax.x, target.x, .085);
-      parallax.y = lerp(parallax.y, target.y, .085);
+      const ease = 1 - Math.exp(-delta / 170);
+      parallax.x = lerp(parallax.x, target.x, ease);
+      parallax.y = lerp(parallax.y, target.y, ease);
       packTears();
     }
     const progress = clamp((elapsed - 350) / 1500, 0, 1);
     const opening = 1 - (1 - progress) ** 4 + .047 * Math.sin(Math.PI * progress) ** 3;
     renderer.draw({
-      open: still ? 1 : opening,
+      open: still || paused ? 1 : opening,
       time: still ? 0 : elapsed / 1000,
       parallaxX: still ? 0 : parallax.x,
       parallaxY: still ? 0 : parallax.y,
@@ -76,7 +85,7 @@ export function mountPaper(
       tears: packedTears,
     });
     if (section.dataset.paper !== "ready") section.dataset.paper = "ready";
-    if (!still) synchronize();
+    if (!still && !paused) synchronize();
   }
 
   function synchronize() {
@@ -91,7 +100,8 @@ export function mountPaper(
 
   function fitCanvas() {
     if (!renderer) return;
-    const ratio = Math.min(devicePixelRatio || 1, 1.5);
+    const pixels = Math.max(1, canvas.clientWidth * canvas.clientHeight);
+    const ratio = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(900000 / pixels));
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== width) canvas.width = width;
@@ -135,7 +145,7 @@ export function mountPaper(
   }
 
   function move(event: PointerEvent) {
-    if (motion.matches || !event.isPrimary) return;
+    if (motion.matches || paused || !event.isPrimary) return;
     const { x, y, aspect } = canvasPoint(event);
     if (Math.abs(x) > aspect / 2 || Math.abs(y) > .5) {
       leave();
@@ -200,7 +210,7 @@ export function mountPaper(
     if (event.pointerType === "touch") leave();
   }, { signal });
   canvas.addEventListener("click", (event) => {
-    if (motion.matches) return;
+    if (motion.matches || paused) return;
     const { x, y } = canvasPoint(event);
     addTear({ x, y }, .17, scene === "night" ? 3600 : 4200);
   }, { signal });
@@ -221,4 +231,12 @@ export function mountPaper(
     delete section.dataset.visible;
     delete section.dataset.hintDismissed;
   }, { once: true });
+
+  return (pause: boolean) => {
+    paused = pause;
+    leave();
+    previousTime = undefined;
+    elapsed = Math.max(elapsed, 1850);
+    synchronize();
+  };
 }
