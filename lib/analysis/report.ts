@@ -2,8 +2,8 @@ import { evaluateObservation } from "../evaluation";
 import type { Policy, Report } from "../model";
 import type { RepositoryScan } from "../server/scan";
 
-export const inspectionEngine = "flowmead-static/3";
-export const inspectionRuleset = "multilanguage-access/3";
+export const inspectionEngine = "flowmead-static/4";
+export const inspectionRuleset = "multilanguage-access/4";
 
 export function inspectionReport(
   identity: Pick<Report, "id" | "projectId" | "name" | "source" | "version" | "provenance" | "revision" | "requestedRef" | "scope" | "digest">,
@@ -20,6 +20,7 @@ export function inspectionReport(
     ruleset: inspectionRuleset,
     declaration: scan.declaration,
     declarationFile: scan.declarationFile,
+    authorStatements: scan.authorStatements,
     credentialReferences: scan.credentialReferences,
     dependencies: scan.dependencies,
     findings: scan.observations.map(observation => evaluateObservation(observation, policy)),

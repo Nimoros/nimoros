@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "bin": {
-    "flowmead": "./bin/flowmead.mjs"
+    "flowmead": "./bin/flowmead.mjs",
+    "nimoros": "./bin/flowmead.mjs"
   },
   "scripts": {
     "dev": "next dev",
@@ -11,9 +12,15 @@
     "start": "next start",
     "lint": "eslint",
     "test": "jiti lib/review.test.ts",
+    "test:postgres": "node scripts/test-postgres.mjs",
+    "test:browser": "node scripts/test-browser.mjs",
     "db:migrate": "node scripts/migrate-workspace.mjs",
     "db:check": "node scripts/check-workspace-db.mjs",
+    "monitor:once": "node scripts/run-monitor.mjs",
+    "github:bind": "node scripts/github-app.mjs bind",
+    "github:once": "node scripts/github-app.mjs once",
     "flowmead": "node bin/flowmead.mjs",
+    "nimoros": "node bin/flowmead.mjs",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

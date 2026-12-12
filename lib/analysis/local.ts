@@ -1,7 +1,7 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readdirSync, readSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import {
-  decodeSource, fileLimit, ignoredDirectories, inferredLanguage, isCodeKind, listLimit, manifestLimit, otherSource,
+  decodeSource, documentLimit, fileLimit, ignoredDirectories, inferredLanguage, isCodeKind, listLimit, manifestLimit, otherSource,
   safeSourcePath, sensitivePath, sourceKind, sourceLimit, sourceProbeBytes, totalSourceLimit, type SourceFiles,
 } from "./source";
 
@@ -48,16 +48,18 @@ export function readLocalSource(input: string): SourceFiles {
     const kind = sourceKind(path);
     if (!kind && !otherSource.test(path)) return;
     if (isCodeKind(kind) && (source.files.length >= fileLimit || totalBytes >= totalSourceLimit)) { omitted++; return; }
+    if (kind === "document" && (source.documents?.length ?? 0) >= documentLimit) return;
     const limit = isCodeKind(kind) ? Math.min(sourceLimit, totalSourceLimit - totalBytes) : manifestLimit;
     const entry = regular && kind ? readSource(filename, limit, kind === "probe" ? path : undefined) : undefined;
     if (!entry) {
-      if (kind !== "probe" && source.unsupportedFiles.length < listLimit) source.unsupportedFiles.push(path);
+      if (kind !== "document" && kind !== "probe" && source.unsupportedFiles.length < listLimit) source.unsupportedFiles.push(path);
       return;
     }
     if (isCodeKind(kind)) {
       totalBytes += entry.size;
       source.files.push({ path, text: entry.text, ...(entry.language ? { language: entry.language } : {}) });
-    } else if (kind) source[kind] = entry.text;
+    } else if (kind === "document") (source.documents ??= []).push({ path, text: entry.text });
+    else if (kind) source[kind] = entry.text;
   }
 
   function walk(directory: string, parent = "") {

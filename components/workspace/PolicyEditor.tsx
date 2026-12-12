@@ -14,6 +14,7 @@ import styles from "./preferences.module.css";
 
 const operations = Object.entries(operationLabels) as [AccessOperation, string][];
 const operationGroups = {
+  instruction_review: "Instructions",
   external_api: "Network and messaging", messaging: "Network and messaging",
   environment_read: "Local environment", filesystem_read: "Local environment", filesystem_write: "Local environment", process_execution: "Local environment",
   client_initialization: "Wallet and blockchain", wallet_access: "Wallet and blockchain", signature: "Wallet and blockchain", contract_read: "Wallet and blockchain",
@@ -119,7 +120,7 @@ function PolicyForm({ initial, project, history, onSaved }: { initial: Policy; p
     <section className="ws-panel ws-policy-section"><div className="ws-policy-heading"><div><h2>Operation rules</h2><p>Choose which operations pass, need review, or count as violations in an inspection. The host application controls runtime access.</p></div></div>
       {groupNames.map(group => <fieldset className={styles.ruleGroup} key={group}>
         <legend>{group}</legend>
-        {operations.filter(([id]) => operationGroups[id] === group).map(([id, label]) => <label key={id} className="ws-rule-row"><span><strong>{label}</strong></span><select value={operationRule(draft, id)} onChange={event => edit({ ...draft, operations: { ...draft.operations, [id]: event.target.value as PolicyChoice } })}><option value="allow">Allow</option><option value="review">Require review</option><option value="deny">Deny</option></select></label>)}
+        {operations.filter(([id]) => operationGroups[id] === group).map(([id, label]) => <label key={id} className="ws-rule-row"><span><strong>{label}</strong></span><select value={operationRule(draft, id)} onChange={event => edit({ ...draft, operations: { ...draft.operations, [id]: event.target.value as PolicyChoice } })}>{id !== "instruction_review" && <option value="allow">Allow</option>}<option value="review">Require review</option><option value="deny">Deny</option></select></label>)}
         {group === operationGroups.external_api && <label className="ws-rule-row"><span><strong>Unresolved destinations</strong><small>Requests with an unknown destination.</small></span><select value={draft.unresolved} aria-label="Unresolved destinations" onChange={event => edit({ ...draft, unresolved: event.target.value as Policy["unresolved"] })}><option value="review">Require review</option><option value="deny">Deny</option></select></label>}
       </fieldset>)}
     </section>

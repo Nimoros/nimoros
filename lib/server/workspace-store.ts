@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { compareReports } from "../evaluation";
+import { policyDigest } from "../installed/policy-proof";
 import { inspectionEngine, inspectionReport, inspectionRuleset } from "../analysis/report";
 import type { AccessBaseline, Decision, InspectionInput, InspectionJob, JobStatus, Policy, PolicyVersion, Project, Report, SavedComparison, WorkspaceActivity, WorkspaceSnapshot } from "../model";
 import { isDecision, isPolicy, isWorkspaceSettings, normalizePolicy, parseReport } from "../validation";
@@ -8,7 +9,7 @@ import type { RepositorySource } from "./github";
 import { WorkspaceError } from "./http";
 import type { RepositoryScan } from "./scan";
 import { legacyArchive } from "./legacy";
-import { createWorkspaceDatabase, type WorkspaceDatabase } from "./workspace-database";
+import { createWorkspaceDatabase, getWorkspaceDatabase, type WorkspaceDatabase } from "./workspace-database";
 
 function idFor(prefix: string, identity: unknown) {
   return `${prefix}-${createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0, 32)}`;
@@ -197,12 +198,28 @@ export class WorkspaceStore {
       scope: source.scope,
       provenance: "repository",
     }, scan, policy);
+    if (source.manifestDigest) report.manifestDigest = source.manifestDigest;
     await this.event(workspace, { kind: "report-recorded", label: project.name, projectId: project.id, reportId: id, detail: report.version });
     return this.putReport(workspace, report);
   }
 
   async saveInspection(workspace: string, source: RepositorySource, scan: RepositoryScan, version?: number): Promise<Report> {
     return this.transaction(workspace, store => store.writeInspection(workspace, source, scan, version));
+  }
+
+  async reviewedManifest(workspace: string, reportId: string, digest: string) {
+    const [row] = await this.db.query("SELECT data, decision FROM public.reports WHERE workspace = ? AND id = ?", [workspace, reportId]);
+    if (row?.decision) {
+      const report = JSON.parse(String(row.data)) as Report;
+      const decision = JSON.parse(String(row.decision)) as Decision;
+      if (report.provenance === "repository" && report.execution === "completed" && report.manifestDigest === digest &&
+          report.revision && report.policy && decision.action === "acknowledged" && decision.recordedAt) {
+        return { digest, reportId, source: report.source, directory: report.scope || "", revision: report.revision,
+          policyVersion: report.policy.version, policyDigest: policyDigest(report.policy),
+          engine: report.engine, ruleset: report.ruleset, reviewedAt: decision.recordedAt };
+      }
+    }
+    throw new WorkspaceError("No accepted repository report matches this manifest in the paired workspace.", 404);
   }
 
   async saveZipInspection(workspace: string, filename: string, digest: string, scan: RepositoryScan): Promise<Report> {
@@ -452,6 +469,6 @@ export class WorkspaceStore {
 
 let store: WorkspaceStore | undefined;
 export function getWorkspaceStore() {
-  store ??= new WorkspaceStore();
+  store ??= new WorkspaceStore(getWorkspaceDatabase());
   return store;
 }

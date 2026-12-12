@@ -4,7 +4,7 @@ import Link from "next/link";
 import {
   Activity, ArrowRight, Check, ChevronRight, CircleAlert,
   CircleCheck, CircleHelp, Code2, Copy, FileCode2, FileSearch, Fingerprint,
-  ListFilter, Shield, ShieldAlert, X,
+  History, ListFilter, Shield, ShieldAlert, X,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { hasPartialCoverage, policyResult } from "@/lib/review";
@@ -12,6 +12,8 @@ import { operationLabels, type AccessOperation, type Finding, type FindingStatus
 import { languageCoverage, severityOf } from "@/lib/report-summary";
 import { declarationStatus } from "@/lib/workspace";
 import { ReportDecision } from "./ReportDecision";
+import { InstalledStatus } from "./InstalledStatus";
+import { UpstreamStatus } from "../workspace/Monitoring";
 import s from "./reports.module.css";
 
 const statusInfo = {
@@ -75,8 +77,14 @@ export function StatusSummary({ report }: { report: Report }) {
       <small>{executionSource}</small>
     </div>
     <div><span className={s.statusLabel}><FileSearch size={15} /> Analysis coverage</span>
-      <strong>{partial ? "Partial coverage" : "Evaluated scope"}</strong>
+      <strong>{report.execution === "failed" ? "Failed" : partial ? "Partial coverage" : "Evaluated scope"}</strong>
       <small>{report.coverage.analyzedFiles.length} {report.coverage.analyzedFiles.length === 1 ? "file" : "files"} analyzed · {report.coverage.unresolvedDestinations.length} unresolved</small>
+    </div>
+    <div><span className={s.statusLabel}><Fingerprint size={15} /> Installed integrity</span>
+      <InstalledStatus key={report.id} report={report} />
+    </div>
+    <div><span className={s.statusLabel}><History size={15} /> Upstream version</span>
+      <UpstreamStatus key={report.id} report={report} />
     </div>
   </div>;
 }
@@ -151,6 +159,7 @@ export function EvidencePanel({ report, finding, kind = "evidence" }: { report: 
       {finding.placement && <div><dt>Placement</dt><dd>{finding.placement}</dd></div>}
       {finding.headerName && <div><dt>Header</dt><dd>{finding.headerName}</dd></div>}
       <div><dt>Policy</dt><dd>{finding.policyReference}</dd></div>
+      {finding.instructionChain && <div><dt>Inferred instruction chain</dt><dd>{finding.instructionChain.join(" → ")}</dd></div>}
       <div><dt>Confidence</dt><dd>{finding.confidence}</dd></div>
       {finding.reviewAction && <div><dt>Review action</dt><dd>{finding.reviewAction}</dd></div>}
     </dl>

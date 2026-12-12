@@ -35,7 +35,10 @@ export function isDemoReport(report: Report) {
 }
 
 export function declarationStatus(report: Report, operation: Report["findings"][number]["operation"]) {
-  if (report.declaration === null) return "Declaration unavailable";
+  if (operation === "instruction_review") return "Inferred instruction";
+  const statements = report.authorStatements?.filter(item => item.operations !== undefined) ?? [];
+  if (report.declaration === null || statements.some(item => item.operations === null)) return "Unknown";
+  if (statements.some(item => item.operations?.includes(operation) !== report.declaration?.includes(operation))) return "Conflicting";
   return report.declaration.includes(operation) ? "Declared" : "Undeclared";
 }
 

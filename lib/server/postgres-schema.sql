@@ -139,6 +139,94 @@ CREATE TABLE IF NOT EXISTS nimoros.access_baselines (
   FOREIGN KEY (workspace, report) REFERENCES public.reports (workspace, id)
 );
 
+CREATE TABLE IF NOT EXISTS nimoros.inventory_pairings (
+  workspace TEXT PRIMARY KEY REFERENCES nimoros.workspaces(id),
+  code_hash TEXT NOT NULL UNIQUE,
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS nimoros.inventory_devices (
+  workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id),
+  id TEXT NOT NULL, token_hash TEXT UNIQUE, created_at TEXT NOT NULL,
+  last_sync TEXT, revoked_at TEXT, PRIMARY KEY (workspace, id)
+);
+CREATE TABLE IF NOT EXISTS nimoros.installed_inventories (
+  workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id),
+  device_id TEXT NOT NULL, observed_at TEXT NOT NULL, saved_at TEXT NOT NULL, data TEXT NOT NULL,
+  PRIMARY KEY (workspace, device_id)
+);
+CREATE INDEX IF NOT EXISTS inventory_sync_date ON nimoros.installed_inventories(workspace, saved_at DESC);
+
+
+  CREATE TABLE IF NOT EXISTS nimoros.watch_subscriptions (
+    workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id), id TEXT NOT NULL,
+    paused INTEGER NOT NULL, generation INTEGER NOT NULL, due_at TEXT NOT NULL,
+    lease_until TEXT, lease_token TEXT, data TEXT NOT NULL,
+    PRIMARY KEY(workspace,id)
+  );
+  CREATE INDEX IF NOT EXISTS watches_due ON nimoros.watch_subscriptions(paused,due_at,lease_until);
+  CREATE TABLE IF NOT EXISTS nimoros.monitor_alerts (
+    workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id), id TEXT NOT NULL,
+    created_at TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(workspace,id)
+  );
+  CREATE INDEX IF NOT EXISTS monitor_alerts_date ON nimoros.monitor_alerts(workspace,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS nimoros.notification_channels (
+    workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id), kind TEXT NOT NULL, version TEXT NOT NULL,
+    config TEXT NOT NULL, enabled INTEGER NOT NULL, updated_at TEXT NOT NULL,
+    PRIMARY KEY(workspace, kind)
+  );
+  CREATE TABLE IF NOT EXISTS nimoros.notification_deliveries (
+    workspace TEXT NOT NULL, id TEXT NOT NULL, channel TEXT NOT NULL, alert_id TEXT NOT NULL,
+    category TEXT NOT NULL, version TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    status TEXT NOT NULL, attempts INTEGER NOT NULL, due_at TEXT NOT NULL, lease TEXT, detail TEXT,
+    PRIMARY KEY(workspace, id), UNIQUE(workspace, channel, alert_id),
+    FOREIGN KEY(workspace, channel) REFERENCES nimoros.notification_channels(workspace, kind)
+  );
+  CREATE INDEX IF NOT EXISTS notification_pending ON nimoros.notification_deliveries(status, due_at);
+  CREATE INDEX IF NOT EXISTS notification_history ON nimoros.notification_deliveries(workspace, created_at DESC);
+
+
+  CREATE TABLE IF NOT EXISTS nimoros.github_bind_codes (
+    workspace TEXT PRIMARY KEY REFERENCES nimoros.workspaces(id), code_hash TEXT NOT NULL UNIQUE, expires_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS nimoros.github_bindings (
+    workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id), id TEXT NOT NULL, installation_id TEXT NOT NULL, repository_id TEXT NOT NULL,
+    data TEXT NOT NULL, PRIMARY KEY(workspace,id), UNIQUE(installation_id,repository_id)
+  );
+  CREATE TABLE IF NOT EXISTS nimoros.github_deliveries (
+    delivery TEXT PRIMARY KEY, workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id), received_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS nimoros.github_pr_checks (
+    workspace TEXT NOT NULL, id TEXT NOT NULL, binding TEXT NOT NULL, status TEXT NOT NULL, created_at TEXT NOT NULL, lease_until TEXT,
+    lease_token TEXT, attempts INTEGER NOT NULL, due_at TEXT NOT NULL, data TEXT NOT NULL,
+    PRIMARY KEY(workspace,id), FOREIGN KEY(workspace,binding) REFERENCES nimoros.github_bindings(workspace,id)
+  );
+  CREATE INDEX IF NOT EXISTS github_check_queue ON nimoros.github_pr_checks(status,due_at,lease_until);
+  CREATE INDEX IF NOT EXISTS github_check_history ON nimoros.github_pr_checks(workspace,created_at DESC);
+
+
+  CREATE TABLE IF NOT EXISTS nimoros.explorer_previews (
+    workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id), report TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
+    expires_at TEXT NOT NULL, public_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(workspace,report)
+  );
+  CREATE TABLE IF NOT EXISTS nimoros.explorer_snapshots (
+    id TEXT PRIMARY KEY, repository TEXT NOT NULL, directory TEXT NOT NULL,
+    revision TEXT NOT NULL, scanned_at TEXT NOT NULL, published_at TEXT NOT NULL, severity TEXT NOT NULL,
+    coverage TEXT NOT NULL, data TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS explorer_search_date ON nimoros.explorer_snapshots(scanned_at DESC,id);
+  CREATE INDEX IF NOT EXISTS explorer_history ON nimoros.explorer_snapshots(repository,directory,scanned_at DESC,id);
+  CREATE TABLE IF NOT EXISTS nimoros.explorer_owners (
+    workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id), report TEXT NOT NULL,
+    public_id TEXT NOT NULL UNIQUE REFERENCES nimoros.explorer_snapshots(id) ON DELETE CASCADE,
+    PRIMARY KEY(workspace,report)
+  );
+  CREATE TABLE IF NOT EXISTS nimoros.explorer_facets (
+    snapshot TEXT NOT NULL REFERENCES nimoros.explorer_snapshots(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(snapshot,kind,value)
+  );
+  CREATE INDEX IF NOT EXISTS explorer_facets_value ON nimoros.explorer_facets(kind,value,snapshot);
+
 REVOKE ALL ON ALL TABLES IN SCHEMA nimoros FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA nimoros FROM PUBLIC;
 DO $privacy$

@@ -6,6 +6,7 @@ export interface SourceFiles {
   limits: string[];
   manifest?: string;
   skill?: string;
+  documents?: SourceFile[];
   packageMetadata?: string;
   scope?: string;
   excludedFiles?: string[];
@@ -16,6 +17,7 @@ export const totalSourceLimit = 10 * 1024 * 1024;
 export const fileLimit = 220;
 export const listLimit = 300;
 export const manifestName = "flowmead.json";
+export const documentLimit = 48;
 export const manifestLimit = 24 * 1024;
 
 // Canonical identifiers are shared by file intake, Markdown fences and the access rules.
@@ -85,6 +87,7 @@ export function sourceKind(path: string) {
   if (path === manifestName) return "manifest";
   if (path === "SKILL.md") return "skill";
   if (path === "package.json") return "packageMetadata";
+  if (/\.(?:md|txt)$/i.test(path)) return "document";
   if (sourceLanguage(path)) return "code";
   const name = path.split("/").at(-1) ?? "";
   if (name.startsWith(".") || docName.test(name) || otherSource.test(name) || nonCodeSuffix.test(name)) return;

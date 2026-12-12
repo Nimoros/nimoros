@@ -14,6 +14,8 @@ import { InteractiveAccessMap } from "./InteractiveAccessMap";
 import { ReportDecision } from "./ReportDecision";
 import { ReportModule } from "./ReportModules";
 import { ReportBaseline } from "./ReportBaseline";
+import { PublicSharing } from "./PublicSharing";
+import { WatchReportLink } from "../workspace/Monitoring";
 import s from "./reports.module.css";
 
 const tabs = [
@@ -22,11 +24,11 @@ const tabs = [
 ] as const;
 
 function DeclarationSummary({ report }: { report: Report }) {
-  const operations = Array.from(new Set(report.findings.map(item => item.operation)));
+  const operations = Array.from(new Set(report.findings.filter(item => item.operation !== "instruction_review").map(item => item.operation)));
   return <section className={s.panel}>
     <div className={s.panelHead}><h2>Access at a glance</h2></div>
     <div className={s.declarations}>
-      <div><Tag size={15} aria-hidden="true" /><h3>Author declaration</h3><p>{report.declaration === null ? "Unavailable" : report.declaration.map(operationLabel).join(", ") || "No declared operations"}</p></div>
+      <div><Tag size={15} aria-hidden="true" /><h3>Author declaration</h3><p>{report.declaration === null ? "Unknown" : report.declaration.map(operationLabel).join(", ") || "No declared operations"}</p></div>
       <div><Braces size={15} aria-hidden="true" /><h3>Code evidence</h3><p>{operations.map(operationLabel).join(", ") || "No supported operations observed"}</p></div>
       <div><Shield size={15} aria-hidden="true" /><h3>User policy</h3><p>{report.policy?.name ?? "Not configured"}{report.policy && ` · v${report.policy.version}`}</p></div>
     </div>
@@ -111,6 +113,7 @@ function SnapshotDetails({ report }: { report: Report }) {
       {report.requestedRef !== undefined && <div><dt>Requested ref</dt><dd>{report.requestedRef || "Default branch"}</dd></div>}
       {report.scope && <div><dt>Scope</dt><dd>{report.scope}</dd></div>}
       {report.digest && <div><dt>Digest</dt><dd>{report.digest}</dd></div>}
+      {report.manifestDigest && report.provenance === "repository" && <div><dt>Installed manifest SHA-256 (v1)</dt><dd>{report.manifestDigest}</dd></div>}
       <div><dt>Recorded</dt><dd>{new Date(report.createdAt).toLocaleString()}</dd></div>
       <div><dt>Analysis engine</dt><dd>{report.engine}</dd></div>
       <div><dt>Ruleset</dt><dd>{report.ruleset}</dd></div>
@@ -150,14 +153,16 @@ function ReportView({ report }: { report: Report }) {
     <Link href={back} className={s.back}><ArrowLeft size={14} />Reports</Link>
     <header className={s.pageHeader}><div><span className={s.kicker}><FileCode2 size={14} />{provenanceLabel(report)}{report.id.startsWith("preview-") && " · In this tab"}</span>
       <h1>{report.name} <small>{report.version}</small></h1><p className={s.sourceLine}>{report.source}</p></div>
-      <div className={s.actions}>{comparable && <Link className={s.primary} href={`/app/compare/${report.id}`}><GitCompareArrows size={16} />Compare versions</Link>}
+      <div className={s.actions}><Link className={s.button} href={"/app/analyst?report=" + encodeURIComponent(report.id)}>Explain</Link>{comparable && <Link className={s.primary} href={`/app/compare/${report.id}`}><GitCompareArrows size={16} />Compare versions</Link>}
         {reinspect && <Link className={s.button} href={"/app/inspect?" + reinspect}>Inspect again</Link>}
+        <WatchReportLink report={report} />
         {report.id.startsWith("preview-") && <button type="button" className={s.primary} disabled={saving} onClick={() => void saveReport()}><Save size={15}/>{saving ? "Saving…" : "Save to workspace"}</button>}
       </div>
     </header>
     <StatusSummary report={report} />
     <ReportTabs report={report} comparable={comparable} supportsBaseline={persisted && report.execution === "completed" && !isDemoReport(report)} />
     <SnapshotDetails report={report} />
+    {persisted && report.provenance === "repository" && report.execution === "completed" && !isDemoReport(report) && <PublicSharing reportId={report.id} />}
     <div className={s.exportBar}><div><Download size={16} /><strong>Export report</strong></div><div className={s.actions}>
       <button type="button" className={workspace.settings.exportFormat === "json" ? s.primary : s.button} onClick={() => download("json")}><FileJson size={15} />JSON</button>
       <button type="button" className={workspace.settings.exportFormat === "markdown" ? s.primary : s.button} onClick={() => download("markdown")}><FileText size={15} />Markdown</button>

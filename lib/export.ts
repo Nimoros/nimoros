@@ -1,3 +1,4 @@
+import { capabilityAssessments } from "./capabilities";
 import { brand } from "./brand";
 import { hasPartialCoverage, policyResult } from "./evaluation";
 import type { Decision, Report } from "./model";
@@ -41,6 +42,17 @@ export function exportMarkdown(report: Report, decision: Decision | null = null,
     lines.push("", meta("External API", p.operations.external_api), meta("Transactions", p.operations.transaction), meta("Unresolved destinations", p.unresolved));
     p.credentials.forEach(c => lines.push(meta("Credential mapping", `${c.reference} → ${c.origins.join(", ")} · ${c.placements.join(", ")}`)));
   }
+  lines.push("", "## Declared vs. detected", "");
+  const assessments = capabilityAssessments(report, hasPartialCoverage(report));
+  if (!assessments.length) lines.push("Unknown. No comparable declarations or observations were recorded.");
+  for (const item of assessments) {
+    lines.push(meta(item.status, item.label + " · " + item.reason));
+    for (const declaration of item.declarations) lines.push(meta("Declaration", declaration.file + ":" + declaration.line));
+    if (item.findings.length) lines.push(meta("Evidence IDs", item.findings.map(f => f.id).join(", ")));
+  }
+  for (const statement of report.authorStatements ?? []) {
+    if (statement.toolPreapproval) lines.push(meta("Tool pre-approval", statement.toolPreapproval.join(", ") + " · " + statement.file + ":" + statement.line));
+  }
   lines.push("", "## Evidence", "");
   if (!report.findings.length) lines.push("No observations included.");
   for (const f of report.findings) {
@@ -53,6 +65,7 @@ export function exportMarkdown(report: Report, decision: Decision | null = null,
       ...(f.method ? [meta("Request method", f.method)] : []),
       ...(f.headerName ? [meta("Header", f.headerName)] : []),
       ...(f.endpoint ? [meta("Endpoint shape", f.endpoint.path)] : []),
+      ...(f.instructionChain ? [meta("Inferred instruction reference chain", f.instructionChain.join(" → "))] : []),
       meta("Policy reference", f.policyReference),
       ...(f.reviewAction ? [meta("Review action", f.reviewAction)] : []),
       ...(findingDecisions?.[f.id] ? [meta("Reviewer decision", findingDecisions[f.id].action + " · " + findingDecisions[f.id].reason)] : []),

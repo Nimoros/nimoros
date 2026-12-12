@@ -1,3 +1,5 @@
+import { capabilityAssessments } from "@/lib/capabilities";
+import { hasPartialCoverage } from "@/lib/evaluation";
 import Link from "next/link";
 import { Braces, Globe2, KeyRound, Route, Wallet } from "lucide-react";
 import { operationLabels, type Finding, type Report } from "@/lib/model";
@@ -20,6 +22,32 @@ function findingHref(report: Report, finding: Finding) {
 
 function EvidenceLink({ report, finding }: { report: Report; finding: Finding }) {
   return <Link href={findingHref(report, finding)} className={s.moduleLink}>{finding.file}:{finding.line}</Link>;
+}
+
+function DeclarationComparison({ report }: { report: Report }) {
+  const items = capabilityAssessments(report, hasPartialCoverage(report));
+  const commit = report.provenance === "repository" && /^[a-f0-9]{40}$/.test(report.revision ?? "") &&
+    /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/.test(report.source);
+  const rows: ReportRow[] = items.map(item => ({
+    id: item.key,
+    cells: [item.label, <>{item.status}<small>{item.reason}</small></>,
+      item.declarations.length ? item.declarations.map((statement, index) => {
+        const label = statement.file + ":" + statement.line;
+        return <div key={index}>{commit ? <a className={s.moduleLink} href={report.source + "/blob/" + report.revision + "/" +
+          statement.file.split("/").map(encodeURIComponent).join("/") + "#L" + statement.line} target="_blank" rel="noreferrer">{label}</a> : label}</div>;
+      }) : report.declarationFile ?? "Unknown",
+      item.findings.length ? <details><summary>{item.findings.length} evidence {item.findings.length === 1 ? "item" : "items"}</summary>
+        {item.findings.map(finding => <div key={finding.id}><EvidenceLink report={report} finding={finding}/>
+          <small>{finding.confidence} · {finding.policyReference}</small></div>)}</details>
+        : "No observation in evaluated scope"],
+  }));
+  return <section className={s.panel}>
+    <div className={s.panelHead}><h2>Declared vs. detected</h2></div>
+    {rows.length ? <ReportTable label="Declared vs. detected capabilities" headings={["Capability", "Assessment", "Declaration", "Evidence and policy"]} rows={rows}/>
+      : <p className={s.panelDescription}>Unknown. No comparable declarations or observations were recorded.</p>}
+    {report.authorStatements?.filter(item => item.toolPreapproval).map(item =>
+      <p key={item.file + item.line} className={s.panelDescription}>Tool pre-approval · {item.toolPreapproval?.join(", ") || "None"} · {item.file}:{item.line}</p>)}
+  </section>;
 }
 
 export function ReportModule({ report, mode }: { report: Report; mode: keyof typeof details }) {
@@ -52,11 +80,11 @@ export function ReportModule({ report, mode }: { report: Report; mode: keyof typ
     tableRows.push({ id: JSON.stringify([ref.reference, ref.file, ref.line]), cells: [<code key="reference">{ref.reference}</code>,
       `${ref.provider} · ${ref.file}:${ref.line}`, "Environment read recorded"] });
   }
-  return <section className={s.panel}>
+  return <>{mode === "access" && <DeclarationComparison report={report}/>}<section className={s.panel}>
     <div className={s.panelHead}><div><span className={s.kicker}><Icon size={14}/>Static observations</span><h2>{title}</h2></div></div>
     {mode === "access" && report.declaration && <p className={s.panelDescription}>Declared by the author {report.declaration.map(item => operationLabels[item]).join(", ") || "None"}
       {report.declarationFile && <small> · {report.declarationFile}</small>}</p>}
     {tableRows.length ? <ReportTable label={title} headings={headings} rows={tableRows}/>
       : <div className={s.empty}><Route size={22}/><p>{empty}</p></div>}
-  </section>;
+  </section></>;
 }

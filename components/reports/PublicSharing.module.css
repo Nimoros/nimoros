@@ -1,0 +1,5 @@
+.body { display: grid; gap: .85rem; justify-items: start; padding: 0 1.1rem 1.1rem; min-width: 0; }
+.body p, .body h3 { margin: 0; }
+.body pre { max-width: 100%; max-height: 24rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: .8rem; border: 1px solid currentColor; border-radius: .35rem; font: .8rem/1.5 var(--geist-mono), monospace; }
+.body label { display: flex; align-items: baseline; gap: .5rem; }
+.body a { text-decoration: underline; text-underline-offset: .2em; }

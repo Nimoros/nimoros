@@ -1,8 +1,10 @@
+import { capabilityAssessments } from "./capabilities";
 import { operationLabels, type AccessOperation, type Comparison, type Difference, type Finding, type Observation, type Policy, type Report } from "./model";
 
 const placements = ["authorization", "header", "query", "body"];
 
 export function operationRule(policy: Policy, operation: AccessOperation) {
+  if (operation === "instruction_review") return policy.operations.instruction_review === "deny" ? "deny" : "review";
   if (operation === "contract_write" || operation === "token_approval") {
     return policy.operations[operation] ?? policy.operations.transaction;
   }
@@ -27,6 +29,7 @@ export function exactOrigin(value: string): string | null {
 export function validatePolicy(policy: Policy): string[] {
   const errors: string[] = [];
   if (!policy.name.trim() || policy.name.trim().length > 120) errors.push("Enter a policy name of 1 to 120 characters.");
+  if (policy.operations.instruction_review === "allow") errors.push("Choose Review or Deny for inferred instructions.");
   const references = new Set<string>();
   for (const mapping of policy.credentials) {
     const reference = mapping.reference.trim();
@@ -62,6 +65,14 @@ export function evaluateObservation(observation: Observation, policy: Policy | n
         : "Inspect the source and resolve any unknown destination or context before accepting the finding.",
     policyReference: policy ? `${policy.name} v${policy.version} · ${rule}` : "No project policy selected",
   });
+  if (observation.operation === "instruction_review") {
+    const denied = policy?.operations.instruction_review === "deny";
+    const finding = result(denied ? "violation" : "review", observation.api ?? "Instruction requires review",
+      denied ? "operations.instruction_review" : "Instruction context requires review",
+      "Following this wording could extend the skill's authority or disclose data.");
+    return { ...finding, severity: denied ? "high" : "medium",
+      reviewAction: "Read the instruction at the cited location. Confirm its purpose and remove or restrict it if unnecessary." };
+  }
   if (!policy) return result("unconfigured", "No project policy selected", "Policy unavailable", "Review this observation against a project policy.");
   const operation = operationRule(policy, observation.operation);
   if (operation === "deny") return result("violation", "Operation outside policy", `operations.${observation.operation}`, "The observed operation is prohibited by the selected project policy.");
@@ -190,7 +201,8 @@ export function compareReports(before: Report, after: Report): Comparison {
     configurationChanges.push(`Project policy · ${label(before.policy)} → ${label(after.policy)}`);
   }
   if ((before.scope ?? "") !== (after.scope ?? "")) configurationChanges.push("The source scopes differ.");
-  return { destinations, endpoints: countChanges(endpoints(before), endpoints(after)), credentialUses: countChanges(credentials(before), credentials(after)),
+  const assessments = (r: Report) => capabilityAssessments(r, hasPartialCoverage(r)).map(row => row.label + " · " + row.status);
+  return { capabilityAssessments: difference(assessments(before), assessments(after)), destinations, endpoints: countChanges(endpoints(before), endpoints(after)), credentialUses: countChanges(credentials(before), credentials(after)),
     operations, declarations, dependencies, coverage: difference(coverageList(before), coverageList(after)),
     filesystem: category(operation => operation.startsWith("filesystem_")),
     processes: category(operation => operation === "process_execution"),

@@ -1,3 +1,7 @@
+import { explorerSchema } from "./explorer-schema";
+import { githubAppSchema } from "./github-app-schema";
+import { monitorTables } from "./monitor-schema";
+import { notificationSQLiteSchema } from "./notification-schema";
 import { closeSync, mkdirSync, openSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -68,6 +72,49 @@ export function openSqliteWorkspace(filename: string): WorkspaceDatabase {
       db.close();
       throw error;
     }
+  }
+
+  if (Number(db.prepare("PRAGMA user_version").get()?.user_version) < 3) {
+    try {
+      db.exec(`BEGIN IMMEDIATE;
+        CREATE TABLE IF NOT EXISTS inventory_pairings (
+          workspace TEXT PRIMARY KEY REFERENCES workspaces(id),
+          code_hash TEXT NOT NULL UNIQUE,
+          expires_at TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS inventory_devices (
+          workspace TEXT NOT NULL REFERENCES workspaces(id),
+          id TEXT NOT NULL, token_hash TEXT UNIQUE, created_at TEXT NOT NULL,
+          last_sync TEXT, revoked_at TEXT, PRIMARY KEY (workspace, id)
+        );
+        CREATE TABLE IF NOT EXISTS installed_inventories (
+          workspace TEXT NOT NULL REFERENCES workspaces(id),
+          device_id TEXT NOT NULL, observed_at TEXT NOT NULL, saved_at TEXT NOT NULL, data TEXT NOT NULL,
+          PRIMARY KEY (workspace, device_id)
+        );
+        CREATE INDEX IF NOT EXISTS inventory_sync_date ON installed_inventories(workspace, saved_at DESC);
+        PRAGMA user_version = 3;
+        COMMIT;`);
+    } catch (error) {
+      db.close();
+      throw error;
+    }
+  }
+
+  if (Number(db.prepare("PRAGMA user_version").get()?.user_version) < 4) {
+    try {
+      db.exec("BEGIN IMMEDIATE;" + monitorTables + notificationSQLiteSchema + " PRAGMA user_version=4; COMMIT;");
+    } catch (error) { db.close(); throw error; }
+  }
+
+  if (Number(db.prepare("PRAGMA user_version").get()?.user_version) < 5) {
+    try { db.exec("BEGIN IMMEDIATE;" + githubAppSchema + " PRAGMA user_version=5; COMMIT;"); }
+    catch (error) { db.close(); throw error; }
+  }
+
+  if (Number(db.prepare("PRAGMA user_version").get()?.user_version) < 6) {
+    try { db.exec("BEGIN IMMEDIATE;" + explorerSchema + " PRAGMA user_version=6; COMMIT;"); }
+    catch (error) { db.close(); throw error; }
   }
 
   const key = filename === ":memory:" ? Symbol() : resolve(filename);

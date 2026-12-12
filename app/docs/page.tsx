@@ -15,11 +15,17 @@ export const viewport: Viewport = { colorScheme: "light", themeColor: brand.ink 
 const sections = [
   ["overview", "Overview"],
   ["workflows", "Repository and CLI quickstart"],
+  ["installed", "Installed skills and integrity"],
+  ["monitoring", "Monitoring and alerts"],
+  ["analyst", "Evidence explanations"],
   ["review", "How review works"],
   ["reports", "Reading reports"],
   ["destinations", "Credential destinations"],
   ["policies", "Declarations and policies"],
   ["versions", "Version comparison"],
+  ["ci", "Pull request checks"],
+  ["explorer", "Public explorer"],
+  ["runtime", "Isolated local runtime"],
   ["scope", "Supported checks"],
   ["privacy", "Privacy and troubleshooting"],
 ] as const;
@@ -84,6 +90,29 @@ export default function Docs() {
               <p>Open <strong>Inspect → Import report</strong> and choose a schema version 1 JSON file up to 2 MB. Use <strong>Save to workspace</strong> on its page when you want to keep it after closing the tab.</p>
             </section>
 
+            <section id="installed" tabIndex={-1}>
+              <h2>Installed skills and integrity</h2>
+              <p>Run <code>npm run nimoros -- scan --path ./skill --json --out inventory.json</code> on the device that holds the skill. Open Installed skills, preview the file, then choose Save inventory to keep it. A manual import records the observation with unverified integrity.</p>
+              <p>Use <code>approve --path ./skill</code> to read the findings and exact manifest digest. Confirm the reviewed digest locally, then run <code>verify --path ./skill</code> to see added, removed and changed files. Pairing is optional. A paired device can preview a sync and send the sanitized inventory on confirmation.</p>
+              <p>Integrity compares installed bytes to an approval. Policy evaluates access, coverage records what the analyzer inspected, and upstream status tracks a repository revision. Each answers a different question.</p>
+              <Link className="doc-link" href="/app/installed">Open installed skills <ArrowRight size={15} aria-hidden="true" /></Link>
+            </section>
+
+            <section id="monitoring" tabIndex={-1}>
+              <h2>Monitoring and alerts</h2>
+              <p>Open an accepted GitHub report and choose Watch skill. Select the moving branch, tag, or latest stable release, the policy version, and the check interval. Monitoring keeps the reviewed commit as the comparison point. Each successful check records the revision and time.</p>
+              <p>Run <code>npm run monitor:once</code> from the configured server checkout to process due checks and notification deliveries. Schedule that command regularly for continuous checks. Check now queues a watch for the next worker run.</p>
+              <p>In Alerts, follow Review evidence to the finding or comparison. Acknowledging or snoozing changes the alert status. Integrations lets you opt in to Telegram, Discord, email, or a signed webhook and inspect delivery failures.</p>
+              <Link className="doc-link" href="/app/access-map">Explore access across skills <ArrowRight size={15} aria-hidden="true" /></Link>
+            </section>
+
+            <section id="analyst" tabIndex={-1}>
+              <h2>Evidence explanations</h2>
+              <p>Choose Explain on a saved report or Explain comparison on a pair of snapshots. Ask about credential destinations, policy results, changes, wallet operations, or coverage. Each cited observation opens its file and line in the selected report.</p>
+              <p>The default answer is generated locally. With a configured OpenAI model, you can opt in for one question to rank the supporting evidence. The provider receives temporary IDs and classifications. NIMOROS keeps the question, source text, paths, domains and credential names in the workspace. If the provider fails or returns an unknown citation, the local answer remains available.</p>
+              <Link className="doc-link" href="/app/analyst">Open the security analyst <ArrowRight size={15} aria-hidden="true" /></Link>
+            </section>
+
             <section id="review" tabIndex={-1}>
               <h2>How review works</h2>
               <ol>
@@ -115,11 +144,11 @@ export default function Docs() {
             <section id="policies" tabIndex={-1}>
               <h2>Declarations and policies</h2>
               <dl>
-                <div><dt>Author declaration</dt><dd>{brand.name} reads the <code>capabilities</code> array in a root <code>flowmead.json</code> or <code>SKILL.md</code> frontmatter. Missing declarations appear as <strong>Unavailable</strong>.</dd></div>
+                <div><dt>Author declaration</dt><dd>{brand.name} reads the <code>capabilities</code> array in a root <code>flowmead.json</code> or <code>SKILL.md</code> frontmatter. Missing declarations appear as <strong>Unknown</strong> in the capability comparison.</dd></div>
                 <div><dt>Code evidence</dt><dd>Each observation points to a supported source pattern with a file, line range, and redacted excerpt.</dd></div>
                 <div><dt>User policy</dt><dd>Choose Allow, Require review, or Deny. Save a version and select it when starting an inspection. Reports keep the selected version and its original outcomes.</dd></div>
               </dl>
-              <p>Use a template or import a policy in the project editor. Policy evaluation describes observed source access. Runtime enforcement belongs to the application that hosts the skill.</p>
+              <p>Use a template or import a policy in the project editor. Static policy evaluation describes observed source access. The opt-in local runtime enforces permissions for modules started through its CLI.</p>
             </section>
 
             <section id="versions" tabIndex={-1}>
@@ -130,6 +159,27 @@ export default function Docs() {
               <Link className="doc-link" href={marketReaderComparisonPath}>
                 Compare Market Reader v1 and v1.1 <ArrowRight size={15} aria-hidden="true" />
               </Link>
+            </section>
+
+            <section id="ci" tabIndex={-1}>
+              <h2>Pull request checks</h2>
+              <p>The CI scanner compares candidate source with the base snapshot using the policy from the base revision. The result counts new and pre-existing access, reports policy violations and coverage, and annotates reviewed source lines that changed.</p>
+              <p>Put the trusted policy in <code>.nimoros/policy.json</code> on the base branch. From the scanner checkout, run <code>npm run nimoros -- ci ./candidate --base ./base --sarif review.sarif</code>. The reusable GitHub Actions workflow stores a SARIF artifact for the inspected head commit.</p>
+              <p>Set the review and partial-coverage thresholds in the base branch’s <code>.nimoros/ci.json</code>. A repository administrator can make the resulting check required in branch protection.</p>
+            </section>
+
+            <section id="explorer" tabIndex={-1}>
+              <h2>Public explorer</h2>
+              <p>Open a saved GitHub inspection and choose <strong>Preview public snapshot</strong>. Review the exact fields, check the consent box, and choose <strong>Confirm publication</strong>. The server verifies public access to the repository and commit before publication.</p>
+              <p>The public ruleset describes observed access and coverage. Each snapshot has its own commit, evidence references, comparison history and badge. To remove it from the explorer and disable the badge, return to the workspace report and choose <strong>Withdraw snapshot</strong>.</p>
+              <Link className="doc-link" href="/explore">Search public snapshots <ArrowRight size={15} aria-hidden="true" /></Link>
+            </section>
+
+            <section id="runtime" tabIndex={-1}>
+              <h2>Isolated local runtime</h2>
+              <p>Use <code>npm run nimoros -- runtime status</code> on the device that holds your approved module. Isolated execution is disabled by default. The local runner checks the approval digest, tests its WebAssembly backend, and asks for permission before performing a supported broker request. Terminal activity shows the response to each request.</p>
+              <p>Use <kbd>Ctrl+C</kbd> in the runner to stop an active run. Export the local history with <code>npm run nimoros -- runtime audit --json --out audit.json</code>. Open it in Runtime activity to inspect the events and exact approved skill and policy digests. A static inspection describes code patterns. A runtime audit records a particular execution through the local runner.</p>
+              <Link className="doc-link" href="/app/runtime">Open runtime activity <ArrowRight size={15} aria-hidden="true" /></Link>
             </section>
 
             <section id="scope" tabIndex={-1}>

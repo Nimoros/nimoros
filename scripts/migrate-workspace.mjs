@@ -16,6 +16,16 @@ const sourceColumns = {
   finding_reviews: "workspace, report, finding, data",
   comparisons: "workspace, id, data, created_at",
   access_baselines: "workspace, scope_key, report, selected_at",
+  github_bindings: "workspace, id, installation_id, repository_id, data",
+  github_deliveries: "delivery, workspace, received_at",
+  github_pr_checks: "workspace, id, binding, status, created_at, NULL AS lease_until, NULL AS lease_token, attempts, due_at, data",
+  watch_subscriptions: "workspace, id, paused, generation, due_at, NULL AS lease_until, NULL AS lease_token, data",
+  monitor_alerts: "workspace, id, created_at, data",
+  notification_channels: "workspace, kind, version, config, enabled, updated_at",
+  notification_deliveries: "workspace, id, channel, alert_id, category, version, created_at, updated_at, status, attempts, due_at, lease, detail",
+  inventory_devices: "workspace, id, token_hash, created_at, last_sync, revoked_at",
+  installed_inventories: "workspace, device_id, observed_at, saved_at, data",
+  // Pairing challenges expire in minutes. The new installation issues fresh codes.
 };
 
 class MigrationError extends Error {}
@@ -67,6 +77,15 @@ async function importWorkspaces(sql, filename) {
         const added = await tx`INSERT INTO nimoros.workspaces ${tx(workspace)} ON CONFLICT (id) DO NOTHING`;
         let copied = 0;
         let copiedReports = 0;
+        if (tables.has("explorer_owners") && tables.has("explorer_snapshots") && tables.has("explorer_facets")) {
+          // Anonymous snapshots and facets deliberately have no workspace column.
+          const snapshots = db.prepare("SELECT s.* FROM explorer_snapshots s JOIN explorer_owners o ON o.public_id=s.id WHERE o.workspace=?");
+          const owners = db.prepare("SELECT * FROM explorer_owners WHERE workspace=?");
+          const facets = db.prepare("SELECT f.* FROM explorer_facets f JOIN explorer_owners o ON o.public_id=f.snapshot WHERE o.workspace=?");
+          copied += await insertRows(tx,"explorer_snapshots",snapshots.iterate(workspace.id));
+          copied += await insertRows(tx,"explorer_owners",owners.iterate(workspace.id));
+          copied += await insertRows(tx,"explorer_facets",facets.iterate(workspace.id));
+        }
         for (const [table, statement] of queries) {
           const count = await insertRows(tx, table, statement.iterate(workspace.id));
           copied += count;

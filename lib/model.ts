@@ -1,4 +1,5 @@
 export const operationLabels = {
+  instruction_review: "Inferred instruction",
   external_api: "External API request",
   environment_read: "Environment reference",
   filesystem_read: "Filesystem read",
@@ -69,6 +70,7 @@ export interface Observation {
   fingerprint?: string;
   ruleId?: string;
   ruleVersion?: number;
+  instructionChain?: string[];
 }
 
 export type FindingStatus = "match" | "review" | "violation" | "unconfigured";
@@ -95,6 +97,14 @@ export interface Coverage {
 
 export type ReportProvenance = "repository" | "local" | "zip" | "imported" | "sample" | "demo";
 
+export interface AuthorStatement {
+  file: string;
+  line: number;
+  operations?: AccessOperation[] | null;
+  credentialDestinations?: { reference: string; origin: string }[] | null;
+  toolPreapproval?: string[];
+}
+
 export interface Report {
   schemaVersion: 1;
   id: string;
@@ -109,11 +119,13 @@ export interface Report {
   requestedRef?: string;
   scope?: string;
   digest?: string;
+  manifestDigest?: string;
   execution: "completed" | "running" | "failed" | "cancelled";
   engine: string;
   ruleset: string;
   declaration: AccessOperation[] | null;
   declarationFile?: string;
+  authorStatements?: AuthorStatement[];
   credentialReferences?: CredentialSource[];
   dependencies?: Record<string, string>;
   policy: Policy | null;
@@ -150,6 +162,7 @@ export interface Comparison {
   credentialUses: Difference;
   operations: Difference;
   declarations: Difference;
+  capabilityAssessments: Difference;
   dependencies: Difference;
   coverage: Difference;
   filesystem: Difference;

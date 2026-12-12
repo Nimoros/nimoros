@@ -11,9 +11,9 @@ export function runInspectionWorker(source: SourceFiles, signal: AbortSignal) {
 export function analyzeInWorker(source: SourceFiles, signal: AbortSignal, createWorker: (options: WorkerOptions) => Worker): Promise<RepositoryScan> {
   return new Promise((resolveScan, reject) => {
     signal.throwIfAborted();
-    const { files, unsupportedFiles, limits, manifest, skill, packageMetadata, scope, excludedFiles } = source;
+    const { files, unsupportedFiles, limits, manifest, skill, documents, packageMetadata, scope, excludedFiles } = source;
     const worker = createWorker({
-      workerData: { files, unsupportedFiles, limits, manifest, skill, packageMetadata, scope, excludedFiles },
+      workerData: { files, unsupportedFiles, limits, manifest, skill, documents, packageMetadata, scope, excludedFiles },
       resourceLimits: { maxOldGenerationSizeMb: 256, stackSizeMb: 4 },
       env: {},
       execArgv: [],

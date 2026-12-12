@@ -1,0 +1,16 @@
+# Publishing a public skill inspection
+
+Open an existing GitHub inspection in its workspace, select the public sharing option and review the sanitized preview. To publish, explicitly confirm that preview within ten minutes. The workspace can withdraw its snapshot from the same report. The public detail, comparison, search and badge endpoints read current publication records and send uncached responses.
+
+Generating the preview makes fresh, unauthenticated GitHub requests for repository visibility, repository identity and the exact commit. The server downloads the pinned source as text, runs the shared static analyzer and applies the independent public ruleset. Confirming publication checks that the repository and commit remain publicly accessible. Local inventories, sample reports, uploads and JSON imports are ineligible. An upstream tag moving later leaves the published commit unchanged.
+
+The preview shows the specific public fields and limitations. Workspace identifiers, local paths and inventory, private policies, review notes, credential names and source excerpts stay out of the projection. Credential categories and a conservative allowlist of external service domains support filtering. The public view identifies its scan time, analyzer, ruleset and coverage. It represents the observations at that commit. Repository visibility is checked at publication time. A later upstream visibility change does not revoke an already shared copy.
+
+## Data access and recovery
+
+- `/explore` lists active publications. Search the repository, directory or commit and filter by permission, credential category, service domain, severity, scan date and coverage.
+- `/api/explore?id=PUBLIC_ID` returns one published projection and up to 100 related versions from the same repository and directory.
+- `/api/explore?before=PUBLIC_ID&after=OTHER_ID` returns two comparable public snapshots. `/api/explore/PUBLIC_ID/badge` serves the SVG linked from the public detail view.
+- `/api/publications` requires a workspace cookie. Preview and confirmation tokens are single-use, scoped to that workspace and invalidated by a replacement preview. Withdrawing a snapshot deletes its public row, search facets and ownership link in one transaction. Copies independently saved by recipients are outside the application's control.
+
+No publication-specific environment variables are required. Apply `npm run db:migrate` before deploying against PostgreSQL. SQLite applies its additive schema when opened. When importing an existing workspace, the migration copies its active public snapshots, ownership and search facets together. Expiring preview tokens are regenerated on the destination. Restoring from backups should account for withdrawals made after the backup date before serving public traffic.

@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, BookOpen, ChevronRight, Files, FolderClosed, History, LayoutDashboard, Menu, Plus, ScanLine, Settings, X } from "lucide-react";
+import { ArrowUpRight, Bell, BookOpen, ChevronRight, Files, FolderClosed, HardDrive, History, LayoutDashboard, Menu, MessageSquareText, Network, Plug, Plus, Radio, ScanLine, Settings, X } from "lucide-react";
 import { Wordmark } from "@/components/BrandMark";
+import { Globe, SquareTerminal } from "lucide-react";
 import { brand } from "@/lib/brand";
 import { useWorkspace } from "@/lib/use-review";
 import "./workspace.css";
@@ -12,10 +13,18 @@ import "./workspace.css";
 const navigation = [
   { label: "Overview", href: "/app", icon: LayoutDashboard },
   { label: "Inspect", href: "/app/inspect", icon: ScanLine },
+  { label: "Installed skills", href: "/app/installed", icon: HardDrive },
   { label: "Reports", href: "/app/reports", icon: Files },
   { label: "Projects", href: "/app/projects", icon: FolderClosed },
+  { label: "Monitoring", href: "/app/monitoring", icon: Radio },
+  { label: "Alerts", href: "/app/alerts", icon: Bell },
+  { label: "Access map", href: "/app/access-map", icon: Network },
+  { label: "Analyst", href: "/app/analyst", icon: MessageSquareText },
+  { label: "Runtime activity", href: "/app/runtime", icon: SquareTerminal },
+  { label: "Integrations", href: "/app/integrations", icon: Plug },
   { label: "Activity", href: "/app/activity", icon: History },
   { label: "Settings", href: "/app/settings", icon: Settings },
+  { label: "Public explorer", href: "/explore", icon: Globe },
   { label: "Documentation", href: "/docs", icon: BookOpen },
 ];
 

@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "policy": {
+    "name": "Runtime fixture",
+    "version": 1,
+    "operations": { "external_api": "review", "transaction": "deny" },
+    "unresolved": "deny",
+    "credentials": []
+  },
+  "capabilities": []
+}

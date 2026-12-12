@@ -10,6 +10,9 @@ import { readLocalSource } from "./local";
 import { inspectionEngine, inspectionReport, inspectionRuleset } from "./report";
 import { analyzeInWorker } from "../server/worker";
 
+import { ciHelp } from "./ci";
+import { installedCommands, installedHelp } from "../installed/commands";
+
 const help = `Flowmead · Access made clear.
 
   npm run flowmead -- inspect <file-or-directory> [--project name] [--policy file.json] [--out report.json] [--format json|markdown]
@@ -18,9 +21,22 @@ const help = `Flowmead · Access made clear.
 
 Scan a local project across programming languages and print a redacted report with per-language coverage.
 check exits 2 for policy violations, 3 for findings requiring review or partial coverage, and 1 for errors.
+${installedHelp}
+  ${ciHelp}
+  npm run nimoros -- runtime --help   Local opt-in WebAssembly runtime, permissions and audit
 `;
 
 export async function run(args: string[], workerEntry: URL) {
+  if (args[0] === "runtime") return (await import("../runtime/cli")).runRuntime(args.slice(1));
+  if (args[0] === "ci") return (await import("./ci")).runCi(args.slice(1), workerEntry);
+  if (installedCommands.has(args[0])) {
+    const { runInstalled } = await import("../installed/cli");
+    try { return await runInstalled(args, workerEntry); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code && !(error instanceof TypeError)) throw new Error("The local operation could not complete. Check file accessibility and available storage.");
+      throw error;
+    }
+  }
   const { positionals, values } = parseArgs({
     args, allowPositionals: true, options: {
       policy: { type: "string" }, out: { type: "string" }, format: { type: "string" },

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Braces, CircleAlert, CircleCheck, FileCode2, FolderClosed, GitCompareArrows, Globe2, KeyRound, Minus, Plus, Save, Shield, SquarePen, Terminal, Wallet } from "lucide-react";
 import { compareReports, hasPartialCoverage, reviewService } from "@/lib/review";
@@ -22,6 +23,7 @@ const differenceGroups = [
   ["filesystem", "Filesystem", FolderClosed],
   ["processes", "External processes", Terminal],
   ["web3", "Web3 operations", Wallet],
+  ["capabilityAssessments", "Declared vs. detected", FileCode2],
   ["declarations", "Author declarations", FileCode2],
   ["dependencies", "Dependency metadata", Braces],
   ["coverage", "Coverage", FileCode2],
@@ -104,8 +106,10 @@ function SourceDiff({ before, after }: { before: Report; after: Report }) {
 function ComparisonView({ report, options }: { report: Report; options: Report[] }) {
   const { workspace } = useWorkspace();
   const index = options.findIndex(item => item.id === report.id);
-  const [beforeId, setBeforeId] = useState(options[Math.max(0, index - 1)]?.id ?? report.id);
-  const [afterId, setAfterId] = useState(index === 0 && options.length > 1 ? options[1].id : report.id);
+  const requested = useSearchParams().get("before");
+  const baseline = options.find(item => item.id !== report.id && item.id === requested);
+  const [beforeId, setBeforeId] = useState(baseline?.id ?? options[Math.max(0, index - 1)]?.id ?? report.id);
+  const [afterId, setAfterId] = useState(!baseline && index === 0 && options.length > 1 ? options[1].id : report.id);
   const before = options.find(item => item.id === beforeId) ?? report;
   const after = options.find(item => item.id === afterId) ?? report;
   const diff = compareReports(before, after);
@@ -168,6 +172,7 @@ function ComparisonView({ report, options }: { report: Report; options: Report[]
           <p>{unchangedGroups.map(([, label]) => label).join(", ")}</p>
         </details>}
       </section>
+      <Link className={s.button} href={"/app/analyst?" + new URLSearchParams({ report: after.id, before: before.id })}>Explain comparison</Link>
       <VersionComparison before={before} after={after} destinations={diff.destinations} />
       <SourceDiff before={before} after={after}/>
       {persisted && <div className={s.actions}><button type="button" className={s.button} disabled={saving || saved} onClick={() => void save()}>

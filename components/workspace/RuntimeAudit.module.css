@@ -1,0 +1,11 @@
+.panel { padding: clamp(1rem, 2.5vw, 1.6rem); display: grid; gap: .8rem; margin-block: 1rem; }
+.panel h2, .panel p { margin: 0; }
+.panel code, .run dd { overflow-wrap: anywhere; }
+.panel input { max-width: 100%; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.run { border-top: 1px solid var(--ws-line, currentColor); padding-block: .75rem; }
+.run summary { cursor: pointer; font-weight: 600; }
+.run dl { display: grid; grid-template-columns: minmax(7rem, 10rem) 1fr; gap: .45rem 1rem; font-size: .9rem; }
+.run dd { min-width: 0; margin: 0; }
+.run ol { padding-inline-start: 1.3rem; font-size: .88rem; }
+@media (max-width: 36rem) { .run dl { display: block; } .run dd { margin-block: .2rem .6rem; } }

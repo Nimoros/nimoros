@@ -11,10 +11,11 @@ import "./marketing.css";
 const links = [
   ["How it works", "/#features"],
   ["Sample report", marketReaderReportPath],
+  ["Explorer", "/explore"],
   ["Documentation", "/docs"],
 ] as const;
 
-export function MarketingHeader() {
+export function MarketingHeader({ activeHref = "/docs" }: { activeHref?: "/docs" | "/explore" }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -44,7 +45,7 @@ export function MarketingHeader() {
         <Link className="mk-home-link" href="/" aria-label={`${brand.name} home`}><Wordmark /></Link>
         <nav aria-label="Main navigation" className="mk-desktop-links">
           {links.map(([name, href]) => (
-            <Link key={href} href={href} aria-current={href === "/docs" ? "page" : undefined}>
+            <Link key={href} href={href} aria-current={href === activeHref ? "page" : undefined}>
               {name}
             </Link>
           ))}
@@ -63,7 +64,7 @@ export function MarketingHeader() {
           </div>
           <nav aria-label="Mobile navigation">
             {[...links, ["Workspace", "/app"]].map(([name, href]) => (
-              <Link key={href} href={href} aria-current={href === "/docs" ? "page" : undefined}
+              <Link key={href} href={href} aria-current={href === activeHref ? "page" : undefined}
                 onClick={() => dialog.current?.close()}>
                 {name}<ArrowUpRight size={17} aria-hidden="true" />
               </Link>

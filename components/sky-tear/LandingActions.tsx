@@ -32,6 +32,7 @@ export function LandingNav() {
       </a>
       <nav className="sky-nav-links" aria-label="Main navigation">
         <a href="#features">How it works</a>
+        <Link href="/explore">Explorer</Link>
         <Link href="/docs">Documentation</Link>
       </nav>
       <div className="sky-nav-actions">
@@ -57,6 +58,7 @@ export function LandingNav() {
           </summary>
           <nav className="sky-menu-items" aria-label="Main navigation">
             <a href="#features" onClick={closeMenu}>How it works</a>
+            <Link href="/explore" onClick={closeMenu}>Explorer</Link>
             <Link href="/docs" onClick={closeMenu}>Documentation</Link>
             <Link href="/app" onClick={closeMenu}>Workspace</Link>
             <Link href="/analyze" className="sky-menu-inspect" onClick={closeMenu}>

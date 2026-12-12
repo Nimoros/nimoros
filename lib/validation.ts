@@ -38,6 +38,18 @@ export function isDecision(value: unknown): value is Decision {
     optional(value.expiresAt, validDate) && optional(value.actor, short);
 }
 
+function relativeEvidenceFile(value: unknown) {
+  return short(value) && !/[\\:\u0000-\u001f\u007f]/.test(value) && value.split("/").every(part => part && part !== "." && part !== "..");
+}
+
+function authorStatement(value: unknown) {
+  return record(value) && relativeEvidenceFile(value.file) && positiveInt(value.line) &&
+    optional(value.operations, item => item === null || list(item, operation)) &&
+    optional(value.toolPreapproval, item => Array.isArray(item) && item.length <= 20 && item.every(tool => typeof tool === "string" && /^[A-Za-z ]{1,32}$/.test(tool))) &&
+    optional(value.credentialDestinations, item => item === null || Array.isArray(item) && item.length <= 64 && item.every(use =>
+      record(use) && typeof use.reference === "string" && /^[A-Z_][A-Z0-9_]{0,79}$/.test(use.reference) && short(use.origin) && !!exactOrigin(use.origin)));
+}
+
 function isFinding(f: unknown): boolean {
   return record(f) && short(f.id) && operation(f.operation) && (f.credential == null || short(f.credential)) &&
     (f.destination == null || (short(f.destination) && !!exactOrigin(f.destination))) &&
@@ -45,6 +57,7 @@ function isFinding(f: unknown): boolean {
     nonempty(f.confidence) && short(f.title) && oneOf(f.status, ["match", "review", "violation", "unconfigured"]) &&
     short(f.rule) && nonempty(f.impact) && short(f.policyReference) && optional(f.api, short) && optional(f.method, short) &&
     optional(f.headerName, short) && optional(f.fingerprint, short) && optional(f.endLine, positiveInt) &&
+    optional(f.instructionChain, chain => Array.isArray(chain) && chain.length <= 5 && chain.every(relativeEvidenceFile)) &&
     optional(f.ruleId, short) && optional(f.ruleVersion, positiveInt) && optional(f.reviewAction, short) &&
     optional(f.severity, value => oneOf(value, ["info", "low", "medium", "high"])) && optional(f.credentialSource, credentialSource) &&
     optional(f.endpoint, endpoint => record(endpoint) && short(endpoint.method) && short(endpoint.path) &&
@@ -147,6 +160,7 @@ export function parseReport(json: string): { report: Report; decision: Decision 
     (value.revision !== undefined && (typeof value.revision !== "string" || !/^[a-f0-9]{40}$/i.test(value.revision))) ||
     !optional(value.digest, item => typeof item === "string" && /^[a-f0-9]{64}$/i.test(item)) ||
     !optional(value.requestedRef, string) || !optional(value.scope, string) || !optional(value.declarationFile, short) ||
+    !optional(value.authorStatements, items => Array.isArray(items) && items.length <= 8 && items.every(authorStatement)) ||
     !optional(value.credentialReferences, references => list(references, credentialSource)) ||
     !optional(value.dependencies, deps => record(deps) && Object.entries(deps).length <= 300 && Object.entries(deps).every(([k, v]) => short(k) && short(v))) ||
     !(value.policy == null || isPolicy(value.policy))) {
@@ -156,7 +170,7 @@ export function parseReport(json: string): { report: Report; decision: Decision 
   const findings = value.findings as Finding[];
   if (new Set(findings.map(f => f.id)).size !== findings.length) throw new Error("Each finding must have a unique identifier.");
   if (!isCoverage(value.coverage)) throw new Error("Include all five coverage lists, using an empty list for a category with no entries.");
-  if (findings.some(f => !value.policy && f.status !== "unconfigured")) throw new Error("Findings without a recorded project policy must have an unconfigured policy result.");
+  if (findings.some(f => !value.policy && f.status !== "unconfigured" && !(f.operation === "instruction_review" && f.status === "review"))) throw new Error("Findings without a recorded project policy must have an unconfigured policy result.");
   const unknownDestinations = findings.filter(f => !f.destination && f.operation === "external_api");
   const unresolved = new Set(value.coverage.unresolvedDestinations);
   if (unknownDestinations.some(f => !unresolved.has(f.id))) throw new Error("List each unknown request destination by finding ID in coverage.unresolvedDestinations.");
@@ -174,6 +188,12 @@ export function parseReport(json: string): { report: Report; decision: Decision 
   const report: Report = {
     ...pick(input, ["schemaVersion", "id", "projectId", "name", "source", "version", "engine", "ruleset", "execution", "provenance",
       "requestedRef", "scope", "digest", "declarationFile", "credentialReferences", "dependencies"]),
+    ...(input.authorStatements ? { authorStatements: input.authorStatements.map(statement => ({
+      ...pick(statement, ["file", "line", "operations", "toolPreapproval"]),
+      ...(statement.credentialDestinations === undefined ? {} : { credentialDestinations: statement.credentialDestinations?.map(target => ({
+        reference: target.reference, origin: exactOrigin(target.origin)!,
+      })) ?? null }),
+    })) } : {}),
     createdAt: new Date(input.createdAt).toISOString(), declaration: input.declaration ?? null,
     policy: input.policy ? normalizePolicy(input.policy) : null,
     coverage: {
@@ -182,8 +202,8 @@ export function parseReport(json: string): { report: Report; decision: Decision 
     },
     findings: findings.map(f => ({
       ...pick(f, ["id", "operation", "file", "line", "endLine", "confidence", "title", "status", "rule", "impact", "policyReference",
-        "api", "endpoint", "credentialSource", "method", "headerName", "fingerprint", "ruleId", "ruleVersion", "severity", "reviewAction"]),
-      code: redactExcerpt(f.code),
+        "api", "endpoint", "credentialSource", "method", "headerName", "fingerprint", "ruleId", "ruleVersion", "severity", "reviewAction", "instructionChain"]),
+      code: f.operation === "instruction_review" ? "[Instruction text withheld]" : redactExcerpt(f.code),
       destination: f.destination ? exactOrigin(f.destination) : null, credential: f.credential ?? null, placement: f.placement ?? null,
     })),
   };

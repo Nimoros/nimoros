@@ -1,19 +1,20 @@
 import { gunzipSync } from "node:zlib";
 import { Parser } from "tar";
 import {
-  decodeSource, fileLimit, ignoredDirectories, inferredLanguage, isCodeKind, listLimit, manifestLimit, otherSource,
+  decodeSource, documentLimit, fileLimit, ignoredDirectories, inferredLanguage, isCodeKind, listLimit, manifestLimit, otherSource,
   safeSourcePath, sensitivePath, sourceKind, sourceLimit, totalSourceLimit, type SourceFiles,
 } from "../analysis/source";
 import type { Project } from "../model";
 import { parseRepositoryInput, parseRepositoryScope } from "../repository";
 import { isRecord, readBytes, WorkspaceError } from "./http";
+import { archiveManifest } from "./archive-manifest";
 
 const apiOrigin = "https://api.github.com";
 const archiveOrigin = "https://codeload.github.com";
 const archiveLimit = 16 * 1024 * 1024;
 const expandedLimit = 48 * 1024 * 1024;
 export type { SourceFile } from "../analysis/source";
-export type RepositorySource = SourceFiles & { project: Project & { repository: string; ref: string }; revision: string; ref: string; requestedRef?: string };
+export type RepositorySource = SourceFiles & { project: Project & { repository: string; ref: string }; revision: string; ref: string; requestedRef?: string; manifestDigest?: string };
 
 async function githubRequest(url: string | URL, signal: AbortSignal, options: RequestInit = {}) {
   try {
@@ -38,7 +39,7 @@ function checkResponse(response: Response, missing: string) {
   throw new WorkspaceError("GitHub could not provide the repository contents. Try again.", 502);
 }
 
-export async function readRepositoryArchive(compressed: Buffer, scope = ""): Promise<SourceFiles> {
+export async function readRepositoryArchive(compressed: Buffer, scope = ""): Promise<SourceFiles & { manifestDigest?: string }> {
   let expanded: Buffer;
   try {
     expanded = gunzipSync(compressed, { maxOutputLength: expandedLimit });
@@ -56,10 +57,13 @@ export async function readRepositoryArchive(compressed: Buffer, scope = ""): Pro
   let omitted = 0;
   let selectedBytes = 0;
   let selectedFiles = 0;
+  const documents: NonNullable<SourceFiles["documents"]> = [];
+  let documentCount = 0;
   let unsupported = 0;
   const metadata: Pick<SourceFiles, "manifest" | "skill" | "packageMetadata"> = {};
   const excludedFiles: string[] = [];
   let foundScope = !scope;
+  const manifest = archiveManifest(scope);
 
   function skip(path: string) {
     unsupported++;
@@ -68,6 +72,7 @@ export async function readRepositoryArchive(compressed: Buffer, scope = ""): Pro
 
   await new Promise<void>((resolve, reject) => {
     const parser = new Parser({ strict: true, onReadEntry(entry) {
+      manifest.observe(entry);
       const parts = entry.path.split("/");
       const path = parts.slice(1).join("/").replace(/\/$/, "");
       if (!safeSourcePath(entry.path.replace(/\/$/, "")) || !safeSourcePath(path) ||
@@ -83,12 +88,16 @@ export async function readRepositoryArchive(compressed: Buffer, scope = ""): Pro
         if (excludedFiles.length < listLimit && (entry.type !== "Directory" || ignoredDirectories.has(relative.split("/").at(-1) ?? ""))) {
           excludedFiles.push(path);
         }
+      } else if (kind === "document" && (documentCount >= documentLimit || entry.type !== "File" || entry.size > manifestLimit)) {
+        entry.resume();
+        return;
       } else if (otherSource.test(path) || (kind && (entry.type !== "File" || entry.size > (isCodeKind(kind) ? sourceLimit : manifestLimit)))) {
         if (kind !== "probe") skip(path);
       } else if (kind) {
         if (isCodeKind(kind) && (selectedFiles >= fileLimit || selectedBytes + entry.size > totalSourceLimit)) omitted++;
         else {
           paths.add(path);
+          if (kind === "document") documentCount++;
           if (isCodeKind(kind)) {
             selectedBytes += entry.size;
             selectedFiles++;
@@ -104,7 +113,8 @@ export async function readRepositoryArchive(compressed: Buffer, scope = ""): Pro
                   files.push({ path, text, ...(language ? { language } : {}) });
                   return;
                 }
-              } else metadata[kind] = text;
+              } else if (kind === "document") documents.push({ path, text });
+              else metadata[kind] = text;
             } catch {
               if (kind !== "probe") skip(path);
             }
@@ -124,10 +134,10 @@ export async function readRepositoryArchive(compressed: Buffer, scope = ""): Pro
   if (unsupported > unsupportedFiles.length) limits.push(`${unsupported - unsupportedFiles.length} additional skipped files are outside the displayed list.`);
   files.sort((a, b) => a.path.localeCompare(b.path));
   unsupportedFiles.sort();
-  return { files, unsupportedFiles, limits, scope, ...metadata, ...(excludedFiles.length ? { excludedFiles } : {}) };
+  return { files, unsupportedFiles, limits, scope, ...metadata, manifestDigest: manifest.digest(), ...(documents.length ? { documents } : {}), ...(excludedFiles.length ? { excludedFiles } : {}) };
 }
 
-async function repositoryDetails(value: string, reference: string, signal: AbortSignal) {
+async function repositoryDetails(value: string, reference: string, signal: AbortSignal, anonymous = false) {
   let input: ReturnType<typeof parseRepositoryInput>;
   try {
     input = parseRepositoryInput(value, reference);
@@ -139,7 +149,7 @@ async function repositoryDetails(value: string, reference: string, signal: Abort
     "user-agent": "Flowmead repository inspection",
     "x-github-api-version": "2026-03-10",
   });
-  if (process.env.GITHUB_TOKEN) headers.set("authorization", `Bearer ${process.env.GITHUB_TOKEN}`);
+  if (!anonymous && process.env.GITHUB_TOKEN) headers.set("authorization", `Bearer ${process.env.GITHUB_TOKEN}`);
 
   const repoPath = `${apiOrigin}/repos/${encodeURIComponent(input.owner)}/${encodeURIComponent(input.repository)}`;
   const info = await githubRequest(repoPath, signal, { headers });
@@ -172,7 +182,13 @@ export async function loadRepository(value: string, reference: string, requestSi
   try { scope = parseRepositoryScope(directory); }
   catch (error) { throw new WorkspaceError((error as Error).message, 400); }
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(25_000)]);
-  const { repoPath, headers, project, ref } = await repositoryDetails(value, reference, signal);
+  const revision = await resolvePinnedRepository(value, reference, signal);
+  return downloadRevision(revision, scope, signal, reference.trim());
+}
+
+export async function resolvePinnedRepository(value: string, reference: string, requestSignal: AbortSignal, anonymous = false): Promise<ResolvedRevision> {
+  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(20000)]);
+  const { repoPath, headers, project, ref } = await repositoryDetails(value, reference, signal, anonymous);
   headers.set("accept", "application/vnd.github.sha");
   const commit = await githubRequest(`${repoPath}/commits/${encodeURIComponent(ref)}`, signal, { headers });
   checkResponse(commit, "GitHub could not find this branch, tag, or commit.");
@@ -182,7 +198,48 @@ export async function loadRepository(value: string, reference: string, requestSi
     throw new WorkspaceError("GitHub did not return a valid commit identifier.", 502);
   }
 
-  headers.set("accept", "application/vnd.github+json");
+  return { repository: project.repository, ref, revision, project };
+}
+
+export interface ResolvedRevision {
+  repository: string; ref: string; revision: string; project: RepositorySource["project"];
+}
+
+export async function resolveWatchedRevision(repository: string, reference: string, channel: "branch" | "tag" | "release", requestSignal: AbortSignal): Promise<ResolvedRevision> {
+  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(25000)]);
+  const { repoPath, headers, project } = await repositoryDetails(repository, reference, signal);
+  let ref = reference;
+  if (channel === "release") {
+    const release = await githubRequest(repoPath + "/releases/latest", signal, { headers });
+    checkResponse(release, "No stable published release was found.");
+    const meta: unknown = JSON.parse((await readBytes(release, 256 * 1024, "Release metadata exceeds the limit.")).toString());
+    if (!isRecord(meta) || meta.draft !== false || meta.prerelease !== false || typeof meta.tag_name !== "string") throw new WorkspaceError("GitHub returned invalid release metadata.", 502);
+    ref = parseRepositoryInput(repository, meta.tag_name).ref;
+  }
+  const name = ref.split("/").map(encodeURIComponent).join("/");
+  const response = await githubRequest(repoPath + "/git/ref/" + (channel === "branch" ? "heads/" : "tags/") + name, signal, { headers });
+  checkResponse(response, "GitHub could not find this tracked reference.");
+  let current: unknown = JSON.parse((await readBytes(response, 128 * 1024, "Reference metadata exceeds the limit.")).toString());
+  for (let depth = 0; depth < 5; depth++) {
+    if (!isRecord(current) || !isRecord(current.object) || typeof current.object.sha !== "string" || !/^[a-f0-9]{40}$/.test(current.object.sha)) break;
+    if (current.object.type === "commit") return { repository: project.repository, ref, revision: current.object.sha, project };
+    if (current.object.type !== "tag") break;
+    const tag = await githubRequest(repoPath + "/git/tags/" + current.object.sha, signal, { headers });
+    checkResponse(tag, "GitHub could not resolve the tracked tag.");
+    current = JSON.parse((await readBytes(tag, 128 * 1024, "Tag metadata exceeds the limit.")).toString());
+  }
+  throw new WorkspaceError("The tracked ref does not resolve to a supported commit.", 422);
+}
+
+export async function downloadRevision(resolved: ResolvedRevision, directory: string, requestSignal: AbortSignal, reference = resolved.ref, anonymous = false): Promise<RepositorySource> {
+  const { project, ref, revision } = resolved;
+  if (!/^[a-f0-9]{40}$/i.test(revision)) throw new WorkspaceError("Invalid pinned revision.", 400);
+  const scope = parseRepositoryScope(directory);
+  const { owner, repository } = parseRepositoryInput(resolved.repository, "");
+  const repoPath = apiOrigin + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repository);
+  const headers = new Headers({ accept: "application/vnd.github+json", "user-agent": "Flowmead repository inspection", "x-github-api-version": "2026-03-10" });
+  if (!anonymous && process.env.GITHUB_TOKEN) headers.set("authorization", "Bearer " + process.env.GITHUB_TOKEN);
+  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(25000)]);
   const redirect = await githubRequest(`${repoPath}/tarball/${revision}`, signal, { headers, redirect: "manual" });
   const location = redirect.headers.get("location");
   if (redirect.status !== 302 || !location) {

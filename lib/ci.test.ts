@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { test } from "node:test";
+import { addedLinesFromPatch, ciSarif, evaluateCi, failedCi } from "./ci";
+import { changedSourceLines, parseCiConfig } from "./analysis/ci";
+import { sampleReports } from "./server/samples";
+import type { SourceFiles } from "./analysis/source";
+
+test("CI shares the web policy outcome, distinguishes prior findings and annotates only changed lines", async () => {
+  const samples = await sampleReports("market-reader");
+  const base = samples.find(r => r.id.endsWith("-v1"))!;
+  const head = samples.find(r => r.id.endsWith("-v11"))!;
+  const denied = head.findings.find(f => f.status === "violation")!;
+  const path = "tools/reader/" + denied.file;
+  const scopedLocal = { ...head, provenance: "local" as const, scope: "tools/reader" };
+  const result = evaluateCi(scopedLocal,base,{}, {[path]:[denied.line]});
+  assert.equal(result.outcome,"denied");
+  assert.ok(result.existing.length > 0 && result.introduced.includes(denied.id));
+  assert.deepEqual(result.annotations.map(a=>[a.path,a.start_line]),[[path,denied.line]]);
+  assert.equal(evaluateCi(scopedLocal,base,{}, {[path]:[999]}).annotations.length,0);
+  const scopedRepo = {...head,provenance:"repository" as const,scope:"tools/reader",findings:head.findings.map(f=>({...f,file:"tools/reader/"+f.file}))};
+  assert.equal(evaluateCi(scopedRepo,undefined,{}, {[path]:[denied.line]}).annotations[0].path,path);
+  assert.equal(ciSarif(scopedRepo,result).runs[0].results.find(f=>f.level==="error")!.locations![0].physicalLocation.artifactLocation.uri,path);
+  const incomplete={...base,coverage:{...base.coverage,limits:["bounded input"]}};
+  assert.equal(evaluateCi(incomplete).outcome,"incomplete");
+  assert.equal(evaluateCi(incomplete,undefined,{failOnPartial:false}).conclusion,"neutral");
+  assert.equal(evaluateCi({...base,execution:"failed"},undefined,{failOnReview:false,failOnPartial:false}).conclusion,"failure");
+  assert.equal(ciSarif(undefined,failedCi()).runs[0].invocations[0].executionSuccessful,false);
+  const review={...base,findings:[{...denied,status:"review" as const}]};
+  assert.equal(evaluateCi(review).outcome,"needs-review");
+  assert.equal(evaluateCi(review,undefined,{failOnReview:false}).conclusion,"neutral");
+  assert.throws(()=>parseCiConfig({policy:"../outside"}));
+});
+
+test("CI aligns added lines with hunks and reports no unchanged lines", () => {
+  const source=(text:string):SourceFiles=>({files:[{path:"skill.ts",text}],unsupportedFiles:[],limits:[]});
+  assert.deepEqual(changedSourceLines(source("one\ntwo\nthree\nfour"),source("one\ninsertion\ntwo\nthree\nreplacement"),"skill")["skill/skill.ts"],[2,5]);
+  assert.deepEqual(addedLinesFromPatch("@@ -1,3 +1,4 @@\n same\n-removed\n+inserted\n+addition\n last"),[2,3]);
+});
+
+test("local CI uses the trusted base config for a fork, statically inspects candidate and writes bounded SARIF", t => {
+  const root=mkdtempSync(join(tmpdir(),"nimoros-ci-"));
+  t.after(()=>rmSync(root,{recursive:true,force:true}));
+  const cli=(...args:string[])=>spawnSync(process.execPath,["bin/flowmead.mjs",...args],{encoding:"utf8",timeout:30000});
+  const base=join(root,"base"),head=join(root,"fork");
+  cpSync("samples/market-reader/v1",join(base,"skills","reader"),{recursive:true});
+  cpSync("samples/market-reader/v1.1",join(head,"skills","reader"),{recursive:true});
+  mkdirSync(join(base,".nimoros"));
+  mkdirSync(join(head,".nimoros"));
+  cpSync("samples/market-reader/policy.json",join(base,".nimoros","policy.json"));
+  writeFileSync(join(base,".nimoros","ci.json"),JSON.stringify({scope:"skills/reader"}));
+  writeFileSync(join(head,".nimoros","ci.json"),JSON.stringify({scope:"empty",failOnPartial:false}));
+  writeFileSync(join(head,".nimoros","policy.json"),"malformed");
+  const marker=join(root,"marker");
+  writeFileSync(join(head,"package.json"),JSON.stringify({scripts:{preinstall:"touch "+marker}}));
+  const file=join(root,"result.sarif");
+  const run=cli("ci",head,"--base",base,"--sarif",file,"--head-sha","a".repeat(40));
+  assert.equal(run.status,2,run.stderr+run.stdout);
+  assert.equal(JSON.parse(run.stdout).outcome,"denied");
+  assert.equal(existsSync(marker),false);
+  const artifact=JSON.parse(readFileSync(file,"utf8"));
+  assert.equal(artifact.version,"2.1.0");
+  assert.equal(artifact.runs[0].properties.headSha,"a".repeat(40));
+  assert.ok(artifact.runs[0].results.some((r:{level:string})=>r.level==="error"));
+  assert.ok(!JSON.stringify(artifact).includes("Bearer"));
+  assert.deepEqual(JSON.parse(run.stdout).annotations.filter((a:{annotation_level:string})=>a.annotation_level==="failure").map((a:{path:string,start_line:number})=>[a.path,a.start_line]),[["skills/reader/skill.ts",7]]);
+  const original=cli("check","samples/market-reader/v1.1","--policy","samples/market-reader/policy.json");
+  assert.equal(original.status,run.status);
+  symlinkSync(resolve("samples/market-reader/policy.json"),join(base,"linked"));
+  writeFileSync(join(base,".nimoros","ci.json"),JSON.stringify({policy:"linked"}));
+  const bad=cli("ci",head,"--base",base);
+  assert.equal(bad.status,1);
+  assert.equal(JSON.parse(bad.stdout).outcome,"technical-failure");
+});

@@ -2,7 +2,7 @@ import { buffer as readStream } from "node:stream/consumers";
 import { crc32 } from "node:zlib";
 import { fromBufferPromise, type Entry, type ZipFile } from "yauzl";
 import {
-  decodeSource, fileLimit, ignoredDirectories, inferredLanguage, isCodeKind, listLimit, manifestLimit, otherSource, safeSourcePath,
+  decodeSource, documentLimit, fileLimit, ignoredDirectories, inferredLanguage, isCodeKind, listLimit, manifestLimit, otherSource, safeSourcePath,
   sensitivePath, sourceKind, sourceLimit, totalSourceLimit, type SourceFiles,
 } from "../analysis/source";
 import { WorkspaceError } from "./http";
@@ -67,6 +67,7 @@ async function inventory(zip: ZipFile): Promise<SourceFiles> {
       if (otherSource.test(path)) skip(path);
       continue;
     }
+    if (kind === "document" && ((source.documents?.length ?? 0) >= documentLimit || entry.uncompressedSize > manifestLimit || !entry.canDecodeFileData())) continue;
     if (!entry.canDecodeFileData()) {
       if (kind === "probe") continue;
       throw new WorkspaceError("Use a ZIP with stored or deflated source files.", 400);
@@ -90,7 +91,8 @@ async function inventory(zip: ZipFile): Promise<SourceFiles> {
       if (kind === "probe" && !language) continue;
       selectedBytes += bytes.length;
       source.files.push({ path, text, ...(language ? { language } : {}) });
-    } else source[kind] = text;
+    } else if (kind === "document") (source.documents ??= []).push({ path, text });
+    else source[kind] = text;
   }
   if (omitted) source.limits.push(`${omitted} supported ${omitted === 1 ? "file" : "files"} exceeded the ${fileLimit}-file or 10 MB cumulative source limit.`);
   if (skipped > source.unsupportedFiles.length) source.limits.push(`${skipped - source.unsupportedFiles.length} additional skipped files are outside the displayed list.`);

@@ -1,0 +1,12 @@
+.panel,.fieldset { min-width: 0; display: grid; gap: 1rem; }
+.panel { padding: clamp(1rem,3vw,1.5rem); margin-bottom: var(--ws-section-space); }
+.fieldset { padding: 0; margin: 0; border: none; }
+.panel :is(h2,h3,p,ul,ol) { margin: 0; }
+.panel h2 { font: 400 1.65rem/1.2 var(--ws-serif); }
+.panel p,.panel li,.consent { font-size: .88rem; line-height: 1.55; overflow-wrap: anywhere; }
+.panel :is(ul,ol) { padding: .4rem 0 0 1.25rem; }
+.panel li+li { margin-top: .45rem; }
+.panel button { justify-self: start; }
+.row { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.fieldset :is(label,select,textarea) { min-width: 0; max-width: 100%; }
+.consent { display: flex; align-items: center; gap: .6rem; }

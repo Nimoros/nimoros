@@ -1,3 +1,4 @@
+import { inspectInstructions } from "../analysis/instructions";
 import ts from "typescript";
 import { createHash } from "node:crypto";
 import { fencedSource, readSkillMetadata } from "../analysis/metadata";
@@ -484,7 +485,7 @@ export function scanRepository(source: SourceFiles) {
     const count = (counts.get(fingerprint) ?? 0) + 1;
     counts.set(fingerprint, count);
     const id = `access-${fingerprint}-${count}`;
-    observations.push({ ...item, id, fingerprint, ruleId: `flowmead.${pattern ? "pattern." : ""}${item.operation}`, ruleVersion: pattern ? 1 : 2 });
+    observations.push({ ...item, id, fingerprint, ruleId: item.ruleId ?? `flowmead.${pattern ? "pattern." : ""}${item.operation}`, ruleVersion: item.ruleVersion ?? (pattern ? 1 : 2) });
     if (item.operation === "external_api" && !item.destination) coverage.unresolvedDestinations.push(id);
     if (item.credentialSource) remember(item.credentialSource);
   }
@@ -545,6 +546,7 @@ export function scanRepository(source: SourceFiles) {
     }
     visit(parsed);
   }
+  inspectInstructions(source, coverage, item => record(item, false));
   coverage.languages = Array.from(languages, ([language, paths]) => ({
     name: languageName(language), files: paths.size,
     method: language === "javascript" || language === "typescript" ? "syntax" as const

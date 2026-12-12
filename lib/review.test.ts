@@ -1,7 +1,23 @@
+import "./public-projection.test";
+import "./server/explorer.test";
+import "./runtime/audit-format.test";
+import "./runtime/backend.test";
+import "./runtime/broker.test";
+import "./runtime/cli.test";
+import "./server/analyst.test";
+import "./ci.test";
+import "./server/github-app.test";
+import "./workspace-graph.test";
+import "./analysis/evidence-v11.test";
 import "./baseline-changes.test";
 import "./analysis/polyglot.test";
 import "./inspection-activity.test";
 import "./server/zip.test";
+import "./server/archive-manifest.test";
+import "./installed/inventory.test";
+import "./installed/local.test";
+import "./server/monitor.test";
+import "./server/notifications.test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -331,10 +347,20 @@ test("jobs, finding reviews, and historical browser data keep separate workspace
       store.transitionJob(id, job.id, "queued", "fetching"),
     ]);
     assert.deepEqual(claims.flatMap(claim => claim ? [claim.status] : []), ["fetching"]);
+    await assert.rejects(store.stopJob(other, job.id, "cancelled"), { status: 404 });
+    assert.equal(await store.transitionJob(other, job.id, "fetching", "parsing"), undefined);
     assert.equal((await store.stopJob(id, job.id, "cancelled")).status, "cancelled");
     assert.equal(await store.finishJob(id, job.id, repository, scanRepository(repository)), undefined);
     assert.equal((await store.snapshot(id)).reports.length, 0);
-    const report = await store.saveInspection(id, repository, scanRepository(repository));
+    const retried = await store.enqueue(id, "request-retry", input);
+    assert.notEqual(retried.id, job.id);
+    for (const [from, to] of [["queued", "fetching"], ["fetching", "parsing"], ["parsing", "evaluating"], ["evaluating", "generating"]] as const) {
+      assert.equal((await store.transitionJob(id, retried.id, from, to))?.status, to);
+    }
+    const finished = await store.finishJob(id, retried.id, repository, scanRepository(repository));
+    assert.ok(finished?.reportId);
+    assert.equal((await store.job(id, job.id))?.status, "cancelled");
+    const report = (await store.snapshot(id)).reports.find(item => item.id === finished.reportId)!;
     const finding = report.findings.find(item => item.credential)!;
     await store.saveDecision(id, report.id, { action: "acknowledged", reason: "Reviewed source." }, finding.id);
     assert.equal((await store.snapshot(id)).findingDecisions[report.id]?.[finding.id].reason, "Reviewed source.");

@@ -1,5 +1,7 @@
-import { operationLabels, type AccessOperation, type Coverage } from "../model";
+import { operationLabels, type AccessOperation, type AuthorStatement, type Coverage } from "../model";
 import { fenceFormat, manifestName, type SourceFile, type SourceFiles } from "./source";
+
+import { exactOrigin } from "../evaluation";
 
 function operations(value: unknown): AccessOperation[] | undefined {
   if (Array.isArray(value) && value.every(item => typeof item === "string" && Object.hasOwn(operationLabels, item))) {
@@ -27,19 +29,79 @@ function declarationFromSkill(markdown: string) {
     if (!entry) break;
     entries.push(unquote(entry[1]));
   }
-  return operations(entries);
+  return entries.length ? operations(entries) : undefined;
+}
+
+const toolNames = new Set(["Read", "Write", "Edit", "Bash", "Grep", "Glob", "WebFetch", "WebSearch", "Task", "Agent", "NotebookEdit"]);
+
+function tools(value: unknown) {
+  const names = Array.isArray(value) ? value : typeof value === "string" ? value.replace(/^\[|\]$/g, "").split(/[ ,]+/) : [];
+  return [...new Set(names.filter(name => typeof name === "string" && name.length > 0)
+    .map(name => toolNames.has(name) ? name : "Other tool"))];
+}
+
+function destinations(value: unknown): AuthorStatement["credentialDestinations"] {
+  if (!Array.isArray(value) || value.length > 64) return null;
+  const result = [];
+  for (const item of value) {
+    if (!item || typeof item.reference !== "string" || !/^[A-Z_][A-Z0-9_]{0,79}$/.test(item.reference) ||
+      typeof item.origin !== "string") return null;
+    const origin = exactOrigin(item.origin);
+    if (!origin) return null;
+    result.push({ reference: item.reference, origin });
+  }
+  return result;
 }
 
 export function readSkillMetadata(source: SourceFiles, coverage: Coverage) {
   const scope = source.scope ? source.scope + "/" : "";
-  const declaredAt = scope + (source.manifest !== undefined ? manifestName : "SKILL.md");
-  let declaration: AccessOperation[] | null | undefined = null;
+  const authorStatements: AuthorStatement[] = [];
   if (source.manifest !== undefined) {
-    try { declaration = operations(JSON.parse(source.manifest)?.capabilities); }
-    catch { declaration = undefined; }
-  } else if (source.skill !== undefined) declaration = declarationFromSkill(source.skill);
-  if (declaration === undefined) coverage.parseFailures.push(declaredAt);
-
+    const file = scope + manifestName;
+    try {
+      const manifest = JSON.parse(source.manifest);
+      if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) throw new Error();
+      const at = (key: string) => Math.max(1, source.manifest!.split(/\r?\n/).findIndex(line => line.includes('"' + key + '"')) + 1);
+      if ("capabilities" in manifest) authorStatements.push({ file, line: at("capabilities"), operations: operations(manifest.capabilities) ?? null });
+      if ("credentialDestinations" in manifest) authorStatements.push({ file, line: at("credentialDestinations"), credentialDestinations: destinations(manifest.credentialDestinations) });
+    } catch {
+      authorStatements.push({ file, line: 1, operations: null });
+    }
+  }
+  if (source.skill !== undefined) {
+    const lines = frontmatter(source.skill);
+    const file = scope + "SKILL.md";
+    const index = lines.findIndex(line => /^capabilities\s*:/.test(line));
+    if (index >= 0) {
+      const duplicate = lines.slice(index + 1).some(line => /^capabilities\s*:/.test(line));
+      authorStatements.push({ file, line: index + 2, operations: duplicate ? null : declarationFromSkill(source.skill) ?? null });
+    }
+    const target = lines.findIndex(line => /^credentialDestinations\s*:/.test(line));
+    if (target >= 0) {
+      let claims: AuthorStatement["credentialDestinations"] = null;
+      try {
+        const inline = lines[target].replace(/^credentialDestinations\s*:/, "").trim();
+        claims = destinations(JSON.parse(inline));
+      } catch { /* Unsupported declaration syntax is reflected in coverage. */ }
+      authorStatements.push({ file, line: target + 2, credentialDestinations: claims });
+    }
+    const tool = lines.findIndex(line => /^allowed-tools\s*:/.test(line));
+    if (tool >= 0) {
+      const inline = lines[tool].replace(/^allowed-tools\s*:/, "").trim();
+      const block: string[] = [];
+      for (const line of lines.slice(tool + 1)) {
+        const item = /^\s*-\s+(.+)$/.exec(line);
+        if (!item) break;
+        block.push(item[1].trim());
+      }
+      authorStatements.push({ file, line: tool + 2, toolPreapproval: tools(inline || block) });
+    }
+  }
+  for (const item of authorStatements) {
+    if ((item.operations === null || item.credentialDestinations === null) && !coverage.parseFailures.includes(item.file)) coverage.parseFailures.push(item.file);
+  }
+  const primary = authorStatements.find(item => item.operations !== undefined);
+  const declaration = primary?.operations ?? null;
   const dependencies: Record<string, string> = {};
   if (source.packageMetadata !== undefined) {
     try {
@@ -54,7 +116,7 @@ export function readSkillMetadata(source: SourceFiles, coverage: Coverage) {
       }
     } catch { coverage.parseFailures.push(scope + "package.json"); }
   }
-  return { declaration: declaration ?? null, declarationFile: declaration ? declaredAt : undefined, dependencies };
+  return { declaration: declaration ?? null, declarationFile: declaration ? primary?.file : undefined, authorStatements, dependencies };
 }
 
 export function fencedSource(source: SourceFiles, coverage: Coverage): SourceFile[] {

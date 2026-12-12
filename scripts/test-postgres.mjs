@@ -1,0 +1,122 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { createPostgresClient } from "../lib/server/postgres-client.mjs";
+
+// Always create an isolated cluster. Never use a configured application URL.
+const dir = mkdtempSync(join(tmpdir(), "nimoros-pg-"));
+const bin = name => process.env.NIMOROS_PG_BIN ? join(process.env.NIMOROS_PG_BIN, name) : name;
+const data = join(dir, "data");
+let started = false;
+let client;
+try {
+  const pw = randomBytes(32).toString("hex");
+  const pwfile = join(dir, "password");
+  writeFileSync(pwfile, pw, { mode: 0o600 });
+  const server = createServer();
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  execFileSync(bin("initdb"), ["-D", data, "-U", "nimoros_test", "--auth=scram-sha-256",
+    "--pwfile", pwfile, "--no-locale", "--encoding=UTF8"], { stdio: "pipe" });
+  execFileSync(bin("pg_ctl"), ["-D", data, "-l", join(dir, "server.log"), "-o",
+    `-p ${port} -h 127.0.0.1 -c unix_socket_directories=''`, "-w", "start"], { stdio: "pipe" });
+  started = true;
+  const connection = `postgresql://nimoros_test:${pw}@127.0.0.1:${port}/postgres`;
+  const env = { ...process.env, DATABASE_URL: connection, DIRECT_URL: connection,
+    NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "", NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY: "" };
+  const migrate = (...options) => execFileSync(process.execPath, ["scripts/migrate-workspace.mjs", ...options], { env, stdio: "pipe" });
+  migrate();
+  client = createPostgresClient(connection);
+  const [{ relrowsecurity }] = await client`SELECT relrowsecurity FROM pg_class WHERE oid = 'public.reports'::regclass`;
+  assert.equal(relrowsecurity, true);
+  const sqlite = join(dir, "previous.sqlite");
+  const legacy = new DatabaseSync(sqlite);
+  legacy.exec(`CREATE TABLE workspaces(id TEXT PRIMARY KEY, revision INTEGER);
+    CREATE TABLE projects(workspace TEXT, id TEXT, data TEXT, policy TEXT);
+    CREATE TABLE reports(workspace TEXT, id TEXT, project TEXT, created_at TEXT, data TEXT, decision TEXT);
+    INSERT INTO workspaces VALUES('test-workspace', 7);
+    INSERT INTO projects VALUES('test-workspace', 'p1', '{"name":"Fixture"}', NULL);
+    INSERT INTO reports VALUES('test-workspace', 'r1', 'p1', '2026-01-01', '{}', NULL);`);
+  legacy.close();
+  migrate("--import-sqlite", sqlite);
+  migrate("--import-sqlite", sqlite);
+  assert.equal((await client`SELECT id FROM public.reports WHERE workspace = 'test-workspace'`).length, 1);
+  assert.equal((await client`SELECT id FROM nimoros.reports WHERE workspace = 'test-workspace'`)[0].id, "r1");
+  const { createJiti } = await import("jiti");
+  const jiti = createJiti(import.meta.url);
+  const { InstalledStore } = await jiti.import("../lib/server/installed-store.ts");
+  const { createWorkspaceDatabase } = await jiti.import("../lib/server/workspace-database.ts");
+  // This factory reads DATABASE_URL directly; the generated cluster has no production credentials.
+  process.env.DATABASE_URL = connection;
+  const database = createWorkspaceDatabase();
+  try {
+    const store = new InstalledStore(database);
+    const { code } = await store.createPairing("test-workspace");
+    const [a, b] = await Promise.allSettled([store.pair(code), store.pair(code)]);
+    const successful = [a, b].filter(result => result.status === "fulfilled");
+    assert.equal(successful.length, 1);
+    const { token, deviceId } = successful[0].value;
+    await store.sync(token, { kind: "nimoros-inventory", schemaVersion: 1, observedAt: new Date().toISOString(), skills: [] });
+    assert.equal((await store.list("test-workspace")).observations.length, 1);
+    await store.revoke("test-workspace", deviceId);
+    await assert.rejects(store.verifyDeviceToken(token), { status: 401 });
+    const { NotificationStore, enqueueNotifications } = await jiti.import("../lib/server/notifications.ts");
+    const delivered = [];
+    const notifications = new NotificationStore(database, randomBytes(32), async outgoing => {
+      delivered.push(outgoing);
+      return { status: 204 };
+    });
+    await notifications.configure("test-workspace", "telegram", { token: "123456:" + "x".repeat(30), chat: "-10101" });
+    await database.transaction("test-workspace", true, tx => enqueueNotifications(tx, "test-workspace", "test-alert", "policy-violation"));
+    await Promise.all([notifications.runOnce(), notifications.runOnce()]);
+    assert.equal(delivered.length, 1);
+    assert.equal((await notifications.settings("test-workspace")).deliveries[0].status, "sent");
+    const { monitorContract } = await jiti.import("../lib/server/monitor-contract.ts");
+    await monitorContract(database);
+    const { GithubAppStore } = await jiti.import("../lib/server/github-app-store.ts");
+    const github = new GithubAppStore(database, Date.now, {
+      verify: async () => ({ repository: "fixture/demo", repositoryId: 709 }),
+    });
+    const bindingCode = (await github.code("test-workspace")).code;
+    await github.bind(bindingCode, 11, "fixture/demo");
+    await assert.rejects(github.bind(bindingCode, 11, "fixture/demo"), { status: 401 });
+    assert.equal((await github.list("test-workspace")).bindings[0].repositoryId, 709);
+    // Upgrade a populated SQLite release, then rerun the import twice.
+    const { ExplorerStore } = await jiti.import("../lib/server/explorer-store.ts");
+    const publicId = "pub-" + "3".repeat(32);
+    const persisted = join(dir, "explorer.sqlite");
+    const sqliteDb = createWorkspaceDatabase(persisted);
+    try {
+      await sqliteDb.query("INSERT INTO nimoros.workspaces(id,revision) VALUES(?,?)", ["test-workspace", 7]);
+      const fields = { repository: "https://github.com/fixture/demo", directory: "", commit: "e".repeat(40),
+        scannedAt: "2026-01-01T00:00:00.000Z", severity: "info", coverage: "evaluated", permissions: [],
+        credentialCategories: [], domains: [], evidence: [], limitations: [], analyzedFiles: 1,
+        engine: "flowmead-static/1", ruleset: "multilanguage-access/1", publicRuleset: "nimoros-public/1" };
+      await sqliteDb.query("INSERT INTO nimoros.explorer_snapshots VALUES(?,?,?,?,?,?,?,?,?)",
+        [publicId, fields.repository, "", fields.commit, fields.scannedAt, fields.scannedAt, fields.severity, fields.coverage, JSON.stringify(fields)]);
+      await sqliteDb.query("INSERT INTO nimoros.explorer_owners VALUES(?,?,?)", ["test-workspace","r1",publicId]);
+      await sqliteDb.query("INSERT INTO nimoros.explorer_facets VALUES(?,?,?)", [publicId,"permission","external_api"]);
+    } finally { await sqliteDb.close(); }
+    migrate("--import-sqlite", persisted);
+    migrate("--import-sqlite", persisted);
+    const explorer = new ExplorerStore(database);
+    assert.equal((await explorer.search({ permission: "external_api" })).snapshots.some(s => s.id === publicId), true);
+    assert.equal((await explorer.ownership("test-workspace", "r1")).id, publicId);
+    await explorer.withdraw("test-workspace", publicId);
+    assert.equal(await explorer.snapshot(publicId), null);
+    assert.equal((await explorer.ownership("test-workspace", "r1")).id, null);
+    const { explorerContract } = await jiti.import("../lib/server/explorer-contract.ts");
+    await explorerContract(database);
+  } finally { await database.close(); }
+  console.log("Disposable PostgreSQL migrations, inventory, alerts, notifications, GitHub binding and explorer publication checks passed.");
+} finally {
+  await client?.end({ timeout: 2 });
+  if (started) execFileSync(bin("pg_ctl"), ["-D", data, "-m", "fast", "-w", "stop"], { stdio: "pipe" });
+  rmSync(dir, { recursive: true, force: true });
+}

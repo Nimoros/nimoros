@@ -27,6 +27,8 @@ function postgresQuery(client: Pick<postgres.Sql, "unsafe">): WorkspaceDatabase[
   };
 }
 
+let sqliteModule: Promise<typeof import("./workspace-sqlite")> | undefined;
+
 export function createWorkspaceDatabase(filename?: string): WorkspaceDatabase {
   const env = process.env;
   if (filename === undefined && env.DATABASE_URL) {
@@ -50,10 +52,16 @@ export function createWorkspaceDatabase(filename?: string): WorkspaceDatabase {
   }
 
   const path = filename ?? (env.FLOWMEAD_DB_PATH || resolve(".flowmead", "workspace.sqlite"));
-  const database = import("./workspace-sqlite").then(module => module.openSqliteWorkspace(path));
+  sqliteModule ??= import("./workspace-sqlite");
+  const database = sqliteModule.then(module => module.openSqliteWorkspace(path));
   return {
     query: async (sql, params) => (await database).query(sql, params),
     transaction: async (workspace, write, work) => (await database).transaction(workspace, write, work),
     close: async () => (await database).close(),
   };
+}
+
+let sharedDatabase: WorkspaceDatabase | undefined;
+export function getWorkspaceDatabase() {
+  return sharedDatabase ??= createWorkspaceDatabase();
 }

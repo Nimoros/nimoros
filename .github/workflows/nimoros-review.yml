@@ -1,0 +1,75 @@
+name: NIMOROS pull request review
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: NIMOROS inspection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency:
+      group: nimoros-pr-${{ github.repository_id }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Verify pull request and scanner commit
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          SCANNER: ${{ job.workflow_sha }}
+          SCANNER_REPO: ${{ job.workflow_repository }}
+        run: |
+          [[ "$EVENT" == pull_request ]]
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ && "$HEAD" =~ ^[0-9a-f]{40}$ && "$SCANNER" =~ ^[0-9a-f]{40}$ ]]
+          [[ -n "$SCANNER_REPO" ]]
+      - name: Check out the scanner from its workflow commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: scanner
+          persist-credentials: false
+      - name: Check out trusted base policy
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ${{ github.event.pull_request.base.repo.full_name }}
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out candidate as source data
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: candidate
+          persist-credentials: false
+          submodules: false
+          lfs: false
+      - name: Set up scanner runtime
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Install trusted scanner dependencies
+        working-directory: scanner
+        run: |
+          node scripts/prepare-ci-dependencies.mjs "$RUNNER_TEMP/nimoros-cli"
+          npm ci --prefix "$RUNNER_TEMP/nimoros-cli" --ignore-scripts --no-audit --no-fund
+          ln -s "$RUNNER_TEMP/nimoros-cli/node_modules" node_modules
+      - name: Inspect exact head and annotate changed lines
+        working-directory: scanner
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node bin/flowmead.mjs ci ../candidate --base ../base --head-sha "$HEAD_SHA" --github-actions --sarif "$RUNNER_TEMP/nimoros.sarif"
+      - name: Save SARIF evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: nimoros-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/nimoros.sarif
+          if-no-files-found: error
+          retention-days: 7

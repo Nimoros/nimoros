@@ -18,6 +18,9 @@ Inspect a skill
 
 What the analyzer checks
 ------------------------
+- Reports compare declarations with detected access. Markdown instruction
+  findings include the matched rule and the local reference chain. The
+  coverage view identifies references the analyzer could not inspect.
 - JavaScript and TypeScript syntax checks recognize network requests,
   environment reads, file access, process launches, and selected messaging
   and wallet operations. For supported requests, the analyzer traces a
@@ -46,10 +49,35 @@ Review reports and changes
 
 Workspace and examples
 ----------------------
+- /app/installed previews and saves local CLI inventories. Search by skill,
+  filter by scope or integrity, group identical copies, and inspect file-level
+  changes. A paired device can explicitly sync its sanitized observations.
+  Use the local scan, approve, verify, and restore commands for installed
+  files. See README.md for the digest format and recovery steps.
 - /app shows open findings, saved inspections, active projects, and inspection
   activity over 24 hours, 7 days, 30 days, or 90 days.
 - /app/activity records workspace actions. In /app/settings you can change
   the theme, motion preference, table density, page size, and export format.
+- /app/monitoring watches reviewed GitHub snapshots. /app/alerts links
+  changes to the evidence and supports acknowledgment, snoozing, and
+  resolution. The scheduler runs with npm run monitor:once. Configure
+  optional delivery channels on /app/integrations.
+- /app/access-map traces credential, skill, project, and destination
+  relationships across snapshots and installed device observations.
+- /app/analyst explains a saved report or comparison with file-and-line
+  citations. Local explanations work offline on the server. Model-assisted
+  evidence ordering requires server configuration and explicit consent.
+- GitHub App settings are on /app/integrations. Pull request checks use the
+  base revision's policy and attach results to the inspected head commit.
+  The reusable GitHub Actions workflow also produces a SARIF artifact.
+- /explore lists explicitly published GitHub snapshots. Open a saved
+  repository report, preview its public fields, and confirm publication.
+  Each public detail links to the exact commit, with a timeline, evidence
+  and embeddable badge. Withdrawing a snapshot also disables the badge.
+- The opt-in local runtime executes supported WebAssembly modules after a
+  matching local approval and enforcement checks. The CLI handles permission
+  prompts, revocation, stop and audit. /app/runtime opens a redacted local
+  audit export in the current tab. For setup see docs/runtime.md.
 - The homepage links to a worked Market Reader comparison. Open it to see
   where v1.1 sends an API key to a new destination denied by the sample
   policy. Other built-in samples cover a runtime destination and a wallet

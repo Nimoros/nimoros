@@ -12,6 +12,14 @@ export interface GraphNode {
 }
 export interface GraphEdge { id: string; from: string; to: string; findings: string[] }
 
+export function graphOperation(finding: Pick<Finding, "operation" | "api">) {
+  return finding.api ?? operationLabels[finding.operation];
+}
+
+export function graphDestination(finding: Pick<Finding, "operation" | "destination">) {
+  return finding.operation === "external_api" ? finding.destination ?? "Unknown destination" : undefined;
+}
+
 export function buildAccessGraph(report: Report, findings: Finding[], expanded: boolean) {
   const nodes = new Map<string, GraphNode>();
   const edges = new Map<string, GraphEdge>();
@@ -30,9 +38,10 @@ export function buildAccessGraph(report: Report, findings: Finding[], expanded: 
       add("Environment", finding.credentialSource.provider + " · " + finding.credentialSource.reference, "identified", finding.credentialSource.file);
     }
     if (finding.credential) add("Credential", finding.credential);
-    add("Operation", finding.api ?? operationLabels[finding.operation], "identified", finding.operation);
-    if (finding.operation === "external_api") {
-      add("Destination", finding.destination ?? "Unknown destination", finding.destination ? "identified" : "unresolved");
+    add("Operation", graphOperation(finding), "identified", finding.operation);
+    const destination = graphDestination(finding);
+    if (destination) {
+      add("Destination", destination, finding.destination ? "identified" : "unresolved");
     }
     if (expanded && finding.endpoint && finding.destination) {
       add("Endpoint", finding.endpoint.method + " " + finding.endpoint.path, "identified", finding.destination);
