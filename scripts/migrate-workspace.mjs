@@ -5,7 +5,7 @@ import nextEnv from "@next/env";
 import { createPostgresClient } from "../lib/server/postgres-client.mjs";
 
 const schema = new URL("../lib/server/postgres-schema.sql", import.meta.url);
-const usage = "Usage: node scripts/migrate-workspace.mjs [--explorer-only | --import-sqlite [path]]";
+const usage = "Usage: node scripts/migrate-workspace.mjs [--explorer-only | --features-only | --import-sqlite [path]]";
 const sourceColumns = {
   projects: "workspace, id, data, policy",
   reports: "workspace, id, project, created_at, data, decision",
@@ -108,11 +108,13 @@ async function importWorkspaces(sql, filename) {
 
 async function migrate() {
   const { values, positionals } = parseArgs({
-    options: { "explorer-only": { type: "boolean" }, "import-sqlite": { type: "boolean" }, help: { type: "boolean" } }, allowPositionals: true,
+    options: { "explorer-only": { type: "boolean" }, "features-only": { type: "boolean" },
+      "import-sqlite": { type: "boolean" }, help: { type: "boolean" } }, allowPositionals: true,
   });
   if (values.help) { console.log(usage); return; }
-  const explorerOnly = values["explorer-only"];
-  if (explorerOnly && values["import-sqlite"]) throw new MigrationError(usage);
+  const sections = ["explorer-only", "features-only"].filter(name => values[name]);
+  const partial = sections[0];
+  if (sections.length > 1 || (partial && values["import-sqlite"])) throw new MigrationError(usage);
   if (positionals.length > (values["import-sqlite"] ? 1 : 0)) throw new MigrationError(usage);
   nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV === "development", { info() {}, error() {} });
   const connection = process.env.DIRECT_URL || process.env.DATABASE_URL;
@@ -122,17 +124,19 @@ async function migrate() {
     const ddl = await readFile(schema, "utf8");
     await sql.begin(async tx => {
       await tx`SELECT pg_advisory_xact_lock(hashtextextended('nimoros.schema', 0))`;
-      if (explorerOnly) {
+      if (partial) {
         const [base] = await tx`SELECT to_regclass('nimoros.workspaces') IS NOT NULL AS installed`;
-        if (!base.installed) throw new MigrationError("Install the workspace schema with npm run db:migrate before repairing Explorer.");
-        const section = /^-- BEGIN explorer-only migration\r?\n([\s\S]*?)^-- END explorer-only migration\r?$/m.exec(ddl);
-        if (!section) throw new MigrationError("Public explorer schema definition is missing.");
+        if (!base.installed) throw new MigrationError("Install the workspace schema with npm run db:migrate before applying a partial migration.");
+        const section = new RegExp(`^-- BEGIN ${partial} migration\\r?\\n([\\s\\S]*?)^-- END ${partial} migration\\r?$`, "m").exec(ddl);
+        if (!section) throw new MigrationError(`The ${partial} schema definition is missing.`);
+        await tx`SET LOCAL lock_timeout = '5s'`;
         await tx.unsafe(section[1]).simple();
       } else {
         await tx.unsafe(ddl).simple();
       }
     });
-    console.log(explorerOnly ? "PostgreSQL public explorer schema is ready." : "PostgreSQL workspace schema is ready.");
+    console.log(partial === "features-only" ? "PostgreSQL inventory, monitoring, notification and GitHub tables are ready." :
+      partial === "explorer-only" ? "PostgreSQL public explorer schema is ready." : "PostgreSQL workspace schema is ready.");
     if (values["import-sqlite"]) {
       const filename = resolve(positionals[0] || process.env.FLOWMEAD_DB_PATH || ".flowmead/workspace.sqlite");
       await importWorkspaces(sql, filename);

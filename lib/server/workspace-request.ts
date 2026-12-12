@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import postgres from "postgres";
 import { WorkspaceError } from "./http";
 import { getWorkspaceStore } from "./workspace-store";
 
@@ -38,6 +39,12 @@ export function workspaceFailure(error: unknown) {
   if (error instanceof Error && error.name === "TimeoutError") {
     return NextResponse.json({ error: "The inspection timed out. Try again." }, { status: 504, headers: workspaceHeaders });
   }
-  console.error("Workspace request failed", error instanceof Error ? error.name : "Unknown error");
+  // Never log the database error message, SQL or parameters. The SQLSTATE is sufficient for diagnosis.
+  if (error instanceof postgres.PostgresError && /^[A-Z0-9]{5}$/.test(error.code)) {
+    console.error("Workspace request failed PostgresError", error.code,
+      error.code === "42P01" ? "Missing relation. Run npm run db:check to identify missing tables." : "");
+  } else {
+    console.error("Workspace request failed", error instanceof Error ? error.name : "Unknown error");
+  }
   return NextResponse.json({ error: "The workspace request failed. Try again." }, { status: 500, headers: workspaceHeaders });
 }

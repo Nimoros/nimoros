@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS nimoros.access_baselines (
   FOREIGN KEY (workspace, report) REFERENCES public.reports (workspace, id)
 );
 
+-- BEGIN features-only migration
 CREATE TABLE IF NOT EXISTS nimoros.inventory_pairings (
   workspace TEXT PRIMARY KEY REFERENCES nimoros.workspaces(id),
   code_hash TEXT NOT NULL UNIQUE,
@@ -204,6 +205,22 @@ CREATE TABLE IF NOT EXISTS nimoros.notification_channels (
   CREATE INDEX IF NOT EXISTS github_check_queue ON nimoros.github_pr_checks(status,due_at,lease_until);
   CREATE INDEX IF NOT EXISTS github_check_history ON nimoros.github_pr_checks(workspace,created_at DESC);
 
+-- A partial migration skips the schema-wide revocations at the end of this file.
+DO $feature_privacy$
+DECLARE
+  api_role text;
+  feature_tables CONSTANT text := 'nimoros.inventory_pairings, nimoros.inventory_devices,
+    nimoros.installed_inventories, nimoros.watch_subscriptions, nimoros.monitor_alerts,
+    nimoros.notification_channels, nimoros.notification_deliveries, nimoros.github_bind_codes,
+    nimoros.github_bindings, nimoros.github_deliveries, nimoros.github_pr_checks';
+BEGIN
+  EXECUTE format('REVOKE ALL ON TABLE %s FROM PUBLIC', feature_tables);
+  FOR api_role IN SELECT rolname FROM pg_catalog.pg_roles WHERE rolname IN ('anon', 'authenticated') LOOP
+    EXECUTE format('REVOKE ALL ON TABLE %s FROM %I', feature_tables, api_role);
+  END LOOP;
+END
+$feature_privacy$;
+-- END features-only migration
 
 -- BEGIN explorer-only migration
   CREATE TABLE IF NOT EXISTS nimoros.explorer_previews (

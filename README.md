@@ -102,6 +102,11 @@ npm run db:migrate
 npm run db:check
 ```
 
+If an existing PostgreSQL workspace is missing inventory, monitoring, notification or GitHub tables,
+run `npm run db:migrate -- --features-only`, then `npm run db:check`. This creates missing feature
+tables and indexes and restricts public API access to those tables. It leaves existing workspace
+reports and the Explorer schema untouched.
+
 For an existing PostgreSQL workspace that lacks the Explorer tables, run
 `npm run db:migrate -- --explorer-only`, then `npm run db:check`.
 The source directory at `/explore` is bundled with the app. Published

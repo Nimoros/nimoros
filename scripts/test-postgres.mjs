@@ -32,6 +32,9 @@ try {
     NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "", NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY: "" };
   const migrate = (...options) => execFileSync(process.execPath, ["scripts/migrate-workspace.mjs", ...options], { env, stdio: "pipe" });
   assert.throws(() => migrate("--explorer-only"), /Install the workspace schema/);
+  assert.throws(() => migrate("--features-only"), /Install the workspace schema/);
+  assert.throws(() => migrate("--features-only", "--explorer-only"), /Usage:/);
+  assert.throws(() => migrate("--features-only", "--import-sqlite"), /Usage:/);
   assert.throws(() => migrate("--explorer-only", "--import-sqlite"), /Usage:/);
   migrate();
   client = createPostgresClient(connection);
@@ -54,6 +57,23 @@ try {
   await client`CREATE ROLE explorer_reader`;
   await client`GRANT SELECT ON nimoros.projects TO anon`;
   await client`ALTER DEFAULT PRIVILEGES IN SCHEMA nimoros GRANT SELECT ON TABLES TO PUBLIC, anon, authenticated`;
+  // Recreate the upgrade from an installation with no monitoring or inventory.
+  await client`DROP TABLE nimoros.watch_subscriptions, nimoros.monitor_alerts, nimoros.notification_deliveries,
+    nimoros.notification_channels, nimoros.inventory_devices, nimoros.inventory_pairings, nimoros.installed_inventories,
+    nimoros.github_pr_checks, nimoros.github_bind_codes, nimoros.github_bindings, nimoros.github_deliveries`;
+  const missingFeatures = checkStorage();
+  assert.equal(missingFeatures.status, 1);
+  assert.match(missingFeatures.stderr, /nimoros.watch_subscriptions/);
+  assert.match(missingFeatures.stderr, /nimoros.monitor_alerts/);
+  assert.match(missingFeatures.stderr, /npm run db:migrate -- --features-only/);
+  migrate("--features-only");
+  migrate("--features-only");
+  const exposedFeatures = await client`SELECT c.relname FROM pg_roles r CROSS JOIN pg_class c
+    WHERE c.relnamespace = 'nimoros'::regnamespace AND c.relkind = 'r'
+    AND c.relname <> 'projects' AND r.rolname IN ('anon','authenticated','explorer_reader')
+    AND has_table_privilege(r.oid,c.oid,'select')`;
+  assert.equal(exposedFeatures.length, 0);
+  assert.match(checkStorage().stderr, /npm run db:migrate -- --explorer-only/);
   migrate("--explorer-only");
   migrate("--explorer-only");
   const [project] = await client`SELECT has_table_privilege('anon','nimoros.projects','select') AS preserved`;

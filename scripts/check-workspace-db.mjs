@@ -14,6 +14,20 @@ async function checkDatabase() {
     if (table?.relkind !== "r") throw new ConfigurationError("Table public.reports is missing. Run npm run db:migrate.");
     if (!table.relrowsecurity) throw new ConfigurationError("Enable row-level security on public.reports.");
     await sql`SELECT id FROM public.reports LIMIT 0`;
+    const missingFeatures = await sql`SELECT required.name FROM (VALUES
+        ('nimoros.watch_subscriptions'), ('nimoros.monitor_alerts'),
+        ('nimoros.notification_channels'), ('nimoros.notification_deliveries'),
+        ('nimoros.inventory_pairings'), ('nimoros.inventory_devices'), ('nimoros.installed_inventories'),
+        ('nimoros.github_bind_codes'), ('nimoros.github_bindings'), ('nimoros.github_deliveries'), ('nimoros.github_pr_checks')
+      ) AS required(name)
+      WHERE NOT EXISTS (SELECT 1 FROM pg_class WHERE oid = to_regclass(required.name) AND relkind = 'r')
+      ORDER BY required.name`;
+    if (missingFeatures.length) {
+      throw new ConfigurationError(`Missing workspace tables: ${missingFeatures.map(row => row.name).join(", ")}. Run npm run db:migrate -- --features-only.`);
+    }
+    // Verify that the runtime role can read the columns used by GET /api/monitoring.
+    await sql`SELECT workspace, id, paused, generation, due_at, lease_until, lease_token, data FROM nimoros.watch_subscriptions LIMIT 0`;
+    await sql`SELECT workspace, id, created_at, data FROM nimoros.monitor_alerts LIMIT 0`;
     const missing = await sql`SELECT required.name FROM (VALUES
         ('nimoros.explorer_snapshots'), ('nimoros.explorer_facets'),
         ('nimoros.explorer_owners'), ('nimoros.explorer_previews')
@@ -31,6 +45,7 @@ async function checkDatabase() {
     if (exposed.length) throw new ConfigurationError("Public API roles have workspace report privileges. Check table and schema permissions.");
     console.log("Verified Table Editor → public → reports, row-level security, and workspace permissions.");
     console.log("Verified public explorer tables.");
+    console.log("Verified inventory, monitoring, notification and GitHub tables and monitoring read access.");
   } finally {
     await sql.end({ timeout: 5 });
   }
