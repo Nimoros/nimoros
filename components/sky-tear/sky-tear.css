@@ -113,6 +113,7 @@
   }
 
   .sky-brand {
+    --brand-disc-size: 29px;
     display: flex;
     justify-self: start;
     align-items: center;
@@ -125,7 +126,6 @@
     white-space: nowrap;
   }
 
-  .sky-brand img { flex: none; width: 34px; height: 34px; border-radius: 50%; object-fit: contain; filter: grayscale(1); mix-blend-mode: screen; }
   .sky-nav-links { justify-self: end; display: flex; align-items: center; gap: clamp(18px, 2.5vw, 38px); color: var(--sky-on-dark); font-size: .875rem; }
   .sky-nav-links a, .sky-workspace-link {
     display: inline-flex;
@@ -871,8 +871,7 @@
     .sky-nav-actions { gap: 8px; }
     .sky-nav-inspect { padding-inline: 12px; font-size: .8125rem; }
     .sky-nav-inspect svg { display: none; }
-    .sky-brand { gap: 6px; font-size: clamp(15px, 4.5vw, 19px); }
-    .sky-brand img { width: 26px; height: 26px; }
+    .sky-brand { --brand-disc-size: 24px; gap: 7px; font-size: clamp(15px, 4.5vw, 19px); }
     .sky-hero-link { min-height: 48px; }
     .sky-tabs button { font-size: 12px; text-wrap: balance; }
     .sky-feature-playback { flex-basis: 44px; }

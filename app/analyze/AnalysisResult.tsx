@@ -40,7 +40,9 @@ function FindingRow({ finding }: { finding: Finding }) {
           <strong>{finding.status === "unconfigured" ? operation : finding.title}</strong>
           <small>{location}</small>
         </span>
-        <span className={styles.tag} data-tone={finding.status}>{state.label}</span>
+        <span className={styles.tag} data-tone={finding.status}>
+          <state.icon size={14} aria-hidden="true" /> {state.label}
+        </span>
         <ChevronDown className={styles.chevron} size={16} aria-hidden="true" />
       </summary>
       <div className={styles.evidence}>
@@ -124,7 +126,13 @@ export function AnalysisResult({ report }: { report: Report }) {
   return (
     <article className={styles.paper} aria-labelledby="analysis-result-title">
       <header className={styles.header}>
-        <div className={styles.meta}><span><SourceIcon size={16} aria-hidden="true" />{provenanceLabel(report)}</span><small>{report.version}</small></div>
+        <div className={styles.meta}>
+          <div>
+            <span><SourceIcon size={16} aria-hidden="true" />{provenanceLabel(report)}</span>
+            <small>{report.version}</small>
+          </div>
+          <Link href={"/app/reports/" + encodeURIComponent(report.id)}>Open in workspace <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        </div>
         <h1 id="analysis-result-title">{report.name}</h1>
         <p className={styles.source}>{report.source}</p>
       </header>
@@ -142,9 +150,6 @@ export function AnalysisResult({ report }: { report: Report }) {
       </div>
       <Findings key={report.id} report={report} />
       <Coverage report={report} />
-      <footer className={styles.footer}>
-        <Link href={"/app/reports/" + encodeURIComponent(report.id)}>Open in workspace <ArrowUpRight size={15} aria-hidden="true" /></Link>
-      </footer>
     </article>
   );
 }

@@ -4,6 +4,7 @@
   border: 1px solid var(--ws-line);
   border-radius: var(--ws-radius);
   background: var(--ws-panel);
+  box-shadow: var(--ws-shadow);
   font-variant-numeric: tabular-nums;
 }
 
@@ -13,7 +14,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 18px;
-  padding: var(--ws-panel-padding);
+  padding: calc(var(--ws-panel-padding) * .8) var(--ws-panel-padding);
   border-bottom: 1px solid var(--ws-line);
 }
 
@@ -67,7 +68,7 @@
 .plot, .dates { margin-inline: calc(var(--ws-panel-padding) + var(--axis-gutter)) calc(var(--ws-panel-padding) + 8px); }
 .plot {
   position: relative;
-  height: clamp(140px, 15cqi, 185px);
+  height: clamp(100px, 23cqi, 150px);
   margin-top: 27px;
   border-left: 1px solid var(--ws-line);
 }
@@ -107,10 +108,17 @@
   position: relative;
   width: min(56%, 66px);
   min-height: 1px;
-  border-radius: 3px 3px 0 0;
+  border-radius: 5px 5px 0 0;
   background: color-mix(in srgb, var(--ws-brand) 74%, var(--ws-panel));
 }
 .column[data-active=true] .bar, .legend::before { background: var(--ws-brand); }
+@media (prefers-reduced-motion: no-preference) {
+  :global(.ws-shell:not([data-motion=reduced])) .bar {
+    transform-origin: bottom;
+    animation: grow .4s ease-out;
+  }
+}
+@keyframes grow { from { transform: scaleY(0); } }
 .value {
   position: absolute;
   bottom: calc(100% + 3px);

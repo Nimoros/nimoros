@@ -1,8 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, FileText, LoaderCircle, Plus } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { Report } from "@/lib/model";
+import { marketReaderReportPath } from "@/lib/samples";
 import { reviewService } from "@/lib/store";
 import { AnalyzeComposer } from "./AnalyzeComposer";
 import { AnalysisResult } from "./AnalysisResult";
@@ -57,7 +59,7 @@ function SavedResult({ id }: { id: string }) {
   );
 
   if (!result) {
-    return <p role="status" className={styles.notice}>Loading your report…</p>;
+    return <p role="status" className={styles.notice}><LoaderCircle size={19} aria-hidden="true" /> Loading your report…</p>;
   }
   return (
     <div className={styles.notice}>
@@ -80,29 +82,41 @@ export function AnalyzeSession({ brand }: { brand: ReactNode }) {
     }
   }, [id]);
 
-  if (!id) return (
-    <div ref={entry} className={styles.content}>
-      <header className={styles.intro}>
-        {brand}
-        <h1 id="analyze-title"><span>Analyze</span>{" "}<span className={styles.titleAccent}>a skill</span></h1>
-        <p>Review file access, credential&nbsp;use, and network&nbsp;requests.</p>
-      </header>
-      <AnalyzeComposer onComplete={selectReport} />
-    </div>
-  );
-
   return (
-    <div className={styles.resultLayout}>
-      <header className={styles.resultBar}>
+    <>
+      <header className={styles.bar}>
         {brand}
-        <button type="button" className={styles.newAnalysis} onClick={() => {
-          startedNew.current = true;
-          selectReport("");
-        }}>
-          <Plus size={16} aria-hidden="true" /> New analysis
-        </button>
+        <nav aria-label="Main navigation">
+          <Link href="/explore" className={styles.explorer}>Explorer</Link>
+          <Link href="/docs" className={styles.docs}>Documentation</Link>
+          {id ? (
+            <button type="button" className={styles.navAction} onClick={() => {
+              startedNew.current = true;
+              selectReport("");
+            }}>
+              <Plus size={16} aria-hidden="true" /> New analysis
+            </button>
+          ) : (
+            <Link href="/app" className={styles.navAction}>Workspace <ArrowUpRight size={16} aria-hidden="true" /></Link>
+          )}
+        </nav>
       </header>
-      <SavedResult key={id} id={id} />
-    </div>
+      {id ? (
+        <div className={styles.resultLayout}>
+          <SavedResult key={id} id={id} />
+        </div>
+      ) : (
+        <div ref={entry} className={styles.content}>
+          <div className={styles.intro}>
+            <h1 id="analyze-title"><span>Analyze</span>{" "}<span className={styles.titleAccent}>a skill</span></h1>
+            <p>Review file access, credential&nbsp;use, and network&nbsp;requests.</p>
+          </div>
+          <AnalyzeComposer onComplete={selectReport} />
+          <Link href={marketReaderReportPath} className={styles.sample}>
+            <FileText size={16} aria-hidden="true" /> View a sample report <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+        </div>
+      )}
+    </>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUp, FileArchive, LoaderCircle, Paperclip, Upload, X } from "lucide-react";
+import { ArrowRight, CircleAlert, CloudUpload, FileArchive, Github, LoaderCircle, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { JobStatus } from "@/lib/model";
 import { parseRepositoryInput } from "@/lib/repository";
@@ -154,50 +154,56 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
       }}>
       <div className={styles.entry}>
         <label className={styles.sourceField} hidden={Boolean(file)}>
-          <span>Public GitHub repository URL</span>
-          <input ref={urlInput} className={styles.url} type="url" name="repository"
-            placeholder="https://github.com/owner/repository"
-            disabled={busy || Boolean(file)} maxLength={512}
-            autoCapitalize="none" autoCorrect="off" spellCheck={false}
-            aria-invalid={invalidSource || undefined} aria-describedby={invalidSource ? "source-error" : undefined}
-            onChange={() => {
-              clearFeedback();
-              jobKey.current = "";
-            }} />
-        </label>
-        {file && <div className={styles.attachment}>
-          <FileArchive size={19} aria-hidden="true" />
-          <span className={styles.fileDetails}>
-            <strong title={file.name}>{file.name}</strong>
-            <small>{Math.max(1, Math.ceil(file.size / 1024)).toLocaleString("en")} KB</small>
+          Public GitHub repository URL
+          <span className={styles.url}>
+            <Github size={19} aria-hidden="true" />
+            <input ref={urlInput} type="url" name="repository"
+              placeholder="https://github.com/owner/repo"
+              disabled={busy || Boolean(file)} maxLength={512}
+              autoCapitalize="none" autoCorrect="off" spellCheck={false}
+              aria-invalid={invalidSource || undefined} aria-describedby={invalidSource ? "source-error" : undefined}
+              onChange={() => {
+                clearFeedback();
+                jobKey.current = "";
+              }} />
           </span>
-          <button type="button" className={styles.remove} aria-label="Remove ZIP" disabled={busy} onClick={() => {
+        </label>
+        <div className={styles.attachment} data-attached={Boolean(file)}>
+          <button type="button" className={styles.attach} ref={attachmentButton} disabled={busy}
+            aria-labelledby="archive-action" aria-describedby="archive-details"
+            onClick={() => fileInput.current?.click()}>
+            {file ? <FileArchive size={22} aria-hidden="true" /> : <CloudUpload size={23} aria-hidden="true" />}
+            <span id="archive-details" className={styles.fileDetails}>
+              <strong title={file?.name}>{file ? file.name : "Or drop a ZIP file here"}</strong>
+              <small>{file ? `${Math.max(1, Math.ceil(file.size / 1024)).toLocaleString("en")} KB` : "Up to 16 MB"}</small>
+            </span>
+            <span id="archive-action" className={styles.browse}>{file ? "Replace ZIP" : "Attach ZIP"}</span>
+          </button>
+          {file && <button type="button" className={styles.remove} aria-label="Remove ZIP" disabled={busy} onClick={() => {
             setFile(null);
             clearFeedback();
             attachmentButton.current?.focus();
-          }}><X size={15} aria-hidden="true" /></button>
-        </div>}
-      </div>
-      <div className={styles.actions}>
-        <button type="button" className={styles.attach} ref={attachmentButton} disabled={busy}
-          onClick={() => fileInput.current?.click()}>
-          <Paperclip size={16} aria-hidden="true" />{file ? "Replace ZIP" : "Attach ZIP"}
-        </button>
+          }}><X size={16} aria-hidden="true" /></button>}
+        </div>
         <input type="file" ref={fileInput} name="file" accept=".zip,application/zip" hidden disabled={busy} onChange={event => {
           const files = event.currentTarget.files;
           attach(files?.item(0) ?? null, files?.length ?? 0);
           event.currentTarget.value = "";
         }} />
+      </div>
+      <div className={styles.actions}>
+        <p><ShieldCheck size={16} aria-hidden="true" /> NIMOROS reads the code without running it.</p>
         <button type="submit" className={styles.send} disabled={busy} aria-busy={busy}>
           {busy ? "Analyzing" : "Analyze"}
-          {busy ? <LoaderCircle size={17} className={styles.spinner} aria-hidden="true" /> : <ArrowUp size={17} aria-hidden="true" />}
+          {busy ? <LoaderCircle size={17} className={styles.spinner} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
         </button>
       </div>
       {busy && <p className={styles.feedback} role="status">{progress}</p>}
       {error && <p className={styles.feedback} role="alert" id="source-error">
-        {error}{jobId && <> <Link href={"/app/inspect?job=" + encodeURIComponent(jobId)}>View inspection</Link></>}
+        <CircleAlert size={17} aria-hidden="true" />
+        <span>{error}{jobId && <> <Link href={"/app/inspect?job=" + encodeURIComponent(jobId)}>View inspection</Link></>}</span>
       </p>}
-      {dragging && <div className={styles.dropOverlay} aria-hidden="true"><Upload size={22} />Drop your ZIP archive</div>}
+      {dragging && <div className={styles.dropOverlay} aria-hidden="true"><CloudUpload size={25} />Drop your ZIP archive</div>}
     </form>
   );
 }

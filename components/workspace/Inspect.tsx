@@ -54,7 +54,7 @@ function InspectionProgress({ status, reportId, error }: { status?: JobStatus; r
 
   return (
     <div className="ws-repository-progress">
-      <details open={hasProgress || undefined}>
+      <details open key={hasProgress ? "progress" : "steps"}>
         <summary>{hasProgress ? "Inspection progress" : "Inspection steps"}<ChevronDown aria-hidden="true" size={15} /></summary>
         <ol className="ws-repository-steps">
           {inspectionStages.map(({ id, label, detail, Icon }, index) => {
@@ -166,8 +166,8 @@ function RepositoryForm({ repository, reference, directory, resume, version }: {
       <section className="ws-panel ws-repository-console" aria-labelledby="ws-repository-title">
         <header className="ws-repository-head">
           <div className="ws-repository-title">
-            <h2 id="ws-repository-title"><Github size={17} aria-hidden="true" />GitHub inspection</h2>
-            <p>Inspect a public repository and review the findings for one commit.</p>
+            <h2 id="ws-repository-title"><Github size={23} aria-hidden="true" />GitHub repository</h2>
+            <p>Enter a public repository URL. Leave the branch and directory blank to inspect the default branch in full.</p>
           </div>
           <div role="status">{statusLabel && <JobBadge status={status} label={statusLabel} />}</div>
         </header>
@@ -176,14 +176,14 @@ function RepositoryForm({ repository, reference, directory, resume, version }: {
             Repository URL
             <span className="ws-repository-url">
               <GitBranch size={17} aria-hidden="true" />
-              <input type="url" name="repository" required maxLength={512} placeholder="https://github.com/owner/repository"
+              <input type="url" name="repository" required maxLength={512} placeholder="https://github.com/owner/repo"
                 autoCapitalize="none" spellCheck={false} value={url} disabled={pending}
                 onChange={event => { setUrl(event.target.value); setPolicyVersion(""); edit(); }} />
             </span>
             {project && <small>Project · {project.name}</small>}
           </label>
           <fieldset className="ws-repository-options" disabled={pending}>
-            <legend>Inspection options</legend>
+            <legend className="ws-sr">Inspection options</legend>
             <div className="ws-repository-option-row">
               <label className="ws-field">
                 Branch, tag, or commit
@@ -192,9 +192,8 @@ function RepositoryForm({ repository, reference, directory, resume, version }: {
               </label>
               <label className="ws-field">
                 Skill directory
-                <input name="scope" value={scope} maxLength={240} placeholder="Entire repository" autoCapitalize="none"
+                <input name="scope" value={scope} maxLength={240} placeholder="e.g. skills/my-skill" autoCapitalize="none"
                   spellCheck={false} onChange={event => { setScope(event.target.value); edit(); }} />
-                <small>Path from the repository root.</small>
               </label>
             </div>
             <label className="ws-field">
@@ -216,12 +215,14 @@ function RepositoryForm({ repository, reference, directory, resume, version }: {
             )}
           </div>
         </form>
+      </section>
+      <aside className="ws-panel ws-repository-guide" aria-label="Inspection details">
         <InspectionProgress status={status} reportId={busy ? undefined : job?.reportId} error={pollError} />
         <footer className="ws-repository-scope">
           <p><CodeXml size={16} aria-hidden="true" /><span>Checks Python, Java, Rust, Go, JavaScript, TypeScript and more, including code blocks in <code>SKILL.md</code>.</span></p>
           <Link className="ws-text-link" href="/docs#scope">Supported checks <ArrowRight size={14} aria-hidden="true" /></Link>
         </footer>
-      </section>
+      </aside>
       {recentJobs.length > 0 && (
         <section className="ws-job-list" aria-labelledby="ws-repository-history-title">
           <h2 id="ws-repository-history-title"><Clock3 size={17} aria-hidden="true" />Recent inspections</h2>
@@ -293,7 +294,7 @@ function LocalCli() {
 }
 
 function Samples() {
-  return <div className="ws-samples">{sampleCatalog.map(sample => (
+  return <div className="ws-samples ws-panel">{sampleCatalog.map(sample => (
     <article key={sample.id} className="ws-sample">
       <div><h2>{sample.name}</h2><p>{sample.description}</p></div>
       <Link className="ws-text-link" href={"/app/reports/" + sample.reportId} aria-label={"View report for " + sample.name}>View report <ArrowRight size={14} aria-hidden="true" /></Link>
@@ -313,7 +314,7 @@ function InspectView({ initialMode, ...source }: { repository: string; reference
     setMode(modes[next].id);
     tabs.current[next]?.focus();
   }
-  return <>
+  return <div className="ws-inspection">
     <div className="ws-mode-tabs ws-inspection-tabs" role="tablist" aria-label="Inspection source">
       {modes.map(({ id, label, Icon }, index) => <button key={id} type="button" ref={node => { tabs.current[index] = node; }} role="tab" id={"mode-" + id} aria-controls={"panel-" + id} aria-selected={mode === id} tabIndex={mode === id ? 0 : -1} onKeyDown={event => keys(event, index)} onClick={() => setMode(id)}>
         <Icon size={15} aria-hidden="true" />{label}
@@ -325,7 +326,7 @@ function InspectView({ initialMode, ...source }: { repository: string; reference
       {id === "cli" && <LocalCli/>}
       {id === "sample" && <Samples/>}
     </div>)}
-  </>;
+  </div>;
 }
 
 export default function Inspect() {
