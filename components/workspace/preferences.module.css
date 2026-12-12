@@ -3,7 +3,6 @@
   flex-direction: column;
   gap: var(--ws-section-space);
   min-inline-size: 0;
-  max-inline-size: var(--ws-form-width);
 }
 
 .column > a {
@@ -15,11 +14,21 @@
 }
 
 .preferences .group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group :global(.ws-field) {
   margin: 0;
 }
 
 .preferences .group + .group {
-  margin-top: 12px;
+  margin-top: var(--ws-panel-padding);
 }
 
 .group legend,
@@ -30,7 +39,7 @@
 }
 
 .group legend {
-  margin-bottom: 6px;
+  margin-bottom: 1rem;
 }
 
 .actions {
@@ -39,8 +48,8 @@
   align-items: center;
   gap: 8px;
   border-top: 1px solid var(--ws-line);
-  margin-top: 8px;
-  padding-top: 8px;
+  margin-top: var(--ws-panel-padding);
+  padding-top: 1rem;
 }
 
 .actions > span,
@@ -95,6 +104,12 @@
   display: block;
   overflow-wrap: anywhere;
   font-size: 13px;
+}
+
+@media (max-width: 680px) {
+  .preferences .group {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 480px) {

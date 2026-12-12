@@ -64,6 +64,25 @@ Ctrl+C, perintah stop dari terminal lain, dan penghentian ketika waktu habis.
 Chrome membuka hasil audit CLI yang sama secara offline pada lebar 390 dan
 1280 piksel. Detail batas ABI ada di [profil WebAssembly](docs/wasm-backend.md).
 
+## Tata letak dashboard
+
+Header, judul halaman, formulir dan panel laporan memakai garis tepi konten
+yang sama. Padding kartu dan jarak antarbagian menyesuaikan lebar layar.
+Dashboard memakai palet, huruf dan gambar langit dari landing page.
+
+Chrome memeriksa 17 rute pada lebar 390, 768, 1024 dan 1440 piksel.
+Semua halaman muat tanpa gulir horizontal pada tingkat halaman. Menu
+ponsel, sidebar, workspace kosong, tema gelap dan tampilan ringkas juga
+lulus pemeriksaan. Seluruh 76 tes, uji browser, lint, pemeriksaan tipe
+dan build produksi lulus.
+
+## Halaman analisis publik
+
+Pada `/analyze`, judul muncul dalam dua bagian dan langsung tampil utuh jika
+pengunjung memilih pengurangan gerakan. Label URL tetap terlihat saat mengetik.
+Chrome memeriksa enam ukuran layar dari lebar 320 hingga 1440 piksel, navigasi
+keyboard, validasi URL, serta alur unggah ZIP hingga membuka laporan.
+
 ## Serah terima
 
 | Bagian | Berkas dan titik masuk utama |

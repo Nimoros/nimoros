@@ -153,15 +153,18 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
         attach(event.dataTransfer.files.item(0), event.dataTransfer.files.length);
       }}>
       <div className={styles.entry}>
-        <input ref={urlInput} className={styles.url} type="url" name="repository"
-          aria-label="Public GitHub repository URL" placeholder="Public GitHub repository URL"
-          hidden={Boolean(file)} disabled={busy || Boolean(file)} maxLength={512}
-          autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          aria-invalid={invalidSource || undefined} aria-describedby={invalidSource ? "source-error" : undefined}
-          onChange={() => {
-            clearFeedback();
-            jobKey.current = "";
-          }} />
+        <label className={styles.sourceField} hidden={Boolean(file)}>
+          <span>Public GitHub repository URL</span>
+          <input ref={urlInput} className={styles.url} type="url" name="repository"
+            placeholder="https://github.com/owner/repository"
+            disabled={busy || Boolean(file)} maxLength={512}
+            autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            aria-invalid={invalidSource || undefined} aria-describedby={invalidSource ? "source-error" : undefined}
+            onChange={() => {
+              clearFeedback();
+              jobKey.current = "";
+            }} />
+        </label>
         {file && <div className={styles.attachment}>
           <FileArchive size={19} aria-hidden="true" />
           <span className={styles.fileDetails}>

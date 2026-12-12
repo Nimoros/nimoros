@@ -1,12 +1,12 @@
 .composer {
+  --inset: clamp(14px, 2vw, 22px);
   position: relative;
   width: 100%;
   min-width: 0;
-  padding: 14px;
-  border: 1px solid rgb(255 255 255 / 90%);
-  border-radius: 24px;
-  color: #171717;
-  background: #fff;
+  border: 1px solid var(--sky-line);
+  border-radius: 18px;
+  color: var(--sky-ink);
+  background: var(--sky-paper);
   text-align: left;
   box-shadow: 0 20px 60px -22px rgb(7 24 38 / 48%), 0 2px 7px rgb(7 24 38 / 12%);
   transition: box-shadow 200ms ease;
@@ -18,31 +18,34 @@
   display: flex;
   align-items: center;
   min-width: 0;
-  min-height: 60px;
+  min-height: 82px;
+  padding: 8px var(--inset);
 }
+.sourceField { display: grid; width: 100%; min-width: 0; gap: 2px; }
+.sourceField[hidden] { display: none; }
+.sourceField > span { color: var(--sky-muted); font-size: 13px; font-weight: 550; line-height: 1.4; }
 .url {
   width: 100%;
   min-width: 0;
-  height: 60px;
-  padding: 0 10px;
+  height: 36px;
+  padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: 3px;
   background: transparent;
-  color: #171717;
+  color: var(--sky-ink);
   font-size: clamp(16px, 2vw, 19px);
   letter-spacing: -.018em;
 }
-.url::placeholder { color: #666; opacity: 1; }
-.url[hidden] { display: none; }
-.composer :focus-visible { outline: 2px solid #272727; outline-offset: 3px; }
-.url:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #dedede; }
+.url::placeholder { color: var(--sky-muted); opacity: 1; }
+.composer :focus-visible { outline: 2px solid var(--sky-accent); outline-offset: 3px; }
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 8px;
+  padding: 10px var(--inset);
+  border-top: 1px solid var(--sky-line);
 }
 .attach, .send, .remove {
   display: inline-flex;
@@ -51,16 +54,16 @@
   gap: 7px;
   min-height: 44px;
   padding: 0 15px;
-  border-radius: 999px;
-  color: #171717;
+  border-radius: 8px;
+  color: var(--sky-ink);
   font: inherit;
   font-size: 14px;
   line-height: 1.15;
   font-weight: 550;
   transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
-.attach { border: 1px solid #dedede; background: #fff; }
-.send { margin-inline-start: auto; padding-inline: 17px 14px; border: 1px solid transparent; color: #fff; background: #151515; }
+.attach { border: 1px solid var(--sky-line); background: transparent; }
+.send { margin-inline-start: auto; padding-inline: 17px 14px; border: 1px solid #dec3ab; background: var(--sky-action); }
 .composer button:disabled { opacity: .7; }
 .send:disabled { cursor: progress; }
 .actions svg { flex: none; transition: transform 180ms ease; }
@@ -72,21 +75,21 @@
   max-width: 100%;
   margin: 4px 0;
   padding-left: 13px;
-  border: 1px solid #e4e4e4;
+  border: 1px solid var(--sky-line);
   border-radius: 12px;
-  background: #f7f7f7;
+  background: var(--sky-surface);
   animation: enter 160ms ease-out;
 }
 .attachment > svg, .remove { flex: none; }
 .fileDetails { min-width: 0; padding-block: 5px; }
 .fileDetails strong { display: block; overflow: hidden; font-size: 14px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
-.fileDetails small { display: block; color: #666; font-size: 12px; line-height: 1.2; }
+.fileDetails small { display: block; color: var(--sky-muted); font-size: 12px; line-height: 1.2; }
 .remove { width: 44px; padding: 0; border: 0; background: transparent; }
 .feedback {
-  margin: 12px 3px 0;
-  padding: 11px 3px 2px;
-  border-top: 1px solid #e5e5e5;
-  color: #303030;
+  margin: 0;
+  padding: 12px var(--inset);
+  border-top: 1px solid var(--sky-line);
+  color: var(--sky-ink);
   font-size: 14px;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -112,16 +115,14 @@
 @keyframes enter { from { opacity: 0; transform: translateY(3px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (hover: hover) {
-  .attach:enabled:hover, .remove:enabled:hover { border-color: #c9c9c9; background: #f3f3f3; }
+  .attach:enabled:hover, .remove:enabled:hover { border-color: #c9c5df; background: var(--sky-surface); }
   .attach:enabled:hover svg { transform: rotate(-9deg); }
-  .send:enabled:hover { background: #333; }
+  .send:enabled:hover { background: var(--sky-action-hover); }
   .send:enabled:hover svg { transform: translateY(-2px); }
 }
 @media (max-width: 480px) {
-  .composer { padding: 11px; border-radius: 20px; }
-  .entry, .url { min-height: 54px; height: 54px; }
-  .url { padding-inline: 6px; }
-  .actions { margin-top: 4px; }
+  .composer { border-radius: 14px; }
+  .entry { min-height: 76px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .composer, .composer * { animation: none; transition: none; }

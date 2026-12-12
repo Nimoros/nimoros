@@ -1,21 +1,28 @@
-.panel { padding: clamp(1rem, 3vw, 1.5rem); margin-bottom: var(--ws-section-space); display: grid; gap: 1rem; min-width: 0; }
+.panel { padding: var(--ws-panel-padding); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; }
+.panel + .panel { margin-top: var(--ws-section-space); }
 .panel :is(h2,h3,h4,p,pre,ul,dl) { margin: 0; }
-.panel h2 { font: 400 1.6rem/1.2 var(--ws-serif); }
+.panel h2 { font: 400 var(--ws-section-size)/1.2 var(--ws-serif); letter-spacing: -.035em; }
+.panel p { max-inline-size: 72ch; }
 .panel :is(p,li,dd,dt,summary) { font-size: .875rem; line-height: 1.55; }
 .panel :is(p,dt,small) { color: var(--ws-muted); }
 .panel :is(code,pre) { font: .78rem/1.6 var(--ws-mono); overflow-wrap: anywhere; }
-.panel pre { background: var(--ws-surface); border: 1px solid var(--ws-line); padding: .75rem; white-space: pre-wrap; max-height: 18rem; overflow: auto; }
+.panel pre { background: var(--ws-surface); border: 1px solid var(--ws-line); border-radius: var(--ws-control-radius); padding: .75rem; white-space: pre-wrap; max-height: 18rem; overflow: auto; }
 .panel button { justify-self: start; }
-.controls { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; font-size: .85rem; }
+.panel :global(.ws-field) { margin: 0; }
+.panel :global(.ws-pager) { padding-inline: 0; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem; align-items: end; font-size: .85rem; }
 .controls label { max-width: 100%; }
+.controls label:has(input[type="checkbox"]) { min-height: var(--ws-control-height); display: flex; align-items: center; gap: .5rem; }
 .scroll { min-width: 0; overflow-x: auto; }
 .scroll table { width: 100%; border-collapse: collapse; font-size: .84rem; }
 .scroll :is(td,th) { padding: .75rem .4rem; text-align: left; border-bottom: 1px solid var(--ws-line); }
+.scroll :is(td,th):first-child { padding-inline-start: 0; }
+.scroll :is(td,th):last-child { padding-inline-end: 0; }
 :global([data-density="compact"]) .scroll td { padding-block: .4rem; }
 .panel small { display: block; }
 .detail { border-top: 1px solid var(--ws-line); padding-top: 1rem; display: grid; gap: .7rem; overflow-wrap: anywhere; }
 .detail dl { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); }
 .detail dd { margin: .15rem 0 0; }
 .detail summary { cursor: pointer; }
-.device { border-top: 1px solid var(--ws-line); padding-top: .75rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.device { border-top: 1px solid var(--ws-line); padding-top: .75rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; overflow-wrap: anywhere; }
 .notice { padding: .7rem 0; overflow-wrap: anywhere; }

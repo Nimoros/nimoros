@@ -1,10 +1,17 @@
-.stack { border: 0; margin: 0; padding: 0; display: grid; gap: 18px; min-width: 0; }
+.stack { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ws-section-space); min-width: 0; }
 .panel { padding: var(--ws-panel-padding); overflow-wrap: anywhere; }
 .panel h2, .panel h3 { margin: 0 0 8px; }
+.panel > h2 { font: 400 var(--ws-section-size)/1.2 var(--ws-serif); letter-spacing: -.035em; }
+.row :is(h2, h3) { font-size: 1rem; font-weight: 600; }
 .panel p, .panel dl { font-size: 14px; margin: 9px 0; color: var(--ws-muted); }
+.panel p { max-inline-size: 72ch; }
+.panel > :last-child { margin-block-end: 0; }
+.panel :global(.ws-pager) { padding-inline: 0; }
 .panel dd { margin: 0; color: var(--ws-ink); }
 .panel dl div { display: flex; flex-wrap: wrap; gap: 8px; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(12rem,100%),1fr)); gap: 8px 14px; margin: 12px 0; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(12rem,100%),1fr)); gap: 1rem; margin: 1rem 0; }
+.fields :global(.ws-field), .panel > :global(.ws-field):first-child { margin-top: 0; }
 .row { border-top: 1px solid var(--ws-line); margin-top: 12px; padding-top: 14px; }
-.actions,.links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; }
+.actions,.links { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.panel :is(.actions,.links) { margin-top: 12px; }
 .links a,.panel p a { text-decoration: underline; text-underline-offset: 3px; }

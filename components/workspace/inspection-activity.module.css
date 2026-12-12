@@ -2,6 +2,7 @@
   container-type: inline-size;
   min-width: 0;
   border: 1px solid var(--ws-line);
+  border-radius: var(--ws-radius);
   background: var(--ws-panel);
   font-variant-numeric: tabular-nums;
 }
@@ -28,10 +29,12 @@
 .periods {
   display: inline-flex;
   border: 1px solid var(--ws-line);
+  border-radius: var(--ws-control-radius);
   background: var(--ws-surface);
   padding: 2px;
 }
 .periods button {
+  border-radius: calc(var(--ws-control-radius) - 2px);
   min-width: 40px;
   min-height: 29px;
   padding: 3px 8px;
@@ -105,9 +108,9 @@
   width: min(56%, 66px);
   min-height: 1px;
   border-radius: 3px 3px 0 0;
-  background: color-mix(in srgb, var(--ws-ink) 74%, var(--ws-panel));
+  background: color-mix(in srgb, var(--ws-brand) 74%, var(--ws-panel));
 }
-.column[data-active=true] .bar, .legend::before { background: var(--ws-ink); }
+.column[data-active=true] .bar, .legend::before { background: var(--ws-brand); }
 .value {
   position: absolute;
   bottom: calc(100% + 3px);
@@ -151,6 +154,7 @@
   text-align: center;
 }
 .caption {
+  border-radius: 0 0 var(--ws-radius) var(--ws-radius);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

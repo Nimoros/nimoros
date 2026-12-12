@@ -55,7 +55,9 @@ Workspace and examples
   Use the local scan, approve, verify, and restore commands for installed
   files. See README.md for the digest format and recovery steps.
 - /app shows open findings, saved inspections, active projects, and inspection
-  activity over 24 hours, 7 days, 30 days, or 90 days.
+  activity over 24 hours, 7 days, 30 days, or 90 days. The dashboard shares
+  the landing page's palette and typography. Headings, forms, and report
+  panels align to the same margins on desktop and mobile.
 - /app/activity records workspace actions. In /app/settings you can change
   the theme, motion preference, table density, page size, and export format.
 - /app/monitoring watches reviewed GitHub snapshots. /app/alerts links

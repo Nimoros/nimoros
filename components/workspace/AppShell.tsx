@@ -3,9 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Bell, BookOpen, ChevronRight, Files, FolderClosed, HardDrive, History, LayoutDashboard, Menu, MessageSquareText, Network, Plug, Plus, Radio, ScanLine, Settings, X } from "lucide-react";
+import { ArrowUpRight, Bell, BookOpen, ChevronRight, Files, FolderClosed, Globe, HardDrive, History, LayoutDashboard, Menu, MessageSquareText, Network, Plug, Plus, Radio, ScanLine, Settings, SquareTerminal, X } from "lucide-react";
 import { Wordmark } from "@/components/BrandMark";
-import { Globe, SquareTerminal } from "lucide-react";
 import { brand } from "@/lib/brand";
 import { useWorkspace } from "@/lib/use-review";
 import "./workspace.css";
@@ -39,7 +38,7 @@ function Navigation({ path, onNavigate }: { path: string; onNavigate?: () => voi
         {navigation.map(({ href, label, icon: Icon }) => {
           const active = href === "/app" ? path === href : path.startsWith(href) || (href === "/app/reports" && path.startsWith("/app/compare"));
           return <Fragment key={href}>
-            {href === "/app/settings" && <span className="ws-nav-separator" aria-hidden="true" />}
+            {(href === "/app/monitoring" || href === "/app/settings") && <span className="ws-nav-separator" aria-hidden="true" />}
             <Link href={href} className={active ? "is-active" : ""} aria-current={active ? "page" : undefined} onClick={onNavigate}><Icon size={16} aria-hidden="true" />{label}</Link>
           </Fragment>;
         })}

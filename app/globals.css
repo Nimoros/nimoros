@@ -20,7 +20,19 @@
   --nimoros-dark-muted: #bcbcbc;
   --nimoros-backdrop: #bdbdbd;
   --nimoros-overlay: #0009;
-  --public-page-inset: max(clamp(18px, 4.8vw, 72px), calc((100% - 82rem) / 2));
+  --sky-ink: #191736;
+  --sky-ink-hover: #30265b;
+  --sky-muted: #555373;
+  --sky-line: #e2def0;
+  --sky-paper: #fcfbff;
+  --sky-surface: #efecff;
+  --sky-accent: #5146a0;
+  --sky-highlight: #bcd5ff;
+  --sky-on-dark: #c5c9e3;
+  --sky-action: #ffddbe;
+  --sky-action-hover: #ffebd8;
+  --site-gutter: clamp(18px, 4.8vw, 72px);
+  --public-page-inset: max(var(--site-gutter), calc((100% - 82rem) / 2));
 
   --canvas: var(--nimoros-paper);
   --surface: var(--nimoros-surface);

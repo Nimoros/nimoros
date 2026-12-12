@@ -1,13 +1,18 @@
 .stack, .panel, .form { display: grid; gap: 1rem; min-width: 0; }
-.panel { padding: clamp(1rem, 3vw, 1.5rem); }
+.stack { gap: var(--ws-section-space); }
+.stack, .panel { grid-template-columns: minmax(0, 1fr); }
+.panel { padding: var(--ws-panel-padding); overflow-wrap: anywhere; }
 .panel :is(h2,p) { margin: 0; }
-.panel h2 { font: 400 1.6rem/1.2 var(--ws-serif); }
+.panel h2 { font: 400 var(--ws-section-size)/1.2 var(--ws-serif); letter-spacing: -.035em; }
+.panel p { max-inline-size: 72ch; }
 .panel :is(p, small, label) { font-size: .875rem; line-height: 1.5; }
 .panel :is(p,small) { color: var(--ws-muted); }
 .panel small { display: block; }
 .row { border-top: 1px solid var(--ws-line); padding-top: 1rem; }
-.line, .actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
+.line, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.line { justify-content: space-between; }
 .form { max-width: 36rem; padding: 1rem 0 .25rem; }
+.form :global(.ws-field) { margin: 0; }
 .form button { justify-self: start; }
 .controls { min-width: 0; border: 0; padding: 0; margin: 0; }
 .controls legend { font-weight: 550; }

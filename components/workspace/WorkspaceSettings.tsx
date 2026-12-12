@@ -78,12 +78,12 @@ export function SettingsPage() {
         catch (error) { setNotice(error instanceof Error ? error.message : "Could not save preferences."); }
         finally { setSaving(false); }
       }}>
-        <fieldset className={`ws-policy-fields ws-settings-fields ${styles.group}`} disabled={saving}>
+        <fieldset className={styles.group} disabled={saving}>
           <legend>Appearance</legend>
           <label className="ws-field">Theme<select value={value.theme} onChange={event => change("theme", event.target.value as Preferences["theme"])}><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
           <label className="ws-field">Motion<select value={value.motion} onChange={event => change("motion", event.target.value as Preferences["motion"])}><option value="system">System</option><option value="reduced">Reduce motion</option></select></label>
         </fieldset>
-        <fieldset className={`ws-policy-fields ws-settings-fields ${styles.group}`} disabled={saving}>
+        <fieldset className={styles.group} disabled={saving}>
           <legend>Tables and reports</legend>
           <label className="ws-field">Table density<select value={value.density} onChange={event => change("density", event.target.value as Preferences["density"])}><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></label>
           <label className="ws-field">Results per page<select value={value.pageSize} onChange={event => change("pageSize", Number(event.target.value) as Preferences["pageSize"])}><option>10</option><option>20</option><option>50</option></select></label>

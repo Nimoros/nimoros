@@ -150,13 +150,15 @@ function ReportView({ report }: { report: Report }) {
     repository: report.source, ref: report.requestedRef ?? report.revision ?? "", scope: report.scope ?? "",
   }) : null;
   return <div className={s.page}>
-    <Link href={back} className={s.back}><ArrowLeft size={14} />Reports</Link>
-    <header className={s.pageHeader}><div><span className={s.kicker}><FileCode2 size={14} />{provenanceLabel(report)}{report.id.startsWith("preview-") && " · In this tab"}</span>
-      <h1>{report.name} <small>{report.version}</small></h1><p className={s.sourceLine}>{report.source}</p></div>
-      <div className={s.actions}><Link className={s.button} href={"/app/analyst?report=" + encodeURIComponent(report.id)}>Explain</Link>{comparable && <Link className={s.primary} href={`/app/compare/${report.id}`}><GitCompareArrows size={16} />Compare versions</Link>}
-        {reinspect && <Link className={s.button} href={"/app/inspect?" + reinspect}>Inspect again</Link>}
-        <WatchReportLink report={report} />
-        {report.id.startsWith("preview-") && <button type="button" className={s.primary} disabled={saving} onClick={() => void saveReport()}><Save size={15}/>{saving ? "Saving…" : "Save to workspace"}</button>}
+    <header className={s.reportHead}>
+      <Link href={back} className={s.back}><ArrowLeft size={14} />Reports</Link>
+      <div className={s.pageHeader}><div><span className={s.kicker}><FileCode2 size={14} />{provenanceLabel(report)}{report.id.startsWith("preview-") && " · In this tab"}</span>
+        <h1>{report.name} <small>{report.version}</small></h1><p className={s.sourceLine}>{report.source}</p></div>
+        <div className={s.actions}><Link className={s.button} href={"/app/analyst?report=" + encodeURIComponent(report.id)}>Explain</Link>{comparable && <Link className={s.primary} href={`/app/compare/${report.id}`}><GitCompareArrows size={16} />Compare versions</Link>}
+          {reinspect && <Link className={s.button} href={"/app/inspect?" + reinspect}>Inspect again</Link>}
+          <WatchReportLink report={report} />
+          {report.id.startsWith("preview-") && <button type="button" className={s.primary} disabled={saving} onClick={() => void saveReport()}><Save size={15}/>{saving ? "Saving…" : "Save to workspace"}</button>}
+        </div>
       </div>
     </header>
     <StatusSummary report={report} />

@@ -1,4 +1,3 @@
-.ws-inspection-tabs, .ws-inspection-tab { max-width: var(--ws-form-width); }
 .ws-inspection-tab .ws-command { margin-block: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ws-inspection-tab .ws-notice { overflow-wrap: anywhere; }
 .ws-inspection-tab .ws-notice > div { min-width: 0; }
@@ -181,8 +180,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 5px 14px;
-  padding: 4px var(--ws-panel-padding);
+  padding: 8px var(--ws-panel-padding);
   border-top: 1px solid var(--ws-line);
+  border-radius: 0 0 var(--ws-radius) var(--ws-radius);
   background: var(--ws-surface);
 }
 

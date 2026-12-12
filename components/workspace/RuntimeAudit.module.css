@@ -1,5 +1,9 @@
-.panel { padding: clamp(1rem, 2.5vw, 1.6rem); display: grid; gap: .8rem; margin-block: 1rem; }
+.panel { padding: var(--ws-panel-padding); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.panel + .panel { margin-top: var(--ws-section-space); }
 .panel h2, .panel p { margin: 0; }
+.panel h2 { font: 400 var(--ws-section-size)/1.2 var(--ws-serif); letter-spacing: -.035em; }
+.panel p { max-inline-size: 72ch; color: var(--ws-muted); font-size: .875rem; line-height: 1.55; }
+.panel :global(.ws-field) { margin: 0; }
 .panel code, .run dd { overflow-wrap: anywhere; }
 .panel input { max-width: 100%; }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }

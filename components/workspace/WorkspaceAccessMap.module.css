@@ -1,6 +1,8 @@
-.panel { min-width: 0; display: grid; gap: 1.25rem; padding: clamp(1rem,3vw,1.5rem); }
-.filters,.tableHeading { display: flex; gap: 1rem; align-items: end; flex-wrap: wrap; }
+.panel { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: var(--ws-panel-padding); }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 1rem; align-items: end; }
 .filters label { max-width: 100%; }
+.filters :global(.ws-field) { margin: 0; }
+.panel :global(.ws-pager) { padding-inline: 0; }
 .diagram,.scroll { min-width: 0; max-width: 100%; overflow: auto; }
 .diagram { max-height: 28rem; border-block: 1px solid var(--ws-line); }
 .diagram svg { display: block; }
@@ -9,12 +11,14 @@
 .node { cursor: pointer; }
 .node rect { fill: var(--ws-surface); stroke: var(--ws-line); }
 .node text { font: 11px var(--ws-mono,monospace); fill: currentColor; }
-.node[aria-pressed=true] rect,.node:focus-visible rect { stroke: currentColor; stroke-width: 2; }
-.tableHeading { justify-content: space-between; }
-.tableHeading h2 { margin: 0; font: 400 1.6rem/1.2 var(--ws-serif); }
+.node[aria-pressed=true] rect,.node:focus-visible rect { stroke: var(--ws-brand); stroke-width: 2; }
+.tableHeading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.tableHeading h2 { margin: 0; font: 400 var(--ws-section-size)/1.2 var(--ws-serif); letter-spacing: -.035em; }
 .scroll table { width: 100%; border-collapse: collapse; font-size: .84rem; }
 .scroll th,.scroll td { text-align: left; padding: .7rem .45rem; border-bottom: 1px solid var(--ws-line); vertical-align: top; overflow-wrap: anywhere; }
+.scroll :is(td,th):first-child { padding-inline-start: 0; }
+.scroll :is(td,th):last-child { padding-inline-end: 0; }
 :global([data-density="compact"]) .scroll td { padding-block: .35rem; }
 .scroll small,.scroll time { display: block; color: var(--ws-muted); font-size: .75rem; }
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media(max-width:680px) { .filters label { flex: 1 1 11rem; } .scroll table { min-width: 44rem; } }
+@media(max-width:680px) { .scroll table { min-width: 44rem; } }

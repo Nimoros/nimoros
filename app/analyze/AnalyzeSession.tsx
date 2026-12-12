@@ -82,8 +82,11 @@ export function AnalyzeSession({ brand }: { brand: ReactNode }) {
 
   if (!id) return (
     <div ref={entry} className={styles.content}>
-      {brand}
-      <h1 id="analyze-title">Analyze a skill</h1>
+      <header className={styles.intro}>
+        {brand}
+        <h1 id="analyze-title"><span>Analyze</span>{" "}<span className={styles.titleAccent}>a skill</span></h1>
+        <p>Review file access, credential&nbsp;use, and network&nbsp;requests.</p>
+      </header>
       <AnalyzeComposer onComplete={selectReport} />
     </div>
   );

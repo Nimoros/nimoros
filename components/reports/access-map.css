@@ -1,13 +1,13 @@
-.access-map { container: access-map / inline-size; background: var(--r-panel); border: 1px solid var(--r-line); min-width: 0; }
+.access-map { container: access-map / inline-size; border-radius: var(--ws-radius, 8px); background: var(--r-panel); border: 1px solid var(--r-line); min-width: 0; }
 .access-map-head, .access-map-filters, .access-map-zoom, .access-map-pagination, .access-map-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; padding: 8px var(--r-padding); border-bottom: 1px solid var(--r-line); }
 .access-map-head { justify-content: space-between; }
 .access-map-head h2 { display: flex; align-items: center; gap: 8px; font: 400 var(--ws-section-size, 1.375rem)/1.15 var(--ws-serif, Georgia, serif); letter-spacing: -.035em; }
 .access-map-head h2 svg { color: var(--r-accent); }
 .access-map-switch { display: flex; gap: 6px; }
-.access-map button, .access-map select { min-height: var(--r-control-height); font: inherit; font-size: 12px; color: var(--r-ink); }
+.access-map button, .access-map select { min-height: var(--r-control-height); border-radius: var(--ws-control-radius, 6px); font: inherit; font-size: 12px; color: var(--r-ink); }
 .access-map button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 4px 8px; background: var(--r-panel); border: 1px solid var(--r-border); cursor: pointer; }
 .access-map button:hover, .access-map button[aria-pressed=true] { background: var(--r-active); border-color: var(--r-accent); }
-.access-map-switch button[aria-pressed=true] { background: var(--r-accent); color: var(--r-on-accent); }
+.access-map-switch button[aria-pressed=true] { background: var(--r-primary-fill); border-color: var(--r-primary-fill); color: var(--r-on-accent); }
 .access-map button:disabled { opacity: .5; cursor: default; }
 .access-map-filters label, .access-map-selected { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; font-weight: 550; color: var(--r-muted); }
 .access-map-filters label { flex: 1 1 13rem; }
@@ -29,7 +29,7 @@
 .access-map-node[data-tone=violation] > rect { stroke: var(--r-ink); stroke-width: 1.6; }
 .access-map-node[data-tone=review] > rect { stroke-dasharray: 4 3; }
 .access-map-node[aria-pressed=true] { color: var(--r-on-accent); }
-.access-map-node[aria-pressed=true] > rect { fill: var(--r-accent); stroke: var(--r-accent); stroke-width: 1.8; }
+.access-map-node[aria-pressed=true] > rect { fill: var(--r-primary-fill); stroke: var(--r-primary-fill); stroke-width: 1.8; }
 .access-map-node[aria-pressed=true] > text { fill: var(--r-on-accent); }
 .access-map-node:focus-visible { outline: 2px solid var(--r-accent); outline-offset: 3px; }
 .access-map-edge { cursor: pointer; }

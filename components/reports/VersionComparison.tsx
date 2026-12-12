@@ -147,9 +147,11 @@ function ComparisonView({ report, options }: { report: Report; options: Report[]
       </select></label>;
   }
   return <div className={s.page}>
-    <Link href={`/app/reports/${report.id}`} className={s.back}><ArrowLeft size={14} />Report detail</Link>
-    <header className={s.pageHeader}><div><span className={s.kicker}><GitCompareArrows size={15} /> Version comparison</span><h1>{report.name}</h1><p>Inspect access changes between two review snapshots.</p></div>
-      {report.provenance === "repository" && <Link className={s.button} href={`/app/projects/${report.projectId}/policy`}><Shield size={15} />Edit project policy</Link>}
+    <header className={s.reportHead}>
+      <Link href={`/app/reports/${report.id}`} className={s.back}><ArrowLeft size={14} />Report detail</Link>
+      <div className={s.pageHeader}><div><span className={s.kicker}><GitCompareArrows size={15} /> Version comparison</span><h1>{report.name}</h1><p>Inspect access changes between two review snapshots.</p></div>
+        {report.provenance === "repository" && <Link className={s.button} href={`/app/projects/${report.projectId}/policy`}><Shield size={15} />Edit project policy</Link>}
+      </div>
     </header>
     {options.length < 2 ? <div className={s.empty}><GitCompareArrows size={24} /><h2>One snapshot available</h2><p>A comparison needs two reports for the same skill and source.</p>
       <Link className={s.button} href="/app/reports">Back to reports <ArrowRight size={15} /></Link></div> : <>

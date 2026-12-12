@@ -92,12 +92,13 @@ export function Overview() {
         ))}
       </dl>
 
-      {reports.length === 0 ? <section className="ws-panel ws-empty ws-first-inspection">
-        <Files size={23} aria-hidden="true" /><h2>No inspection reports yet</h2>
-        <p>Inspect a public GitHub repository or open a saved JSON report to review its findings.</p>
+      {reports.length === 0 ? <section className="ws-panel ws-first-inspection">
+        <span className="ws-first-icon"><Files size={23} aria-hidden="true" /></span>
+        <div><h2>No inspection reports yet</h2>
+          <p>Inspect a public GitHub repository or open a saved JSON report to review its findings.</p></div>
         <div className="ws-form-actions"><InspectAction /><Link href="/app/inspect?mode=local" className="ws-button">Open a report</Link></div>
       </section> : <>
-        <section id="review-queue" className="ws-overview-section">
+        <section id="review-queue" className="ws-panel">
           <div className="ws-panel-title"><div><h2>Review queue</h2>
             <p>{queueView === "changes" ? "Unreviewed access changes in the latest inspections compared with their baselines." :
               `${counted(violations, "open policy violation")} · ${counted(queued.length - violations, "other finding")}`}</p></div>
@@ -115,14 +116,14 @@ export function Overview() {
               <Link className="ws-text-link" href="/app/projects">View projects<ArrowRight size={14} aria-hidden="true" /></Link>
             </div>}
         </section>
-        <section className="ws-overview-section">
+        <section className="ws-panel">
           <PanelTitle title="Recent reports" href="/app/reports" action="All reports"
             detail={`Latest report per scope · ${counted(credentials, "credential finding")} · ${counted(newest.filter(hasPartialCoverage).length, "incomplete analysis", "incomplete analyses")}`} />
           <ReportsTable rows={reports.slice(0, 4)} baselines={workspace.baselines} />
         </section>
         <InspectionActivity reports={snapshots} />
       </>}
-      {workspace.activity.length > 0 && <section className="ws-overview-section">
+      {workspace.activity.length > 0 && <section className="ws-panel">
         <PanelTitle title="Workspace activity" href="/app/activity" action="All activity" />
         <ActivityRows activity={workspace.activity.slice(0, 4)} />
       </section>}
