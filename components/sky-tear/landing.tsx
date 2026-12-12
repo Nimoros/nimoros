@@ -35,7 +35,7 @@ function ModelEcosystems() {
       </div>
       <ul className="sky-models-list" role="list">
         {modelEcosystems.map(({ name, logo }) => (
-          <li key={logo}>
+          <li key={logo} data-model={logo}>
             <Image src={`/images/models/${logo}.svg`} alt="" width={25} height={25} unoptimized />
             <span>{name}</span>
           </li>
