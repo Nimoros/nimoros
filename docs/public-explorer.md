@@ -1,4 +1,10 @@
-# Publishing a public skill inspection
+# Public skill explorer
+
+The skill directory on `/explore` lists every `skills/<name>/SKILL.md` in the indexed revision of Anthropic's public skills collection. Select a name to read the source. **Inspect** opens the workspace form with the repository, exact commit, and skill directory filled in. Directory membership describes the source available for inspection. Published findings appear in the **Published snapshots** section after the owner confirms a public preview.
+
+The directory uses a checked-in index and works when GitHub or the publication database is unavailable. To update it, run `npm run explore:refresh` or pin an explicit commit with `npm run explore:refresh -- <40-character-commit>`. Review the index change and rebuild the app. [Source collection](https://github.com/anthropics/skills/tree/main/skills)
+
+## Publishing an inspection
 
 Open an existing GitHub inspection in its workspace, select the public sharing option and review the sanitized preview. To publish, explicitly confirm that preview within ten minutes. The workspace can withdraw its snapshot from the same report. The public detail, comparison, search and badge endpoints read current publication records and send uncached responses.
 
@@ -14,3 +20,5 @@ The preview shows the specific public fields and limitations. Workspace identifi
 - `/api/publications` requires a workspace cookie. Preview and confirmation tokens are single-use, scoped to that workspace and invalidated by a replacement preview. Withdrawing a snapshot deletes its public row, search facets and ownership link in one transaction. Copies independently saved by recipients are outside the application's control.
 
 No publication-specific environment variables are required. Apply `npm run db:migrate` before deploying against PostgreSQL. SQLite applies its additive schema when opened. When importing an existing workspace, the migration copies its active public snapshots, ownership and search facets together. Expiring preview tokens are regenerated on the destination. Restoring from backups should account for withdrawals made after the backup date before serving public traffic.
+
+For an existing PostgreSQL workspace missing the Explorer tables, run `npm run db:migrate -- --explorer-only`, then `npm run db:check`. This migration prepares the four Explorer tables and three indexes in one transaction. A healthy catalog with no publications returns an empty snapshot list from `/api/explore`.

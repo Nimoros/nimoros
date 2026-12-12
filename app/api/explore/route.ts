@@ -1,5 +1,5 @@
 import { connection, NextRequest, NextResponse } from "next/server";
-import type { ExplorerFilters } from "@/lib/explorer";
+import { explorerFilterKeys, type ExplorerFilters } from "@/lib/explorer";
 import { getExplorerStore } from "@/lib/server/explorer-store";
 import { WorkspaceError } from "@/lib/server/http";
 import { workspaceFailure, workspaceHeaders as headers } from "@/lib/server/workspace-request";
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(record,{headers});
     }
     const filters:ExplorerFilters={};
-    for (const key of ["q","repository","permission","credential","domain","severity","since","coverage","page"] as const) {
+    for (const key of explorerFilterKeys) {
       const value=params.get(key); if(value) filters[key]=value;
     }
     return NextResponse.json(await store.search(filters),{headers});

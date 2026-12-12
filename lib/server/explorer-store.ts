@@ -157,8 +157,11 @@ export class ExplorerStore {
       values.push(kind,filters[kind]!.trim().toLowerCase());
     }
     if (filters.since) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(filters.since) || !Number.isFinite(Date.parse(filters.since))) throw new WorkspaceError("Choose a valid scan date.",400);
-      clauses.push("s.scanned_at>=?"); values.push(new Date(filters.since).toISOString());
+      const since = new Date(filters.since + "T00:00:00.000Z");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(filters.since) || !Number.isFinite(since.getTime()) || since.toISOString().slice(0, 10) !== filters.since) {
+        throw new WorkspaceError("Choose a valid scan date.", 400);
+      }
+      clauses.push("s.scanned_at>=?"); values.push(since.toISOString());
     }
     const from = " FROM nimoros.explorer_snapshots s" + (clauses.length ? " WHERE "+clauses.join(" AND ") : "");
     return this.db.transaction(undefined,false,async db => {

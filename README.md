@@ -102,6 +102,11 @@ npm run db:migrate
 npm run db:check
 ```
 
+For an existing PostgreSQL workspace that lacks the Explorer tables, run
+`npm run db:migrate -- --explorer-only`, then `npm run db:check`.
+The source directory at `/explore` is bundled with the app. Published
+inspection snapshots are served from the database. [Explorer guide](docs/public-explorer.md)
+
 SQLite applies additive schema updates when opened. Back up the closed
 SQLite database or use SQLite's online backup before migration. Back up a
 PostgreSQL deployment before applying the transactional migration. Retry a

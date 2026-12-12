@@ -56,6 +56,10 @@ export async function explorerContract(db:WorkspaceDatabase) {
   assert.equal((await publicStore.ownership(outsider,original.id)).id,null);
   const query=await publicStore.search({q:"fixture/explorer",permission:"external_api",credential:"API key",since:new Date(now-86400000).toISOString().slice(0,10)});
   assert.equal(query.total,1);
+  for (const since of ["invalid", "2026-02-29", "2026-04-31"]) {
+    await assert.rejects(publicStore.search({ since }), { status: 400, message: "Choose a valid scan date." });
+  }
+  await assert.doesNotReject(publicStore.search({ since: "2024-02-29" }));
   assert.equal((await publicStore.search({permission:"transaction"})).total,0);
   assert.equal((await publicStore.search({q:"%"})).total,0);
 

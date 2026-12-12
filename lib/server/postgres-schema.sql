@@ -205,6 +205,7 @@ CREATE TABLE IF NOT EXISTS nimoros.notification_channels (
   CREATE INDEX IF NOT EXISTS github_check_history ON nimoros.github_pr_checks(workspace,created_at DESC);
 
 
+-- BEGIN explorer-only migration
   CREATE TABLE IF NOT EXISTS nimoros.explorer_previews (
     workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id), report TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
     expires_at TEXT NOT NULL, public_id TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(workspace,report)
@@ -226,6 +227,20 @@ CREATE TABLE IF NOT EXISTS nimoros.notification_channels (
     kind TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(snapshot,kind,value)
   );
   CREATE INDEX IF NOT EXISTS explorer_facets_value ON nimoros.explorer_facets(kind,value,snapshot);
+
+REVOKE ALL ON TABLE nimoros.explorer_previews, nimoros.explorer_snapshots,
+  nimoros.explorer_owners, nimoros.explorer_facets FROM PUBLIC;
+DO $explorer_privacy$
+DECLARE
+  api_role text;
+BEGIN
+  FOR api_role IN SELECT rolname FROM pg_catalog.pg_roles WHERE rolname IN ('anon', 'authenticated') LOOP
+    EXECUTE format('REVOKE ALL ON TABLE nimoros.explorer_previews, nimoros.explorer_snapshots,
+      nimoros.explorer_owners, nimoros.explorer_facets FROM %I', api_role);
+  END LOOP;
+END
+$explorer_privacy$;
+-- END explorer-only migration
 
 REVOKE ALL ON ALL TABLES IN SCHEMA nimoros FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA nimoros FROM PUBLIC;

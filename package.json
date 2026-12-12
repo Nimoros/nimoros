@@ -16,6 +16,7 @@
     "test:browser": "node scripts/test-browser.mjs",
     "db:migrate": "node scripts/migrate-workspace.mjs",
     "db:check": "node scripts/check-workspace-db.mjs",
+    "explore:refresh": "node scripts/refresh-skill-directory.mjs",
     "monitor:once": "node scripts/run-monitor.mjs",
     "github:bind": "node scripts/github-app.mjs bind",
     "github:once": "node scripts/github-app.mjs once",

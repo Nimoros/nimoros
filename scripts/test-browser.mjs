@@ -315,6 +315,17 @@ try {
   const beforeUrl = await publishFixture(seed.before);
   const url = await publishFixture(seed.after);
   const id = url.split("/").at(-1);
+  const skillIndex = JSON.parse(await readFile(new URL("../lib/data/public-skill-directory.json", import.meta.url), "utf8"));
+  await go("/explore");
+  await visible("Skill directory");
+  const listed = await evaluate("[...document.querySelectorAll('#skill-directory a.xp-skill-name')].map(a => a.href)");
+  assert.deepEqual(listed, skillIndex.skills.map(name => `${skillIndex.repository}/blob/${skillIndex.commit}/skills/${name}/SKILL.md`));
+  const indexedName = skillIndex.skills.at(-1);
+  await go("/explore?skill=" + encodeURIComponent(indexedName));
+  await visible(indexedName);
+  const inspect = new URL(await evaluate("document.querySelector('#skill-directory a.xp-inspect').href"));
+  assert.deepEqual(Object.fromEntries(inspect.searchParams), { repository: skillIndex.repository, ref: skillIndex.commit, scope: "skills/" + indexedName });
+  assert.equal(inspect.pathname, "/app/inspect");
   const target = origin + "/api/explore?id=" + encodeURIComponent(id);
   const badgeUrl = origin + "/api/explore/" + encodeURIComponent(id) + "/badge";
   const publicDetail = await fetch(target);

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
@@ -31,10 +31,39 @@ try {
   const env = { ...process.env, DATABASE_URL: connection, DIRECT_URL: connection,
     NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "", NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY: "" };
   const migrate = (...options) => execFileSync(process.execPath, ["scripts/migrate-workspace.mjs", ...options], { env, stdio: "pipe" });
+  assert.throws(() => migrate("--explorer-only"), /Install the workspace schema/);
+  assert.throws(() => migrate("--explorer-only", "--import-sqlite"), /Usage:/);
   migrate();
   client = createPostgresClient(connection);
   const [{ relrowsecurity }] = await client`SELECT relrowsecurity FROM pg_class WHERE oid = 'public.reports'::regclass`;
   assert.equal(relrowsecurity, true);
+  const checkStorage = () => spawnSync(process.execPath, ["scripts/check-workspace-db.mjs"], { env, encoding: "utf8" });
+  for (const table of ["explorer_snapshots", "explorer_facets", "explorer_owners", "explorer_previews"]) {
+    await client`ALTER TABLE ${client("nimoros." + table)} RENAME TO pending_table`;
+    const check = checkStorage();
+    assert.equal(check.status, 1);
+    assert.ok(check.stderr.includes("nimoros." + table), check.stderr);
+    assert.match(check.stderr, /npm run db:migrate -- --explorer-only/);
+    await client`ALTER TABLE nimoros.pending_table RENAME TO ${client(table)}`;
+  }
+  // Reproduce a workspace installed before Explorer in this disposable database.
+  await client`DROP TABLE nimoros.explorer_previews, nimoros.explorer_facets, nimoros.explorer_owners, nimoros.explorer_snapshots`;
+  assert.equal(checkStorage().status, 1);
+  await client`CREATE ROLE anon`;
+  await client`CREATE ROLE authenticated`;
+  await client`CREATE ROLE explorer_reader`;
+  await client`GRANT SELECT ON nimoros.projects TO anon`;
+  await client`ALTER DEFAULT PRIVILEGES IN SCHEMA nimoros GRANT SELECT ON TABLES TO PUBLIC, anon, authenticated`;
+  migrate("--explorer-only");
+  migrate("--explorer-only");
+  const [project] = await client`SELECT has_table_privilege('anon','nimoros.projects','select') AS preserved`;
+  assert.equal(project.preserved, true);
+  const visible = await client`SELECT r.rolname, c.relname FROM pg_roles r CROSS JOIN pg_class c
+    WHERE c.relnamespace = 'nimoros'::regnamespace AND c.relkind = 'r' AND starts_with(c.relname, 'explorer_')
+      AND r.rolname IN ('anon','authenticated','explorer_reader') AND has_table_privilege(r.oid,c.oid,'select')`;
+  assert.equal(visible.length, 0);
+  const healthy = checkStorage();
+  assert.equal(healthy.status, 0, healthy.stderr);
   const sqlite = join(dir, "previous.sqlite");
   const legacy = new DatabaseSync(sqlite);
   legacy.exec(`CREATE TABLE workspaces(id TEXT PRIMARY KEY, revision INTEGER);
@@ -105,6 +134,7 @@ try {
     } finally { await sqliteDb.close(); }
     migrate("--import-sqlite", persisted);
     migrate("--import-sqlite", persisted);
+    migrate("--explorer-only");
     const explorer = new ExplorerStore(database);
     assert.equal((await explorer.search({ permission: "external_api" })).snapshots.some(s => s.id === publicId), true);
     assert.equal((await explorer.ownership("test-workspace", "r1")).id, publicId);

@@ -14,6 +14,15 @@ async function checkDatabase() {
     if (table?.relkind !== "r") throw new ConfigurationError("Table public.reports is missing. Run npm run db:migrate.");
     if (!table.relrowsecurity) throw new ConfigurationError("Enable row-level security on public.reports.");
     await sql`SELECT id FROM public.reports LIMIT 0`;
+    const missing = await sql`SELECT required.name FROM (VALUES
+        ('nimoros.explorer_snapshots'), ('nimoros.explorer_facets'),
+        ('nimoros.explorer_owners'), ('nimoros.explorer_previews')
+      ) AS required(name)
+      WHERE NOT EXISTS (SELECT 1 FROM pg_class WHERE oid = to_regclass(required.name) AND relkind = 'r')
+      ORDER BY required.name`;
+    if (missing.length) {
+      throw new ConfigurationError(`Missing public explorer tables: ${missing.map(row => row.name).join(", ")}. Run npm run db:migrate -- --explorer-only.`);
+    }
     const exposed = await sql`SELECT 1 FROM pg_roles r
       CROSS JOIN (VALUES ('public', 'public.reports'), ('nimoros', 'nimoros.reports')) AS target(schema_name, relation)
       WHERE r.rolname IN ('anon', 'authenticated') AND has_schema_privilege(r.oid, target.schema_name, 'usage')
@@ -21,6 +30,7 @@ async function checkDatabase() {
         OR has_any_column_privilege(r.oid, target.relation, 'select,insert,update,references'))`;
     if (exposed.length) throw new ConfigurationError("Public API roles have workspace report privileges. Check table and schema permissions.");
     console.log("Verified Table Editor → public → reports, row-level security, and workspace permissions.");
+    console.log("Verified public explorer tables.");
   } finally {
     await sql.end({ timeout: 5 });
   }

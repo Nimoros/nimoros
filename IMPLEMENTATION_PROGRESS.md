@@ -85,6 +85,21 @@ keyboard, validasi URL, serta alur unggah ZIP hingga membuka laporan.
 
 ## Serah terima
 
+### Perbaikan Explorer
+
+Direktori `/explore` menampilkan 19 definisi skill dari koleksi publik
+`anthropics/skills` pada commit `c82f95bc9d46`. Setiap entri menautkan
+definisi asli dan mengisi formulir inspeksi dengan commit dan direktori
+yang sama. Pencarian skill tetap tersedia saat basis data publikasi gagal.
+
+Log server lokal menunjukkan PostgreSQL belum memiliki tabel
+`nimoros.explorer_snapshots`. Migrasi khusus empat tabel dan tiga indeks
+Explorer lulus uji pada PostgreSQL 18 sementara. Sesuai pilihan pemilik,
+migrasi basis data aktif dijalankan oleh pemilik dengan
+`npm run db:migrate -- --explorer-only`, lalu `npm run db:check`.
+
+### Berkas utama
+
 | Bagian | Berkas dan titik masuk utama |
 | --- | --- |
 | Fitur aplikasi dan konfigurasi | [readme.txt](readme.txt), [README.md](README.md), [.env.example](.env.example), [panduan web](app/docs/page.tsx) |
