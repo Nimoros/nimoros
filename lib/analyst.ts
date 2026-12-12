@@ -107,7 +107,7 @@ export function analyzeEvidence(report: Report, before: Report | null, question:
   if (!uncertainties.length) uncertainties.push("Static source analysis cannot establish which operations ran.");
   const nextSteps = [topic === "coverage" ? coverageNext : "Open the cited source locations and review them against the intended task."];
   let conclusion = "";
-  if (topic === "changes") conclusion = before ? `${changed.size} added or changed access patterns and ${removed.length} removed patterns in the compared snapshots.`
+  if (topic === "changes") conclusion = before ? `${changed.size} added or changed access pattern${changed.size === 1 ? "" : "s"} and ${removed.length} removed pattern${removed.length === 1 ? "" : "s"} in the compared snapshots.`
     : "Select a base snapshot to identify changes.";
   else if (topic === "coverage") conclusion = `${report.coverage.analyzedFiles.length} files analyzed, ${report.coverage.unsupportedFiles.length} unsupported and ${report.coverage.parseFailures.length} parse failures.`;
   else if (topic === "policy") conclusion = "Recorded policy result: " + policyResult(report) + ".";

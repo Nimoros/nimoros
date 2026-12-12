@@ -12,3 +12,11 @@ export interface MonitorAlert {
   snoozedUntil: string | null; change: "upstream" | "analysis" | "installed";
 }
 export interface MonitoringState { watches: Watch[]; alerts: MonitorAlert[] }
+
+export function alertHref(alert: MonitorAlert): string {
+  if (!alert.reportId) return alert.change === "installed" ? "/app/installed" : "/app/alerts";
+  const id = encodeURIComponent(alert.reportId);
+  if (alert.findingId) return "/app/reports/" + id + "?" + new URLSearchParams({ tab: "evidence", finding: alert.findingId });
+  if (alert.baselineId) return "/app/compare/" + id + "?before=" + encodeURIComponent(alert.baselineId);
+  return "/app/reports/" + id;
+}

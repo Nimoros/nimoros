@@ -2,18 +2,15 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, CircleAlert, Files, FolderClosed, GitCompareArrows, ListFilter, Plus, Search, ShieldAlert } from "lucide-react";
+import { Suspense, useState } from "react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, CircleAlert, Files, FolderClosed, ListFilter, Plus, Search, ShieldAlert } from "lucide-react";
 import { hasPartialCoverage, policyResult, reviewService, type Finding, type Project, type Report } from "@/lib/review";
-import { accessChangeQueue, reviewClosed, severityOf, workspaceSummary } from "@/lib/report-summary";
+import { reviewClosed, severityOf, workspaceSummary } from "@/lib/report-summary";
 import { useProjects, useProject, useProjectPolicy, useWorkspace } from "@/lib/use-review";
 import { isDemoReport } from "@/lib/workspace";
 import { ActivityRows } from "./WorkspaceSettings";
-import InspectionActivity from "./InspectionActivity";
-import FirstInspection from "./FirstInspection";
 import ProjectBaselines from "./ProjectBaselines";
-import { InspectAction, MissingProject, PageHead, Pager, PanelTitle, projectHref, reportHref, ReportsTable, SkillIcon, versionLabel } from "./WorkspaceUI";
-import "./overview.css";
+import { InspectAction, MissingProject, PageHead, Pager, PanelTitle, projectHref, reportHref, ReportsTable, SkillIcon } from "./WorkspaceUI";
 
 function counted(count: number, singular: string, plural = singular + "s") {
   return `${count} ${count === 1 ? singular : plural}`;
@@ -40,104 +37,6 @@ function FindingsList({ items, limit }: { items: ReviewItem[]; limit: number }) 
     {items.length > limit && <button type="button" className="ws-inline-button ws-queue-more" aria-expanded={expanded}
       onClick={() => setExpanded(!expanded)}>{expanded ? "Show fewer findings" : `Show all ${items.length} findings`}<ChevronDown size={14} aria-hidden="true" /></button>}
   </>;
-}
-
-function ChangeList({ items, projectNames }: { items: ReturnType<typeof accessChangeQueue>; projectNames: Map<string, string> }) {
-  const [expanded, setExpanded] = useState(false);
-  return <>
-    {(expanded ? items : items.slice(0, 4)).map(({ change, current }) => {
-      const violation = change.after?.status === "violation";
-      const Icon = violation ? ShieldAlert : GitCompareArrows;
-      const label = violation ? "Policy violation" : change.kind === "removed" ? "No longer observed" : change.kind === "added" ? "Added" : "Changed";
-      const target = new URLSearchParams({ tab: "changes", change: change.id });
-      return <Link key={current.id + ":" + change.id} className="ws-queue-link" href={reportHref(current) + "?" + target}>
-        <span className={`ws-queue-icon ${violation ? "is-danger" : ""}`}><Icon size={15} aria-hidden="true" /></span>
-        <span className="ws-queue-detail"><strong>{change.title}</strong>
-          <small>{change.detail}</small>
-          <small>{projectNames.get(current.projectId) ?? current.name} · {current.revision?.slice(0, 8) || versionLabel(current.version)}{current.scope && " · " + current.scope}</small>
-        </span>
-        <span className="ws-queue-type">{label}</span><ChevronRight size={15} aria-hidden="true" />
-      </Link>;
-    })}
-    {items.length > 4 && <button type="button" className="ws-inline-button ws-queue-more" aria-expanded={expanded}
-      onClick={() => setExpanded(!expanded)}>{expanded ? "Show fewer changes" : `Show all ${items.length} changes`}<ChevronDown size={14} aria-hidden="true" /></button>}
-  </>;
-}
-
-export function Overview() {
-  const { workspace } = useWorkspace();
-  const [openedAt] = useState(() => Date.now());
-  const now = Math.max(openedAt, Date.parse(workspace.reports[0]?.createdAt ?? "") || 0);
-  const { reports, open: queued } = workspaceSummary(workspace, now);
-  const changes = useMemo(() => accessChangeQueue(workspace), [workspace]);
-  const [queueChoice, setQueueChoice] = useState<"findings" | "changes" | null>(null);
-  const queueView = queueChoice ?? (changes.length ? "changes" : "findings");
-  const snapshots = [...new Map(reports.map(report => [report.importedFrom?.reportId ?? report.id, report])).values()];
-  const active = workspace.projects.filter(project => !project.archived && (project.repository || reports.some(report => report.projectId === project.id))).length;
-  const violations = queued.filter(item => item.finding.status === "violation").length;
-  const recent = reports.slice(0, 4);
-  const credentials = recent.reduce((sum, report) => sum + report.findings.filter(finding => finding.credential).length, 0);
-  const activity = workspace.activity.length > 0 && (
-    <section className="ws-panel">
-      <PanelTitle title="Workspace activity" href="/app/activity" action="All activity" />
-      <ActivityRows activity={workspace.activity.slice(0, 4)} />
-    </section>
-  );
-  const metrics = [
-    { label: "Open findings", value: queued.length, href: reports.length ? "#review-queue" : undefined, icon: ArrowDown },
-    { label: "Saved inspections", value: snapshots.length, href: "/app/reports", icon: ArrowUpRight },
-    { label: "Active projects", value: active, href: "/app/projects", icon: ArrowUpRight },
-  ];
-
-  return (
-    <div className="ws-overview">
-      <header className="ws-overview-banner">
-        <h1>Workspace overview</h1>
-        <p>{reports.length ? "Review findings and track changes across your projects." : "Inspect a skill to see which files, credentials, and services it can access."}</p>
-        <dl className="ws-stat-strip" aria-label="Workspace summary">
-          {metrics.map(({ label, value, href, icon: Icon }) => (
-            <div key={label} className="ws-stat">
-              <dt>{href ? <Link href={href} onClick={href === "#review-queue" ? () => setQueueChoice("findings") : undefined}>{label}<Icon size={14} aria-hidden="true" /></Link> : label}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </header>
-
-      {reports.length === 0 ? <FirstInspection /> : <div className="ws-overview-grid">
-        <div className="ws-overview-column">
-          <section id="review-queue" className="ws-panel">
-            <div className="ws-panel-title"><div><h2>Review queue</h2>
-              <p>{queueView === "changes" ? "Changes since the last reviewed baseline." :
-                `${counted(violations, "open policy violation")} · ${counted(queued.length - violations, "other finding")}`}</p></div>
-              <div className="ws-queue-filter" role="group" aria-label="Review queue view">
-                <button type="button" aria-pressed={queueView === "findings"} onClick={() => setQueueChoice("findings")}>Open findings <span>{queued.length}</span></button>
-                <button type="button" aria-pressed={queueView === "changes"} onClick={() => setQueueChoice("changes")}>Access changes <span>{changes.length}</span></button>
-              </div>
-            </div>
-            {queueView === "findings" ? <>
-              {queued.length === 0 && <p className="ws-inline-empty">No findings require review.</p>}
-              <FindingsList items={queued} limit={4} />
-            </> : changes.length > 0 ? <ChangeList items={changes} projectNames={new Map(workspace.projects.map(item => [item.id, item.name]))} /> :
-              <div className="ws-empty"><h3>{workspace.baselines.length ? "No access changes awaiting review" : "Choose a reviewed baseline"}</h3>
-                <p>{workspace.baselines.length ? "Open a project to see its baseline, latest comparison, and coverage notes." : "Select a saved report in a project to track what changes in later inspections."}</p>
-                <Link className="ws-text-link" href="/app/projects">View projects<ArrowRight size={14} aria-hidden="true" /></Link>
-              </div>}
-          </section>
-          <section className="ws-panel">
-            <PanelTitle title="Recent reports" href="/app/reports" action="All reports"
-              detail={`${counted(credentials, "credential finding")} · ${counted(recent.filter(hasPartialCoverage).length, "incomplete analysis", "incomplete analyses")}`} />
-            <ReportsTable rows={recent} baselines={workspace.baselines} />
-          </section>
-        </div>
-        <div className="ws-overview-column">
-          <InspectionActivity reports={snapshots} />
-          {activity}
-        </div>
-      </div>}
-      {!reports.length && activity}
-    </div>
-  );
 }
 
 function ReportListContent() {

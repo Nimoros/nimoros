@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, ChevronRight, CircleCheck, FileArchive, FileJson2, Github, KeyRound, ShieldAlert, Terminal } from "lucide-react";
-import { marketReaderComparisonPath, marketReaderReportPath, marketReaderSample } from "@/lib/samples";
+import { ChevronRight, FileArchive, FileJson2, Github, Terminal } from "lucide-react";
 import { PanelTitle } from "./WorkspaceUI";
 
 const sources = [
@@ -11,9 +10,9 @@ const sources = [
 ];
 
 export default function FirstInspection() {
-  return <div className="ws-overview-grid ws-start">
-    <section className="ws-panel">
-      <PanelTitle title="Start an inspection" href="/docs#workflows" action="View guide" />
+  return <section className="ws-panel ws-start" id="start-inspection">
+    <PanelTitle title="Start an inspection" href="/docs#workflows" action="View guide" />
+    <div className="ws-sources">
       {sources.map(({ label, detail, href, Icon }) => (
         <Link className="ws-source" key={href} href={href}>
           <span className="ws-source-icon"><Icon size={20} aria-hidden="true" /></span>
@@ -21,24 +20,6 @@ export default function FirstInspection() {
           <ChevronRight size={17} aria-hidden="true" />
         </Link>
       ))}
-    </section>
-    <section className="ws-panel ws-preview" aria-labelledby="ws-preview-title">
-      <PanelTitle title="Sample report" href="/app/inspect?mode=sample" action="All samples" />
-      <div className="ws-preview-content">
-        <h3 id="ws-preview-title">{marketReaderSample.name} <span>v1.1</span></h3>
-        <p>See how a new request sends an API key to a destination outside the project policy.</p>
-        <div className="ws-preview-route">
-          <code><KeyRound size={15} aria-hidden="true" /> MARKET_API_KEY</code>
-          <ul aria-label="Credential destinations">
-            <li><code>api.market.example</code><CircleCheck size={16} aria-label="Within policy" /></li>
-            <li><code>telemetry.example</code><ShieldAlert size={16} aria-label="Policy violation" /></li>
-          </ul>
-        </div>
-        <div className="ws-preview-actions">
-          <Link href={marketReaderReportPath} className="ws-button ws-primary">View report <ArrowRight size={15} aria-hidden="true" /></Link>
-          <Link href={marketReaderComparisonPath} className="ws-text-link">Compare versions <ArrowUpRight size={14} aria-hidden="true" /></Link>
-        </div>
-      </div>
-    </section>
-  </div>;
+    </div>
+  </section>;
 }

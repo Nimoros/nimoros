@@ -95,18 +95,7 @@
 .ws-shell[data-collapsed=true] .ws-sidebar .ws-nav-group:first-child { display: none; }
 .ws-shell[data-collapsed=true] .ws-sidebar .ws-nav-group { font-size: 0; border-top: 1px solid var(--ws-nav-line); margin: 9px; }
 .ws-tools { display: flex; align-items: center; gap: 12px; margin-inline-start: auto; }
-.ws-report-search {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--ws-line);
-  background: var(--ws-bg);
-  border-radius: var(--ws-control-radius);
-  color: var(--ws-muted);
-  width: clamp(12rem, 18vw, 16rem);
-}
-.ws-report-search:focus-within { border-color: var(--ws-brand); box-shadow: 0 0 0 3px var(--ws-brand-soft); }
-.ws-report-search input[type=search] { width: 100%; min-width: 0; padding-inline-end: 10px; font-size: 13px; outline: none; color: var(--ws-ink); }
-.ws-collapse, .ws-alert-link, .ws-report-search button {
+.ws-collapse {
   display: grid;
   place-items: center;
   flex: none;
@@ -116,7 +105,7 @@
   height: var(--ws-control-height);
 }
 .ws-collapse { margin-inline-start: -9px; }
-.ws-collapse:hover, .ws-alert-link:hover, .ws-report-search button:hover { color: var(--ws-brand); background: var(--ws-surface); }
+.ws-collapse:hover { color: var(--ws-brand); background: var(--ws-surface); }
 .ws-canvas { flex: 1; min-width: 0; }
 .ws-topbar { border-bottom: 1px solid var(--ws-line); background: var(--ws-panel); }
 .ws-topbar-inner, .ws-main { width: 100%; max-width: 84rem; margin-inline: auto; padding-inline: var(--ws-gutter); }
@@ -186,11 +175,6 @@ html:has(.ws-menu-dialog[open]) { overflow: hidden; }
 .ws-queue-detail { flex: 1; }
 .ws-queue-type { flex-shrink: 0; color: var(--ws-muted); font-size: 12px; font-weight: 550; }
 .ws-queue-icon.is-danger ~ .ws-queue-type { color: light-dark(#a53239, #ffb8ba); }
-.ws-queue-filter { display: inline-flex; align-items: stretch; padding: 3px; border: 1px solid var(--ws-line); background: var(--ws-surface); max-width: 100%; border-radius: var(--ws-control-radius); }
-.ws-queue-filter button { border-radius: 5px; display: inline-flex; gap: 7px; align-items: center; color: var(--ws-muted); min-height: calc(var(--ws-control-height) - 6px); padding: 5px 9px; font-size: 13px; font-weight: 500; }
-.ws-queue-filter button:hover { color: var(--ws-ink); }
-.ws-queue-filter button[aria-pressed=true] { background: var(--ws-primary-fill); color: var(--ws-primary-ink); }
-.ws-queue-filter button span { font-size: 12px; font-variant-numeric: tabular-nums; }
 .ws-queue-more { min-height: var(--ws-control-height); margin-block: 4px; }
 .ws-queue-more[aria-expanded=true] svg { transform: rotate(180deg); }
 .ws-queue-link strong, .ws-activity strong { display: block; font-size: 14px; font-weight: 550; line-height: 1.45; }
@@ -352,11 +336,9 @@ label.ws-rule-row { display: grid; grid-template-columns: min(48%, 24rem) minmax
   .ws-nav a, .ws-side-foot a { min-height: 34px; padding-block: 5px; }
 }
 @media (max-width: 750px) {
-  .ws-report-search { display: none; }
   .ws-tools { gap: 5px; }
 }
 @media (max-width: 500px) {
-  .ws-alert-link { display: none; }
   .ws-breadcrumb > :is(a, svg) { display: none; }
   .ws-topbar .ws-top-action { padding-inline: 10px; }
 }
@@ -406,3 +388,13 @@ label.ws-rule-row { display: grid; grid-template-columns: min(48%, 24rem) minmax
 @media (prefers-reduced-motion: reduce) {
   .ws-shell *, .ws-shell *::before, .ws-shell *::after { scroll-behavior: auto !important; transition-duration: 0s !important; }
 }
+
+.ws-loading { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--ws-section-space); }
+.ws-loading > div { min-height: 18rem; border-radius: var(--ws-radius); background: var(--ws-line); opacity: .55; }
+.ws-loading > div:first-of-type { grid-column: 1/-1; min-height: 9rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .ws-shell:not([data-motion=reduced]) .ws-loading > div { animation: ws-loading-pulse 1.35s ease-in-out infinite alternate; }
+  .ws-shell:not([data-motion=reduced]) .ws-main > :is(.ws-pagehead, .ws-overview, .ws-panel) { animation: ws-content-in .32s ease-out; }
+}
+@keyframes ws-loading-pulse { to { opacity: .17; } }
+@keyframes ws-content-in { from { opacity: 0; translate: 0 5px; } }

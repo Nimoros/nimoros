@@ -1,6 +1,6 @@
 import type { Decision, Finding, Report, Severity, WorkspaceSnapshot } from "./model";
 import { latestBaselineComparisons, type AccessChange } from "./baseline-changes";
-import { isDemoReport } from "./workspace";
+import { isDemoReport, reportScopeKey } from "./workspace";
 
 export function severityOf(finding: Finding): Severity {
   return finding.severity ?? (finding.status === "violation" ? "high" : finding.status === "review" ? "medium" : "info");
@@ -48,7 +48,7 @@ export function workspaceSummary(workspace: WorkspaceSnapshot, now = Date.now())
   const newest = new Map<string, Report>();
   const resolved = new Set<string>();
   for (const report of reports) {
-    const scope = JSON.stringify([report.projectId, report.scope ?? "", report.provenance]);
+    const scope = reportScopeKey(report);
     if (!newest.has(scope)) newest.set(scope, report);
     for (const finding of report.findings) {
       if (finding.fingerprint && reviewClosed(workspace.findingDecisions[report.id]?.[finding.id], now)) {

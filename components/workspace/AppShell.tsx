@@ -1,14 +1,15 @@
 "use client";
 
-import Form from "next/form";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Bell, BookOpen, ChevronRight, Files, FolderClosed, Globe, HardDrive, History, LayoutDashboard, Menu, MessageSquareText, Network, PanelLeftClose, PanelLeftOpen, Plug, Plus, Radio, ScanLine, Search, Settings, SquareTerminal, X } from "lucide-react";
+import { ArrowUpRight, Bell, BookOpen, ChevronRight, FileArchive, Files, FolderClosed, Globe, HardDrive, History, LayoutDashboard, Menu, MessageSquareText, Network, PanelLeftClose, PanelLeftOpen, Plug, Plus, Radio, ScanLine, Settings, SquareTerminal, X } from "lucide-react";
 import { Wordmark } from "@/components/BrandMark";
 import { brand } from "@/lib/brand";
 import { useWorkspace } from "@/lib/use-review";
+import { CommandPalette, NotificationCenter } from "./WorkspaceActions";
 import "./workspace.css";
+import styles from "./WorkspaceActions.module.css";
 
 const navigation = [
   { label: "Overview", href: "/app", icon: LayoutDashboard, group: "Workspace" },
@@ -63,7 +64,7 @@ function Breadcrumb() {
   const section = parts[1] === "compare" ? "reports" : parts[1];
   const parent = navigation.find((item) => item.href === "/app/" + section);
   const label = parts[1] === "compare" ? "Comparison" : parts[3] === "policy" ? "Project policy" : parts[2] ? (parts[1] === "reports" ? "Report detail" : "Project history") : parent?.label || "Overview";
-  return <nav className="ws-breadcrumb" aria-label="Breadcrumb">
+  return <nav className={`ws-breadcrumb ${styles.breadcrumb}`} aria-label="Breadcrumb">
     <Link href="/app">Workspace</Link><ChevronRight size={12} aria-hidden="true" />
     {parts[2] && parent && <><Link href={parent.href}>{parent.label}</Link><ChevronRight size={12} aria-hidden="true" /></>}
     <span aria-current="page">{label}</span>
@@ -72,17 +73,14 @@ function Breadcrumb() {
 
 function Toolbar() {
   const path = usePathname();
-  return <div className="ws-tools">
-    {path !== "/app/reports" && (
-      <Form action="/app/reports" role="search" className="ws-report-search" key={path}>
-        <button type="submit" aria-label="Search reports"><Search size={16} /></button>
-        <input name="q" type="search" aria-label="Search workspace reports" placeholder="Search reports…" />
-      </Form>
-    )}
-    <Link className="ws-alert-link" href="/app/alerts" aria-label="View alerts" title="View alerts"><Bell size={18} /></Link>
-    {path === "/app/inspect"
-      ? <Link className="ws-button ws-primary ws-top-action" href="/analyze">Analyze a ZIP <ArrowUpRight size={15} aria-hidden="true" /></Link>
-      : <Link className="ws-button ws-primary ws-top-action" href="/app/inspect"><Plus size={16} aria-hidden="true" />New inspection</Link>}
+  const zip = path === "/app/inspect";
+  const action = zip ? "Analyze a ZIP" : "New inspection";
+  return <div className={`ws-tools ${styles.tools}`}>
+    <CommandPalette navigation={navigation} />
+    <NotificationCenter key={path} />
+    <Link className="ws-button ws-primary ws-top-action" aria-label={action} title={action} href={zip ? "/analyze" : "/app/inspect"}>
+      {zip ? <FileArchive size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}<span>{action}</span>
+    </Link>
   </div>;
 }
 
@@ -103,7 +101,7 @@ export default function AppShell({ children, fontClassName }: { children: ReactN
   }, []);
   return (
     <div className={`ws-shell ${fontClassName}`} data-theme={settings.theme} data-density={settings.density} data-motion={settings.motion} data-collapsed={collapsed}>
-      <aside className="ws-sidebar" id="workspace-sidebar"><Suspense fallback={<Navigation path="" />}><CurrentNavigation /></Suspense></aside>
+      <aside className={`ws-sidebar ${styles.sidebar}`} id="workspace-sidebar"><Suspense fallback={<Navigation path="" />}><CurrentNavigation /></Suspense></aside>
       <div className="ws-canvas">
         <header className="ws-topbar">
           <div className="ws-topbar-inner">
@@ -118,7 +116,7 @@ export default function AppShell({ children, fontClassName }: { children: ReactN
         </header>
         <main id="main-content" tabIndex={-1} className="ws-main">{children}</main>
       </div>
-      <dialog className="ws-menu-dialog" ref={menu} id="workspace-nav-dialog" aria-label="Workspace navigation" onClick={(event) => { if (event.target === event.currentTarget) closeMenu(); }} onClose={() => { setOpen(false); toggle.current?.focus(); }}>
+      <dialog className={`ws-menu-dialog ${styles.drawer}`} ref={menu} id="workspace-nav-dialog" aria-label="Workspace navigation" onClick={(event) => { if (event.target === event.currentTarget) closeMenu(); }} onClose={() => { setOpen(false); toggle.current?.focus(); }}>
         <div className="ws-dialog-inner"><Suspense fallback={<Navigation path="" onNavigate={closeMenu} />}><CurrentNavigation onNavigate={closeMenu} /></Suspense></div>
       </dialog>
     </div>

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { Report } from "@/lib/model";
-import type { MonitorAlert, MonitoringState, Watch, WatchChannel } from "@/lib/monitoring";
+import { alertHref, type MonitorAlert, type Watch, type WatchChannel } from "@/lib/monitoring";
+import { mutateMonitoring, useMonitoringSnapshot } from "@/lib/use-monitoring";
 import { useWorkspace } from "@/lib/use-review";
 import { PageHead, Pager } from "./WorkspaceUI";
 import s from "./monitoring.module.css";
@@ -12,14 +13,6 @@ import s from "./monitoring.module.css";
 const channels: Record<WatchChannel, string> = { branch: "Branch", tag: "Tag", release: "Latest stable release" };
 const alertActions = { read: "Mark read", acknowledge: "Acknowledge", resolve: "Resolve", snooze: "Snooze for one day" };
 type Mutation = (data: { action: string; [key: string]: unknown }) => Promise<void>;
-
-async function request(body?: object, signal?: AbortSignal): Promise<MonitoringState> {
-  const response = await fetch("/api/monitoring", { cache: "no-store", signal, method: body ? "POST" : "GET",
-    ...(body && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Could not load monitoring.");
-  return result;
-}
 
 function Time({ value }: { value: string | null }) {
   return value ? <time dateTime={value}>{new Date(value).toLocaleString()}</time> : <>Pending first check</>;
@@ -102,10 +95,7 @@ function Alerts({ alerts, mutate }: { alerts: MonitorAlert[]; mutate: Mutation }
     {rows.slice(current * size, (current + 1) * size).map(item => <article key={item.id} className={s.row}>
       <h2>{item.title}</h2><p>{item.change} · {item.status} · <Time value={item.createdAt} /></p>
       {item.snoozedUntil && item.status === "snoozed" && <p>Snoozed until <Time value={item.snoozedUntil} /></p>}
-      <div className={s.links}>{item.reportId && <Link href={item.findingId ? "/app/reports/" + encodeURIComponent(item.reportId) +
-        "?tab=evidence&finding=" + encodeURIComponent(item.findingId) : item.baselineId ?
-        "/app/compare/" + encodeURIComponent(item.reportId) + "?before=" + encodeURIComponent(item.baselineId) :
-        "/app/reports/" + encodeURIComponent(item.reportId)}>Review evidence</Link>}
+      <div className={s.links}>{item.reportId && <Link href={alertHref(item)}>Review evidence</Link>}
         {item.change === "installed" && <Link href="/app/installed">Inspect device observation</Link>}</div>
       {item.status !== "resolved" && <div className={s.actions}>{Object.entries(alertActions)
         .filter(([action]) => (action !== "read" || item.status === "unread") && (action !== "acknowledge" || item.status !== "acknowledged"))
@@ -116,35 +106,25 @@ function Alerts({ alerts, mutate }: { alerts: MonitorAlert[]; mutate: Mutation }
 }
 
 export default function Monitoring({ view }: { view: "monitoring" | "alerts" }) {
-  const [state, setState] = useState<MonitoringState>();
-  const [revision, refresh] = useState(0);
+  const { data: state, error: loadError, refresh } = useMonitoringSnapshot();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
-  const sequence = useRef(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    const current = ++sequence.current;
-    request(undefined, controller.signal).then(data => { if (current === sequence.current) setState(data); })
-      .catch((cause: Error) => { if (!controller.signal.aborted && current === sequence.current) setError(cause.message); });
-    return () => controller.abort();
-  }, [revision]);
   async function mutate(data: { action: string; [key: string]: unknown }) {
     if (locked.current) return;
-    sequence.current++;
     locked.current = true; setBusy(true); setError(""); setNotice("");
-    try { setState(await request(data)); setNotice(data.action === "recheck" ? "Check queued for the next scheduler run." : "Workspace updated."); }
+    try { await mutateMonitoring(data); setNotice(data.action === "recheck" ? "Check queued for the next scheduler run." : "Workspace updated."); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save this change."); }
     finally { locked.current = false; setBusy(false); }
   }
   return <><PageHead title={view === "monitoring" ? "Monitoring" : "Alerts"} description={view === "monitoring" ?
     "Compare upstream revisions against the repository snapshot you reviewed." : "Review access changes and follow the evidence to the affected skill."}
-    action={<div className={s.actions}><button type="button" className="ws-button" disabled={busy} onClick={() => { setError(""); refresh(n => n + 1); }}>Refresh</button>
+    action={<div className={s.actions}><button type="button" className="ws-button" disabled={busy} onClick={() => { setError(""); refresh(); }}>Refresh</button>
       <Link className="ws-button" href={view === "monitoring" ? "/app/alerts" : "/app/monitoring"}>{view === "monitoring" ? "View alerts" : "Watched skills"}</Link></div>} />
-    {error && <p role="alert" className="ws-notice is-error">{error} <button className="ws-button" onClick={() => { setError(""); refresh(n => n + 1); }}>Retry</button></p>}
+    {(error || loadError) && <p role="alert" className="ws-notice is-error">{error || loadError} <button className="ws-button" onClick={() => { setError(""); refresh(); }}>Retry</button></p>}
     {notice && <p role="status" className="ws-notice">{notice}</p>}
-    {!state && !error && <p role="status">Loading monitoring data…</p>}
+    {!state && !loadError && !error && <p role="status">Loading monitoring data…</p>}
     {state && <fieldset disabled={busy} className={s.stack} aria-label={view} aria-busy={busy}>
       {view === "monitoring" ? <><WatchForm mutate={mutate} /><WatchList watches={state.watches} mutate={mutate} /></> : <Alerts alerts={state.alerts} mutate={mutate} />}
     </fieldset>}
@@ -159,15 +139,10 @@ export function WatchReportLink({ report }: { report: Report }) {
 }
 
 export function UpstreamStatus({ report }: { report: Report }) {
-  const [watches, setWatches] = useState<Watch[]>([]);
-  useEffect(() => {
-    if (report.provenance !== "repository") return;
-    const controller = new AbortController();
-    request(undefined, controller.signal).then(data => setWatches(data.watches.filter(watch =>
-      watch.projectId === report.projectId && watch.scope === (report.scope ?? "") &&
-      (watch.baselineId === report.id || watch.lastReportId === report.id)))).catch(() => {});
-    return () => controller.abort();
-  }, [report]);
+  const { data } = useMonitoringSnapshot();
+  const watches = data?.watches.filter(watch => report.provenance === "repository" &&
+    watch.projectId === report.projectId && watch.scope === (report.scope ?? "") &&
+    (watch.baselineId === report.id || watch.lastReportId === report.id)) ?? [];
   if (!watches.length) return <><strong>Unknown</strong><small>Snapshot recorded <Time value={report.createdAt} /></small></>;
   return <>{watches.map(watch => <small key={watch.id}><strong>{!watch.lastSuccessAt || watch.error ? "Unknown" :
     watch.lastRevision === report.revision ? "Current" : "Update available"}</strong> · {watch.ref || channels[watch.channel]} · <Time value={watch.lastSuccessAt} /></small>)}</>;

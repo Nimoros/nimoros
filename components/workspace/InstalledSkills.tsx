@@ -122,6 +122,8 @@ function InventoryTable({ state }: { state: InventoryState }) {
 }
 
 export default function InstalledSkills() {
+  const params = useSearchParams();
+  const selection = ["device", "skill", "observed", "evidence"].map(key => params.get(key));
   const [state, setState] = useState<InventoryState | null>(null);
   const [preview, setPreview] = useState<Inventory | null>(null);
   const [pairing, setPairing] = useState<{ code: string; expiresAt: string } | null>(null);
@@ -152,7 +154,7 @@ export default function InstalledSkills() {
   return <><PageHead title="Installed skills" description="Review local observations saved to this workspace."/>
     {error && <div role="alert" className={styles.notice}>{error} <button type="button" className="ws-button" onClick={() => { setError(""); setRefresh(value => value + 1); }}>Reload inventory</button></div>}
     {success && <p role="status" className={styles.notice}>{success}</p>}
-    {state ? <InventoryTable state={state}/> : !error && <p role="status">Loading inventory…</p>}
+    {state ? <InventoryTable key={JSON.stringify(selection)} state={state}/> : !error && <p role="status">Loading inventory…</p>}
     <section className={"ws-panel " + styles.panel}><h2>Import local inventory</h2>
       <p>Run this command on the computer that holds your skills. Open the exported file here to preview its fields.</p>
       <pre>npm run --silent nimoros -- scan --path ./skills --json &gt; inventory.json</pre>

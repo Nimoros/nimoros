@@ -12,6 +12,8 @@ import "./analysis/evidence-v11.test";
 import "./baseline-changes.test";
 import "./analysis/polyglot.test";
 import "./inspection-activity.test";
+import "./dashboard.test";
+import "./recent-skills.test";
 import "./server/zip.test";
 import "./server/archive-manifest.test";
 import "./installed/inventory.test";

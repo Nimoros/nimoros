@@ -164,6 +164,22 @@ try {
   }
 
   await viewport(widths.desktop);
+  await go("/app");
+  await visible("Recent skills");
+  await visible("0 active watches");
+  assert.deepEqual(await evaluate("[...document.querySelectorAll('.ws-metric-value strong')].map(el => el.innerText)"),
+    ["1", String(seed.after.findings.filter(item => item.status === "violation").length),
+      String(seed.after.findings.filter(item => item.status === "violation" || item.status === "review").length), "0"]);
+  await evaluate("[...document.querySelectorAll('.ws-metric')].find(item => item.innerText.includes('Policy violations')).click()");
+  await until("overview violation filter", () => evaluate("document.querySelector('#review-queue select')?.value === 'violations'"));
+  await click("30d");
+  await evaluate("const metric = document.querySelector('select[aria-label=\"Activity metric\"]'); metric.value='credentials'; metric.dispatchEvent(new Event('change',{bubbles:true}));");
+  await visible("Credential uses flagged for review");
+  await evaluate("document.querySelector('.ws-insights summary').click()");
+  await visible("Optional AI ranking");
+  await click("Rank evidence with OpenAI");
+  await visible("optional model provider is unconfigured");
+  await fits();
   await go("/app/installed");
   await visible("Scan a skill directory locally");
   await fits();
@@ -252,13 +268,23 @@ try {
     await fits();
   }
   console.log("Installed upstream status: older and current approved copies, unlinked or inconsistent observations, manual import and revoked device passed.");
+  await go("/app");
+  await visible("1 active watch");
+  await evaluate("document.querySelector('button[aria-label=\"Notifications\"]').click()");
+  const markRead = "document.querySelector('#workspace-notifications button[aria-label=\"Mark as read · New credential destination\"]')";
+  await until("unread notification", () => evaluate("!!" + markRead));
+  const unread = await evaluate("document.querySelectorAll('#workspace-notifications article[data-unread=true]').length");
+  await evaluate(markRead + ".click()");
+  await until("notification marked as read", () => evaluate("!"+markRead+" && document.querySelectorAll('#workspace-notifications article[data-unread=true]').length === " + (unread - 1)));
+  await fits();
+  console.log("Dashboard metrics, priority filtering, interactive chart, local insights, provider fallback and notifications passed.");
   await go("/app/alerts");
   await visible("New credential destination");
+  await visible(" · read · ");
   async function alertAction(label, status) {
     await evaluate("[...[...document.querySelectorAll('article')].find(el => el.querySelector('h2')?.innerText === 'New credential destination').querySelectorAll('button')].find(b => b.innerText.trim() === " + JSON.stringify(label) + ").click()");
     await until("alert " + status, () => evaluate("[...document.querySelectorAll('article')].find(el => el.querySelector('h2')?.innerText === 'New credential destination')?.innerText.includes(" + JSON.stringify(" · " + status + " · ") + ")"));
   }
-  await alertAction("Mark read", "read");
   await alertAction("Acknowledge", "acknowledged");
   await alertAction("Snooze for one day", "snoozed");
   await alertAction("Resolve", "resolved");
@@ -290,7 +316,7 @@ try {
   await evaluate("[...document.querySelectorAll('a')].find(a => a.innerText.trim() === 'Explain comparison').click()");
   await visible("Ask about this evidence");
   await click("Explain evidence");
-  await visible("added or changed access patterns");
+  await visible("added or changed access pattern");
   const denied = await evaluate("fetch('/api/analyst',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reportId:'unavailable',question:'Explain evidence'})}).then(r=>r.status)");
   assert.equal(denied, 404);
   console.log("Analyst local answer, comparison, citations, explicit model fallback, unknown report and mobile layout passed.");

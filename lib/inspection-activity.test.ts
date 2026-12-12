@@ -1,9 +1,73 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inspectionActivity, type ActivityPeriod } from "./inspection-activity";
+import { marketV11 } from "./fixtures";
+import { activityPoints, inspectionActivity, type ActivityPeriod } from "./inspection-activity";
+import type { Report } from "./model";
 
 const hour = 60 * 60 * 1000;
 const reportAt = (time: number) => ({ createdAt: new Date(time).toISOString() });
+
+const scan: Report = {
+  ...marketV11, id: "previous", provenance: "repository", requestedRef: "main",
+  findings: marketV11.findings.map((finding, index) => ({ ...finding, fingerprint: String(index) })),
+};
+
+test("activity metrics separate credential risks from allowed uses and exclude temporary, failed and sample scans", () => {
+  const violation = scan.findings[1];
+  const latest: Report = { ...scan, findings: [
+    ...scan.findings,
+    { ...violation, id: "other", credential: null },
+    { ...violation, id: "review", status: "review" },
+    { ...violation, id: "env", status: "review", credential: null, credentialSource: {
+      reference: "TOKEN", provider: "process.env", file: "skill.ts", line: 1,
+    } },
+  ] };
+  const reports: Report[] = [
+    latest, marketV11, { ...scan, execution: "failed" }, { ...scan, id: "preview-transient" },
+    { ...scan, provenance: "imported", importedFrom: { provenance: "demo", reportId: "demo", projectId: "demo" } },
+  ];
+  for (const [metric, expected] of [["inspections", 1], ["violations", 2], ["credentials", 3]] as const) {
+    const activity = inspectionActivity(activityPoints(reports, metric), Date.parse(scan.createdAt), 7);
+    assert.equal(activity.total, expected);
+    assert.equal(activity.buckets.at(-1)?.count, expected);
+    assert.equal(activity.observations, 1);
+  }
+});
+
+test("resolution counts repeated fingerprints per occurrence on the rescan date, with a predecessor before the chart window", () => {
+  const now = Date.parse(scan.createdAt) + 10 * 24 * hour;
+  const violation = scan.findings[1];
+  const earlier: Report = { ...scan, findings: [
+    ...scan.findings,
+    { ...violation, id: "second", line: 27 },
+    { ...violation, id: "review", status: "review", fingerprint: "check" },
+  ] };
+  const later: Report = { ...scan, ...reportAt(now - hour), id: "next", findings: [
+    { ...violation, id: "moved", line: 73 },
+    { ...violation, id: "allowed", status: "match", fingerprint: "check" },
+  ] };
+  const repeat = { ...later, ...reportAt(now), id: "repeat" };
+  const points = activityPoints([repeat, earlier, later], "resolved");
+  assert.deepEqual(points, [{ createdAt: later.createdAt, count: 2 }, { createdAt: repeat.createdAt, count: 0 }]);
+  const activity = inspectionActivity(points, now, 7);
+  assert.equal(activity.total, 2);
+  assert.equal(activity.buckets.at(-1)?.count, 2);
+  assert.equal(activity.observations, 2);
+});
+
+test("resolution distinguishes no comparable scans from zero resolved findings", () => {
+  const later: Report = { ...scan, ...reportAt(Date.parse(scan.createdAt) + hour), id: "next" };
+  assert.equal(activityPoints([scan, later], "resolved")[0].count, 0);
+  for (const changes of [
+    { coverage: { ...later.coverage, limits: ["partial"] } }, { createdAt: scan.createdAt },
+    { requestedRef: "other" }, { scope: "directory" }, { projectId: "other" }, { policy: null },
+    { engine: "different" }, { ruleset: "changed" }, { findings: marketV11.findings },
+  ]) {
+    assert.deepEqual(activityPoints([scan, { ...later, findings: [], ...changes }], "resolved"), []);
+  }
+  const missingFile = { ...later, findings: [], coverage: { ...later.coverage, analyzedFiles: ["SKILL.md"] } };
+  assert.equal(activityPoints([scan, missingFile], "resolved")[0].count, 0);
+});
 
 test("24 hours includes the window edges and assigns shared boundaries to the next interval", () => {
   const now = Date.parse("2026-12-11T12:15:30.987Z");
