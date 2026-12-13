@@ -24,6 +24,7 @@ import "./installed/local.test";
 import "./server/monitor.test";
 import "./server/notifications.test";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -38,6 +39,7 @@ import { parseRepositoryInput } from "./repository";
 import { compareReports, evaluateObservation, exportJson, exportMarkdown, hasPartialCoverage, policyResult, validatePolicy, validateRepository } from "./review";
 import { loadRepository, readRepositoryArchive, type RepositorySource } from "./server/github";
 import { scanRepository } from "./server/scan";
+import { createWorkspaceDatabase } from "./server/workspace-database";
 import { WorkspaceStore } from "./server/workspace-store";
 import { sampleReports } from "./server/samples";
 import { marketReaderSample } from "./samples";
@@ -67,6 +69,38 @@ const repository: RepositorySource = {
   unsupportedFiles: ["scripts/compiled.wasm"],
   limits: [],
 };
+
+test("the NIMOROS engine retains reviewed inspections and normalizes legacy imports without changing evidence", async t => {
+  const db = createWorkspaceDatabase(":memory:");
+  t.after(() => db.close());
+  const store = new WorkspaceStore(db);
+  const workspace = await store.workspace();
+  const scan = scanRepository(repository);
+  const current = await store.saveInspection(workspace, repository, scan);
+  assert.equal(current.engine, "nimoros-static/4");
+  assert.ok(current.findings.length && current.findings.every(f => f.ruleId?.startsWith("nimoros.")));
+  const oldKey = [repository.project.id, repository.revision, "", initialPolicy.version, "flowmead-static/4", current.ruleset];
+  assert.equal(current.id, "inspection-" + createHash("sha256").update(JSON.stringify(oldKey)).digest("hex").slice(0, 32));
+  await store.saveDecision(workspace, current.id, { action: "acknowledged", reason: "Reviewed." });
+  const legacy = { ...current, engine: "flowmead-static/4",
+    findings: current.findings.map(f => ({ ...f, ruleId: f.ruleId?.replace(/^nimoros\./, "flowmead.") })) };
+  await db.query("UPDATE public.reports SET data=? WHERE workspace=? AND id=?", [JSON.stringify(legacy), workspace, current.id]);
+  const repeated = await store.saveInspection(workspace, repository, scan);
+  const snapshot = await store.snapshot(workspace);
+  assert.equal(snapshot.reports.length, 1);
+  assert.equal(snapshot.decisions[repeated.id]?.action, "acknowledged");
+  assert.equal(exportJson(repeated), exportJson(current));
+  assert.equal(exportJson(snapshot.reports[0]), exportJson(current));
+  assert.doesNotMatch(exportMarkdown(repeated), /flowmead/i);
+  const restored = parseReport(JSON.stringify(legacy)).report;
+  assert.deepEqual(compareReports(restored, current).configurationChanges, []);
+  assert.equal(restored.findings[0].ruleId, current.findings[0].ruleId);
+  const imported = await store.importReport(workspace, JSON.stringify(legacy));
+  assert.equal(imported.id, (await store.importReport(workspace, exportJson(current))).id);
+  const external = parseReport(JSON.stringify({ ...legacy, engine: "third-party/1" })).report;
+  assert.equal(external.engine, "third-party/1");
+  assert.equal(external.findings[0].ruleId, legacy.findings[0].ruleId);
+});
 
 test("credential evaluation requires both an exact origin and an allowed placement", () => {
   const allowed = marketV11.findings[0];

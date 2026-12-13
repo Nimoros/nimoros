@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { compareReports } from "../evaluation";
 import { policyDigest } from "../installed/policy-proof";
+import { engineHashKey, findingsForImportId, readStoredReport } from "../analysis/engine";
 import { inspectionEngine, inspectionReport, inspectionRuleset } from "../analysis/report";
 import type { AccessBaseline, Decision, InspectionInput, InspectionJob, JobStatus, Policy, PolicyVersion, Project, Report, SavedComparison, WorkspaceActivity, WorkspaceSnapshot } from "../model";
 import { isDecision, isPolicy, isWorkspaceSettings, normalizePolicy, parseReport } from "../validation";
@@ -72,7 +73,7 @@ export class WorkspaceStore {
         if (project.repository) policies[project.id] = row.policy ? JSON.parse(row.policy as string) : initialPolicy;
       }
       for (const row of reportRows) {
-        const report = JSON.parse(row.data as string) as Report;
+        const report = readStoredReport(row.data);
         reports.push(report);
         if (row.decision) decisions[report.id] = JSON.parse(row.decision as string);
       }
@@ -110,7 +111,7 @@ export class WorkspaceStore {
 
   async report(workspace: string, id: string) {
     const [row] = await this.db.query("SELECT data FROM public.reports WHERE workspace = ? AND id = ?", [workspace, id]);
-    return row ? JSON.parse(row.data as string) as Report : undefined;
+    return row ? readStoredReport(row.data) : undefined;
   }
 
   private async putProject(workspace: string, project: Project) {
@@ -179,7 +180,7 @@ export class WorkspaceStore {
     await this.rememberPolicy(workspace, project.id, current);
     const policy = version === undefined || version === current.version ? current : (await this.version(workspace, project.id, version))?.policy;
     if (!policy) throw new WorkspaceError("The selected policy version does not belong to this project.", 404);
-    const id = idFor("inspection", [project.id, source.revision, source.scope ?? "", policy.version, inspectionEngine, inspectionRuleset]);
+    const id = idFor("inspection", [project.id, source.revision, source.scope ?? "", policy.version, engineHashKey(inspectionEngine), inspectionRuleset]);
     const recorded = await this.report(workspace, id);
     if (recorded) {
       await this.advance(workspace);
@@ -210,7 +211,7 @@ export class WorkspaceStore {
   async reviewedManifest(workspace: string, reportId: string, digest: string) {
     const [row] = await this.db.query("SELECT data, decision FROM public.reports WHERE workspace = ? AND id = ?", [workspace, reportId]);
     if (row?.decision) {
-      const report = JSON.parse(String(row.data)) as Report;
+      const report = readStoredReport(row.data);
       const decision = JSON.parse(String(row.decision)) as Decision;
       if (report.provenance === "repository" && report.execution === "completed" && report.manifestDigest === digest &&
           report.revision && report.policy && decision.action === "acknowledged" && decision.recordedAt) {
@@ -226,7 +227,7 @@ export class WorkspaceStore {
     return this.transaction(workspace, async store => {
       const projectId = idFor("zip-project", filename);
       const name = filename.replace(/\.zip$/i, "").trim() || "Uploaded archive";
-      const id = idFor("inspection", [projectId, digest, initialPolicy, inspectionEngine, inspectionRuleset]);
+      const id = idFor("inspection", [projectId, digest, initialPolicy, engineHashKey(inspectionEngine), inspectionRuleset]);
       const existing = await store.report(workspace, id);
       if (existing) return existing;
       if (!(await store.project(workspace, projectId))) {
@@ -250,7 +251,7 @@ export class WorkspaceStore {
     const { report, decision, findingDecisions } = result;
     const identity = report.importedFrom ?? { reportId: report.id, projectId: report.projectId, provenance: report.provenance };
     const projectId = idFor("imported-project", [identity.projectId, report.source]);
-    const id = idFor("imported", [identity, report.createdAt, report.source, report.findings, report.policy]);
+    const id = idFor("imported", [identity, report.createdAt, report.source, findingsForImportId(report), report.policy]);
     return this.transaction(workspace, async store => {
       const recorded = await store.report(workspace, id);
       if (recorded) return recorded;

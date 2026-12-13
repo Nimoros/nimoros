@@ -12,18 +12,18 @@ cp -R samples/runtime-counter/skill "$runtime_demo_dir/skill"
 cp samples/runtime-counter/policy.json "$runtime_demo_dir/policy.json"
 chmod 600 "$runtime_demo_dir/policy.json"
 export NIMOROS_STATE_DIR="$runtime_demo_dir/state"
-node bin/flowmead.mjs runtime status
-node bin/flowmead.mjs approve --path "$runtime_demo_dir/skill"
+node bin/nimoros.mjs runtime status
+node bin/nimoros.mjs approve --path "$runtime_demo_dir/skill"
 ```
 
 Review the manifest digest and static evidence printed by `approve`. A binary module can have partial static coverage. Enter the exact 64-character digest from that review.
 
 ```sh
 read -r reviewed_digest
-node bin/flowmead.mjs approve --path "$runtime_demo_dir/skill" --digest "$reviewed_digest" --confirm
-NIMOROS_RUNTIME_ENABLED=1 node bin/flowmead.mjs runtime status
-NIMOROS_RUNTIME_ENABLED=1 node bin/flowmead.mjs runtime run --path "$runtime_demo_dir/skill" --policy "$runtime_demo_dir/policy.json" --confirm
-node bin/flowmead.mjs runtime audit --json --out "$runtime_demo_dir/audit.json"
+node bin/nimoros.mjs approve --path "$runtime_demo_dir/skill" --digest "$reviewed_digest" --confirm
+NIMOROS_RUNTIME_ENABLED=1 node bin/nimoros.mjs runtime status
+NIMOROS_RUNTIME_ENABLED=1 node bin/nimoros.mjs runtime run --path "$runtime_demo_dir/skill" --policy "$runtime_demo_dir/policy.json" --confirm
+node bin/nimoros.mjs runtime audit --json --out "$runtime_demo_dir/audit.json"
 ```
 
 The run prints a fresh run ID, `"status":"completed"`, `"value":7`, and `"fuelUsed":2`. Open **Runtime activity** in the workspace at `/app/runtime` and select the exported file to inspect the event timeline. Export writes a new file with mode 0600. Choose a new filename for the next export. Unset `NIMOROS_STATE_DIR` when finished to return to the usual local state.
@@ -40,10 +40,10 @@ The run prints a fresh run ID, `"status":"completed"`, `"value":7`, and `"fuelUs
 ## Inspect and stop
 
 ```sh
-node bin/flowmead.mjs runtime permissions --json
-node bin/flowmead.mjs runtime revoke --id GRANT_ID
-node bin/flowmead.mjs runtime stop --id RUN_ID
-node bin/flowmead.mjs runtime audit --json
+node bin/nimoros.mjs runtime permissions --json
+node bin/nimoros.mjs runtime revoke --id GRANT_ID
+node bin/nimoros.mjs runtime stop --id RUN_ID
+node bin/nimoros.mjs runtime audit --json
 ```
 
 Use Ctrl+C in the terminal that started a run, or invoke `stop` from a second terminal using the same local state directory. The CLI displays the run ID before starting the guest. A stop targets only that run. The broker cancels outstanding work and the host joins the terminated worker. A second invocation can inspect the locally recorded events while the first is waiting on a permission.

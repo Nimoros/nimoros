@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { inspectionEngine, inspectionRuleset } from "../analysis/report";
 import type { MonitorAlert, MonitoringState, Watch } from "../monitoring";
-import type { Report } from "../model";
+import { readStoredReport } from "../analysis/engine";
 import { parseRepositoryInput } from "../repository";
 import { activeJob } from "../workspace";
 import { downloadRevision, resolveWatchedRevision, type RepositorySource, type ResolvedRevision } from "./github";
@@ -55,7 +55,7 @@ export class MonitorStore {
     await this.db.transaction(workspace, true, async db => {
       const [row] = await db.query("SELECT data,decision FROM public.reports WHERE workspace=? AND id=?", [workspace, reportId]);
       if (!row) throw unavailable();
-      const report: Report = JSON.parse(String(row.data));
+      const report = readStoredReport(row.data);
       if (report.provenance !== "repository" || !report.id.startsWith("inspection-") || report.execution !== "completed" || !report.revision) throw new WorkspaceError("Choose a completed public repository inspection.", 422);
       const selected = await db.query("SELECT report FROM nimoros.access_baselines WHERE workspace=? AND report=?", [workspace, report.id]);
       if ((!row.decision || JSON.parse(String(row.decision)).action !== "acknowledged") && !selected.length) throw new WorkspaceError("Accept the report or select a reviewed access baseline first.", 422);

@@ -39,7 +39,7 @@ function downloadReport(contents: string, id: string, extension: "json" | "md") 
   const url = URL.createObjectURL(new Blob([contents], { type: extension === "json" ? "application/json" : "text/markdown;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
-  link.download = `flowmead-${id}.${extension}`;
+  link.download = `nimoros-${id}.${extension}`;
   document.body.appendChild(link);
   link.click();
   link.remove();

@@ -46,7 +46,7 @@ function withUses(mapping: CredentialMapping, allowedUses: AllowedUse[]): Creden
 function saveFile(policy: Policy) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(policy, null, 2)], { type: "application/json" }));
   const a = document.createElement("a");
-  a.href = url; a.download = `flowmead-policy-v${policy.version}.json`; a.click();
+  a.href = url; a.download = `nimoros-policy-v${policy.version}.json`; a.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

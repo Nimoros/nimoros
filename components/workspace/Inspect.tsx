@@ -295,7 +295,7 @@ function LocalCli() {
   return <section className="ws-panel ws-inspect-form">
     <h2><Terminal size={17} aria-hidden="true" />Inspect local source</h2>
     <p>From the {brand.name} checkout, run this command with the path to your skill directory.</p>
-    <pre className="ws-command"><code>npm run flowmead -- inspect ./skill --out report.json</code></pre>
+    <pre className="ws-command"><code>npm run nimoros -- inspect ./skill --out report.json</code></pre>
     <p>Import the resulting <code>report.json</code> to read its findings.</p>
     <div className="ws-form-actions"><Link className="ws-button ws-primary" href="/app/inspect?mode=local">Import report <ArrowRight size={15} aria-hidden="true" /></Link>
       <Link className="ws-button" href="/docs#workflows">CLI instructions</Link></div>

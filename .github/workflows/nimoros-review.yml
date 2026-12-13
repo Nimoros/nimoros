@@ -64,7 +64,7 @@ jobs:
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          node bin/flowmead.mjs ci ../candidate --base ../base --head-sha "$HEAD_SHA" --github-actions --sarif "$RUNNER_TEMP/nimoros.sarif"
+          node bin/nimoros.mjs ci ../candidate --base ../base --head-sha "$HEAD_SHA" --github-actions --sarif "$RUNNER_TEMP/nimoros.sarif"
       - name: Save SARIF evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -35,7 +35,7 @@ After a second inspection of the same source and directory, open **Compare versi
 
 ### Inspect installed skills
 
-Both `npm run nimoros --` and `npm run flowmead --` use the bundled CLI.
+Run the bundled CLI with `npm run nimoros --`.
 Run `roots` to list supported agent layouts. The default scan uses project
 roots. Add `--global` to include personal roots, or repeat `--path` to
 authorize specific directories. A local scan reads files as data and works
@@ -80,11 +80,11 @@ The analyzer follows bounded local Markdown references. Unreadable references
 and cycles appear in coverage.
 
 ```sh
-npm run flowmead -- inspect ./skill --project "My skill" --out report.json
-npm run flowmead -- inspect samples/market-reader/v1 --project "Market Reader" --policy samples/market-reader/policy.json --out before.json
-npm run flowmead -- inspect samples/market-reader/v1.1 --project "Market Reader" --policy samples/market-reader/policy.json --out after.json
-npm run flowmead -- compare before.json after.json --out changes.json
-npm run flowmead -- check samples/market-reader/v1 --policy samples/market-reader/policy.json
+npm run nimoros -- inspect ./skill --project "My skill" --out report.json
+npm run nimoros -- inspect samples/market-reader/v1 --project "Market Reader" --policy samples/market-reader/policy.json --out before.json
+npm run nimoros -- inspect samples/market-reader/v1.1 --project "Market Reader" --policy samples/market-reader/policy.json --out after.json
+npm run nimoros -- compare before.json after.json --out changes.json
+npm run nimoros -- check samples/market-reader/v1 --policy samples/market-reader/policy.json
 ```
 
 `--out` creates a new file. Choose a new path for a repeat export. Add `--format markdown` to export a readable report. The `check` command uses exit code 0 for a passing evaluation, 2 for a violation, 3 for a finding requiring review or partial coverage, and 1 for a command error.

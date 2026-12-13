@@ -1,3 +1,4 @@
+import { normalizeReportEngine } from "./analysis/engine";
 import { exactOrigin, validatePolicy } from "./evaluation";
 import { operationLabels, type AccessOperation, type AllowedUse, type Coverage, type Decision, type Finding, type Policy, type Report, type WorkspaceSettings } from "./model";
 
@@ -219,6 +220,6 @@ export function parseReport(json: string): { report: Report; decision: Decision 
   const decision = value.decision;
   const decisionFields = ["action", "reason", "actor", "recordedAt", "expiresAt"] as const;
   const reviewEntries = Object.entries(value.findingDecisions ?? {}).map(([id, review]) => [id, pick(review as Decision, [...decisionFields])]);
-  return { report, decision: isDecision(decision) ? pick(decision, [...decisionFields]) : null,
+  return { report: normalizeReportEngine(report), decision: isDecision(decision) ? pick(decision, [...decisionFields]) : null,
     findingDecisions: Object.fromEntries(reviewEntries) };
 }

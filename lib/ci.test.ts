@@ -63,6 +63,7 @@ test("local CI uses the trusted base config for a fork, statically inspects cand
   assert.equal(existsSync(marker),false);
   const artifact=JSON.parse(readFileSync(file,"utf8"));
   assert.equal(artifact.version,"2.1.0");
+  assert.equal(artifact.runs[0].tool.driver.version,"nimoros-static/4");
   assert.equal(artifact.runs[0].properties.headSha,"a".repeat(40));
   assert.ok(artifact.runs[0].results.some((r:{level:string})=>r.level==="error"));
   assert.ok(!JSON.stringify(artifact).includes("Bearer"));

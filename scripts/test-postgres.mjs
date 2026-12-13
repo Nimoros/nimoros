@@ -174,6 +174,7 @@ try {
     assert.deepEqual(await ratings.set(skill, "test-workspace", 4), { average: 3, count: 2, mine: 4 });
     assert.deepEqual(await ratings.set(skill, "test-workspace", null), { average: 2, count: 1, mine: null });
     const explorer = new ExplorerStore(database);
+    assert.equal((await explorer.snapshot(publicId)).engine, "nimoros-static/1");
     assert.equal((await explorer.search({ permission: "external_api" })).snapshots.some(s => s.id === publicId), true);
     assert.equal((await explorer.ownership("test-workspace", "r1")).id, publicId);
     await explorer.withdraw("test-workspace", publicId);

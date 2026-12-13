@@ -7,17 +7,18 @@ import { compareReports, hasPartialCoverage } from "../evaluation";
 import { exportJson, exportMarkdown } from "../export";
 import { parsePolicy, parseReport } from "../validation";
 import { readLocalSource } from "./local";
+import { engineHashKey } from "./engine";
 import { inspectionEngine, inspectionReport, inspectionRuleset } from "./report";
 import { analyzeInWorker } from "../server/worker";
 
 import { ciHelp } from "./ci";
 import { installedCommands, installedHelp } from "../installed/commands";
 
-const help = `Flowmead · Access made clear.
+const help = `NIMOROS · Access made clear.
 
-  npm run flowmead -- inspect <file-or-directory> [--project name] [--policy file.json] [--out report.json] [--format json|markdown]
-  npm run flowmead -- compare <before.json> <after.json> [--out changes.json]
-  npm run flowmead -- check <file-or-directory> --policy file.json
+  npm run nimoros -- inspect <file-or-directory> [--project name] [--policy file.json] [--out report.json] [--format json|markdown]
+  npm run nimoros -- compare <before.json> <after.json> [--out changes.json]
+  npm run nimoros -- check <file-or-directory> --policy file.json
 
 Scan a local project across programming languages and print a redacted report with per-language coverage.
 check exits 2 for policy violations, 3 for findings requiring review or partial coverage, and 1 for errors.
@@ -66,7 +67,7 @@ export async function run(args: string[], workerEntry: URL) {
   const name = values.project?.trim() || basename(resolve(source));
   if (!name || name.length > 100) throw new Error("Enter a project name of up to 100 characters.");
   const projectId = "local-" + createHash("sha256").update(name).digest("hex").slice(0, 20);
-  const identity = createHash("sha256").update(JSON.stringify([projectId, digest, policy, inspectionEngine, inspectionRuleset])).digest("hex").slice(0, 32);
+  const identity = createHash("sha256").update(JSON.stringify([projectId, digest, policy, engineHashKey(inspectionEngine), inspectionRuleset])).digest("hex").slice(0, 32);
   const scan = await analyzeInWorker(inventory, new AbortController().signal, options => new Worker(workerEntry, options));
   const report = inspectionReport({ id: "report-" + identity, projectId, name, source: "local:" + name,
     version: "Snapshot " + digest.slice(0, 12), provenance: "local", digest }, scan, policy);

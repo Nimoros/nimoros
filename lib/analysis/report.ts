@@ -1,8 +1,9 @@
 import { evaluateObservation } from "../evaluation";
 import type { Policy, Report } from "../model";
 import type { RepositoryScan } from "../server/scan";
+import { inspectionEngine } from "./engine";
 
-export const inspectionEngine = "flowmead-static/4";
+export { inspectionEngine };
 export const inspectionRuleset = "multilanguage-access/4";
 
 export function inspectionReport(

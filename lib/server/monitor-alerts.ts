@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { engineHashKey } from "../analysis/engine";
 import { compareAccess } from "../baseline-changes";
 import { compareReports, exactOrigin } from "../evaluation";
 import type { Inventory } from "../installed/inventory";
@@ -36,7 +37,7 @@ export async function recordUpstreamAlerts(db: WorkspaceDatabase, workspace: str
   const alerted = new Set<string>();
   const add = async (kind: MonitorAlert["kind"], title: string, key: string, findingId: string | null = null) => {
     if (findingId) alerted.add(findingId);
-    await insertAlert(db, workspace, { ...common, kind, title, findingId, id: monitorId("alert", [watch.id, baseline.id, report.policy?.version, report.engine, report.ruleset, key]) });
+    await insertAlert(db, workspace, { ...common, kind, title, findingId, id: monitorId("alert", [watch.id, baseline.id, report.policy?.version, engineHashKey(report.engine), report.ruleset, key]) });
   };
   for (const change of compareAccess(baseline, report).changes) {
     const finding = change.after;

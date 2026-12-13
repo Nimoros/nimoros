@@ -1,3 +1,4 @@
+import { canonicalEngine } from "./analysis/engine";
 import { hasPartialCoverage } from "./evaluation";
 import { operationLabels, type AccessOperation, type Finding, type Report, type Severity } from "./model";
 import { parseRepositoryInput } from "./repository";
@@ -31,6 +32,13 @@ export interface PublicProjection {
 }
 
 export const publicRuleset = "nimoros-public/1";
+
+export function publicEngine(value: unknown) {
+  if (typeof value !== "string") return "Unknown";
+  const engine = canonicalEngine(value);
+  return /^nimoros-static\/\d{1,3}$/.test(engine) ? engine : "Unknown";
+}
+
 const rank = ["info", "low", "medium", "high"] as const;
 const serviceHosts = new Set([
   "api.anthropic.com", "api.github.com", "api.openai.com", "api.resend.com", "api.stripe.com", "api.telegram.org",
@@ -120,7 +128,7 @@ export function buildPublicProjection(report: Report): PublicProjection {
   if (!report.coverage.analyzedFiles.length) limitations.add("No source files were analyzed.");
   limitations.add("Static source observations describe the supported checks at this commit.");
   return { repository: origin, directory, commit: report.revision!, scannedAt: date.toISOString(),
-    engine: /^flowmead-static\/\d{1,3}$/.test(report.engine) ? report.engine : "Unknown",
+    engine: publicEngine(report.engine),
     ruleset: /^multilanguage-access\/\d{1,3}$/.test(report.ruleset) ? report.ruleset : "Unknown", publicRuleset,
     coverage: hasPartialCoverage(report) ? "partial" : "evaluated", analyzedFiles: report.coverage.analyzedFiles.length,
     limitations: [...limitations], severity, permissions: [...permissions].sort(), credentialCategories: [...categories].sort(),

@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { existsSync, lstatSync, realpathSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import { analyzeInWorker } from "../server/worker";
+import { engineHashKey } from "../analysis/engine";
 import { inspectionReport, inspectionEngine, inspectionRuleset } from "../analysis/report";
 import { documentLimit, fileLimit, sourceLimit, totalSourceLimit, manifestLimit, decodeSource, sourceKind, inferredLanguage, isCodeKind, otherSource, type SourceFiles } from "../analysis/source";
 import { hasPartialCoverage } from "../evaluation";
@@ -54,7 +55,7 @@ function sourceFromCapture(capture: Capture): SourceFiles {
 export async function inspectCapture(capture: Capture, id: string, skill: InstalledLocation, workerEntry: URL, observedAt: string, policy: Policy | null) {
   const src = sourceFromCapture(capture);
   const name = localSkillName(skill, capture);
-  const key = JSON.stringify([id, capture.digest, inspectionEngine, inspectionRuleset, policy]);
+  const key = JSON.stringify([id, capture.digest, engineHashKey(inspectionEngine), inspectionRuleset, policy]);
   const reportId = "installed-" + createHash("sha256").update(key).digest("hex").slice(0, 32);
   const scan = await analyzeInWorker(src, new AbortController().signal, options => new Worker(workerEntry, options));
   const report = inspectionReport({ id: reportId, projectId: id, name, source: "local:" + name,

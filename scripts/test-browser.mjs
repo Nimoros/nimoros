@@ -445,6 +445,7 @@ try {
     await click("Preview public snapshot");
     await visible("Public snapshot preview");
     const preview = await evaluate("JSON.parse(document.querySelector('pre[aria-label=\"Fields to publish\"]').textContent)");
+    assert.equal(preview.engine, "nimoros-static/4");
     assert.equal(preview.commit, report.revision);
     assert.equal(preview.repository, report.source);
     assert.doesNotMatch(JSON.stringify(preview), /MARKET_API_KEY|Workspace review policy|PRIVATE_WORKSPACE/);

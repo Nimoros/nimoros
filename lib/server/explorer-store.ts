@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ExplorerFilters, ExplorerResults, PublicSnapshot } from "../explorer";
+import { readStoredReport } from "../analysis/engine";
 import { inspectionReport } from "../analysis/report";
 import type { Report } from "../model";
-import { buildPublicProjection, type PublicProjection } from "../public-projection";
+import { buildPublicProjection, publicEngine, type PublicProjection } from "../public-projection";
 import { parseRepositoryInput } from "../repository";
 import { downloadRevision, resolvePinnedRepository, type RepositorySource, type ResolvedRevision } from "./github";
 import { WorkspaceError } from "./http";
@@ -18,7 +19,7 @@ async function ownedReport(db: WorkspaceDatabase, workspace: string, id: string)
   if (!/^inspection-[a-f0-9]{32}$/.test(id)) throw absent();
   const [row] = await db.query("SELECT data FROM public.reports WHERE workspace=? AND id=?", [workspace,id]);
   if (!row) throw absent();
-  const report = JSON.parse(String(row.data)) as Report;
+  const report = readStoredReport(row.data);
   if (report.id !== id || report.provenance !== "repository" || report.importedFrom || report.execution !== "completed" ||
     !/^github-[1-9]\d*$/.test(report.projectId) || !report.revision || !/^[a-f0-9]{40}$/.test(report.revision)) {
     throw new WorkspaceError("Only completed first-party public GitHub snapshots can be published.",422);
@@ -36,8 +37,12 @@ const publicAcquisition: Acquisition = {
   download: (revision,scope,signal) => downloadRevision(revision,scope,signal,revision.revision,true),
   scan: runInspectionWorker,
 };
+function readProjection(data: unknown): PublicProjection {
+  const projection = JSON.parse(String(data)) as PublicProjection;
+  return { ...projection, engine: publicEngine(projection.engine) };
+}
 function rowSnapshot(row: Record<string,unknown>): PublicSnapshot {
-  return { ...JSON.parse(String(row.data)), id:String(row.id), publishedAt:String(row.published_at) };
+  return { ...readProjection(row.data), id:String(row.id), publishedAt:String(row.published_at) };
 }
 export class ExplorerStore {
   constructor(readonly db: WorkspaceDatabase, private acquire: Acquisition = publicAcquisition, private now = Date.now) {}
@@ -97,7 +102,7 @@ export class ExplorerStore {
     return this.db.transaction(workspace,true,async db => {
       const [challenge] = await db.query("DELETE FROM nimoros.explorer_previews WHERE workspace=? AND report=? AND token_hash=? AND expires_at>? AND data<>'' RETURNING data,public_id", [workspace,reportId,key,this.iso()]);
       if (!challenge) throw missingPreview();
-      const projection = JSON.parse(String(challenge.data)) as PublicProjection;
+      const projection = readProjection(challenge.data);
       const id = String(challenge.public_id);
       await db.query("INSERT INTO nimoros.explorer_snapshots(id,repository,directory,revision,scanned_at,published_at,severity,coverage,data) VALUES(?,?,?,?,?,?,?,?,?)",
         [id,projection.repository.toLowerCase(),projection.directory,projection.commit,projection.scannedAt,this.iso(),projection.severity,projection.coverage,JSON.stringify(projection)]);

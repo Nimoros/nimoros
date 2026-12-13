@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 // The worker loads these files with jiti at runtime, outside the route module graph.
 const inspectionWorkerFiles = [
   "./lib/server/inspection-worker.mjs", "./lib/server/scan.ts", "./lib/analysis/metadata.ts",
-  "./lib/analysis/instructions.ts", "./lib/capabilities.ts",
+  "./lib/analysis/instructions.ts", "./lib/analysis/engine.ts", "./lib/capabilities.ts",
   "./lib/analysis/polyglot.ts", "./lib/analysis/polyglot-lexer.ts",
   "./lib/analysis/report.ts", "./lib/analysis/source.ts", "./lib/evaluation.ts", "./lib/model.ts",
   "./node_modules/jiti/package.json", "./node_modules/jiti/lib/*", "./node_modules/jiti/dist/*",

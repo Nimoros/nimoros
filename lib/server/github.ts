@@ -157,7 +157,7 @@ async function repositoryDetails(value: string, reference: string, signal: Abort
   }
   const headers = new Headers({
     accept: "application/vnd.github+json",
-    "user-agent": "Flowmead repository inspection",
+    "user-agent": "NIMOROS repository inspection",
     "x-github-api-version": "2026-03-10",
   });
   if (!anonymous && process.env.GITHUB_TOKEN) headers.set("authorization", `Bearer ${process.env.GITHUB_TOKEN}`);
@@ -279,7 +279,7 @@ export async function downloadRevision(resolved: ResolvedRevision, directory: st
   const scope = parseRepositoryScope(directory);
   const { owner, repository } = parseRepositoryInput(resolved.repository, "");
   const repoPath = apiOrigin + "/repos/" + encodeURIComponent(owner) + "/" + encodeURIComponent(repository);
-  const headers = new Headers({ accept: "application/vnd.github+json", "user-agent": "Flowmead repository inspection", "x-github-api-version": "2026-03-10" });
+  const headers = new Headers({ accept: "application/vnd.github+json", "user-agent": "NIMOROS repository inspection", "x-github-api-version": "2026-03-10" });
   if (!anonymous && process.env.GITHUB_TOKEN) headers.set("authorization", "Bearer " + process.env.GITHUB_TOKEN);
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(25000)]);
   const redirect = await githubRequest(`${repoPath}/tarball/${revision}`, signal, { headers, redirect: "manual" });

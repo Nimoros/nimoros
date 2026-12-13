@@ -31,9 +31,9 @@ const sections = [
 ] as const;
 
 const commands = `npm install
-npm run flowmead -- inspect ./skill --project "My skill" --out report.json
-npm run flowmead -- compare before.json after.json --out changes.json
-npm run flowmead -- check ./skill --policy ./policy.json`;
+npm run nimoros -- inspect ./skill --project "My skill" --out report.json
+npm run nimoros -- compare before.json after.json --out changes.json
+npm run nimoros -- check ./skill --policy ./policy.json`;
 
 export default function Docs() {
   return (

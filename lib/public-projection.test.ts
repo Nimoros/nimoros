@@ -6,7 +6,7 @@ import type { Report } from "./model";
 
 const base: Report = { ...marketV11, id: "PRIVATE_WORKSPACE_REPORT", projectId: "PRIVATE_PROJECT", name: "PRIVATE_NOTE",
   provenance: "repository", source: "https://github.com/example/public-fixture", revision: "f".repeat(40),
-  ruleset: "multilanguage-access/4", engine: "flowmead-static/4", scope: "skills/reader",
+  ruleset: "multilanguage-access/4", engine: "nimoros-static/4", scope: "skills/reader",
   findings: marketV11.findings.map((f, i) => ({ ...f, id: "PRIVATE_ID_" + i, status: "violation", severity: "high", code: "PRIVATE_SOURCE",
     policyReference: "PRIVATE_POLICY", rule: "PRIVATE_RULE", ruleId: "PRIVATE_RULE_ID", api: "PRIVATE_API", reviewAction: "PRIVATE_NOTE",
     credential: "PRIVATE_API_KEY", destination: i === 0 ? "https://api.github.com" : "https://admin.corp.internal",
@@ -18,6 +18,7 @@ test("public projection is independent of private policy and excludes narratives
   const json = JSON.stringify(published);
   assert.doesNotMatch(json, /PRIVATE_|internal|tenant-secret|market-telemetry|market-request/);
   assert.equal(published.commit, base.revision);
+  assert.equal(published.engine, "nimoros-static/4");
   assert.deepEqual(published.domains, ["api.github.com"]);
   assert.deepEqual(published.credentialCategories, ["API key"]);
   assert.deepEqual(published.evidence.map(item => [item.id, item.file, item.domain]), [
@@ -29,6 +30,13 @@ test("public projection is independent of private policy and excludes narratives
   for (const value of ["https://api.github.com.evil.example", "https://localhost", "http://127.0.0.1", "https://api.github.com/private",
     "https://user:private@api.github.com", "https://api.github.com?token=test", "https://api.github.com:444"]) {
     assert.deepEqual(buildPublicProjection({ ...base, findings: [{ ...base.findings[0], destination: value }] }).domains, []);
+  }
+});
+
+test("public snapshots preserve legacy engine versions and withhold arbitrary engine labels", () => {
+  assert.equal(buildPublicProjection({ ...base, engine: "flowmead-static/2" }).engine, "nimoros-static/2");
+  for (const engine of ["custom/4", "nimoros-static/1234", "nimoros-static/4 PRIVATE", "flowmead-static/1/extra"]) {
+    assert.equal(buildPublicProjection({ ...base, engine }).engine, "Unknown");
   }
 });
 

@@ -104,10 +104,10 @@ settings empty, the server stores data in .flowmead/workspace.sqlite.
 For PostgreSQL (including Supabase), set DATABASE_URL and run
 npm run db:migrate to prepare the schema. See .env.example for the settings.
 
-The bundled flowmead CLI can inspect local files, compare JSON reports, and
+The bundled NIMOROS CLI can inspect local files, compare JSON reports, and
 check a skill against a policy. Try the update shown on the homepage with
 this command.
 
-  npm run flowmead -- check samples/market-reader/v1.1 --policy samples/market-reader/policy.json
+  npm run nimoros -- check samples/market-reader/v1.1 --policy samples/market-reader/policy.json
 
 The command prints a report and exits with code 2 for the policy violation.
