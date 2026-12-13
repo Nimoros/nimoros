@@ -2,7 +2,11 @@
 
 The skill directory on `/explore` lists every `skills/<name>/SKILL.md` in the indexed revision of Anthropic's public skills collection. Select a name to read the source. **Inspect** opens the workspace form with the repository, exact commit, and skill directory filled in. Directory membership describes the source available for inspection. Published findings appear in the **Published snapshots** section after the owner confirms a public preview.
 
-The directory uses a checked-in index and works when GitHub or the publication database is unavailable. To update it, run `npm run explore:refresh` or pin an explicit commit with `npm run explore:refresh -- <40-character-commit>`. Review the index change and rebuild the app. [Source collection](https://github.com/anthropics/skills/tree/main/skills)
+The server resolves the [source collection](https://github.com/anthropics/skills/tree/main/skills) on GitHub and reads the complete tree at that commit. Each card shows the number of regular files in the skill directory, including nested resources, and their total size when available. These figures describe repository contents. Actual inspection coverage appears in the report.
+
+The public directory is eligible for revalidation on the next visit after ten minutes. If the refresh fails, Explore marks the saved GitHub revision and retries on visits after three minutes. Search and inspection links still use that saved commit. To update the bundled copy, run `npm run explore:refresh` or pin it with `npm run explore:refresh -- <40-character-commit>`. Review the index change and rebuild the app.
+
+The publication database is queried separately for each request. The directory remains available if the database fails. A failed search shows a retry control, while a successful search with zero publications shows an empty list.
 
 ## Publishing an inspection
 

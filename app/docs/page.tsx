@@ -170,9 +170,10 @@ export default function Docs() {
 
             <section id="explorer" tabIndex={-1}>
               <h2>Public explorer</h2>
+              <p>Browse the <Link href="/explore">skill directory</Link> to read a skill on GitHub. Choose <strong>Inspect</strong> to open that exact revision and directory in your workspace.</p>
               <p>Open a saved GitHub inspection and choose <strong>Preview public snapshot</strong>. Review the exact fields, check the consent box, and choose <strong>Confirm publication</strong>. The server verifies public access to the repository and commit before publication.</p>
               <p>The public ruleset describes observed access and coverage. Each snapshot has its own commit, evidence references, comparison history and badge. To remove it from the explorer and disable the badge, return to the workspace report and choose <strong>Withdraw snapshot</strong>.</p>
-              <Link className="doc-link" href="/explore">Search public snapshots <ArrowRight size={15} aria-hidden="true" /></Link>
+              <Link className="doc-link" href="/explore#published-snapshots">Search public snapshots <ArrowRight size={15} aria-hidden="true" /></Link>
             </section>
 
             <section id="runtime" tabIndex={-1}>

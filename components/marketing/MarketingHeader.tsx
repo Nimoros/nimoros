@@ -8,14 +8,24 @@ import { brand } from "@/lib/brand";
 import { marketReaderReportPath } from "@/lib/samples";
 import "./marketing.css";
 
-const links = [
+const docsLinks = [
   ["How it works", "/#features"],
   ["Sample report", marketReaderReportPath],
   ["Explorer", "/explore"],
   ["Documentation", "/docs"],
 ] as const;
 
+const explorerLinks = [
+  ["How it works", "/#features"],
+  ["Explorer", "/explore"],
+  ["Documentation", "/docs"],
+  ["Workspace", "/app"],
+] as const;
+
 export function MarketingHeader({ activeHref = "/docs" }: { activeHref?: "/docs" | "/explore" }) {
+  const explorer = activeHref === "/explore";
+  const links = explorer ? explorerLinks : docsLinks;
+  const action = explorer ? ["Analyze a skill", "/analyze"] : ["Workspace", "/app"];
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -50,7 +60,7 @@ export function MarketingHeader({ activeHref = "/docs" }: { activeHref?: "/docs"
             </Link>
           ))}
         </nav>
-        <Link href="/app" className="mk-workspace-link">Workspace <ArrowUpRight size={15} aria-hidden="true" /></Link>
+        <Link href={action[1]} className="mk-workspace-link">{action[0]} <ArrowUpRight size={15} aria-hidden="true" /></Link>
         <button className="mk-menu" ref={opener} type="button" aria-label="Open navigation" aria-expanded={open}
           aria-haspopup="dialog" aria-controls="mk-mobile-nav" onClick={openMenu}>
           <Menu size={21} aria-hidden="true" />
@@ -63,7 +73,7 @@ export function MarketingHeader({ activeHref = "/docs" }: { activeHref?: "/docs"
             </button>
           </div>
           <nav aria-label="Mobile navigation">
-            {[...links, ["Workspace", "/app"]].map(([name, href]) => (
+            {[...links, action].map(([name, href]) => (
               <Link key={href} href={href} aria-current={href === activeHref ? "page" : undefined}
                 onClick={() => dialog.current?.close()}>
                 {name}<ArrowUpRight size={17} aria-hidden="true" />

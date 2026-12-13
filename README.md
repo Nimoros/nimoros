@@ -162,6 +162,8 @@ Future work includes private repository acquisition, broader data flow, MCP inte
 
 ## Public skill explorer
 
+The [skill directory](docs/public-explorer.md) reads the public GitHub tree of `anthropics/skills`. Search by name, open the original `SKILL.md`, or select **Inspect** to prefill the repository, commit, and skill directory. If GitHub cannot refresh the list, Explore labels the saved revision.
+
 Open `/explore` to search published snapshots or compare two published commits from one repository and skill directory. Open **Public sharing** on an owned, completed GitHub report. **Preview public snapshot** fetches the exact commit anonymously and scans it again with the public ruleset. Review the JSON, check the consent box, and choose **Confirm publication** before the preview expires in ten minutes. A confirmation verifies repository visibility, identity and commit again.
 
 The public view includes observed permissions, credential categories, supported public service hosts, redacted evidence references, scan time and coverage. It marks scans older than 30 days and indicates when a newer snapshot has been published. Use the share panel to copy a commit-specific link or Markdown badge. **Withdraw snapshot** on the workspace report removes the entry, comparison access and badge. Copies already saved by a reader remain available to that reader. After restoring a database backup, reconcile withdrawals before reopening public access.

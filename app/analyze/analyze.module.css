@@ -88,7 +88,7 @@
 .titleAccent {
   margin-inline-start: .08em;
   color: var(--sky-action);
-  font: italic 400 1.06em/1 var(--analyze-title-italic), Georgia, serif;
+  font: italic 400 1.06em/1 var(--nimoros-title-italic), Georgia, serif;
   letter-spacing: -.025em;
 }
 .intro p {

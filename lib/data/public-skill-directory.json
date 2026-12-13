@@ -2,24 +2,100 @@
   "repository": "https://github.com/anthropics/skills",
   "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
   "skills": [
-    "academy-guide",
-    "algorithmic-art",
-    "brand-guidelines",
-    "canvas-design",
-    "claude-api",
-    "discernment-nudge",
-    "doc-coauthoring",
-    "docx",
-    "frontend-design",
-    "internal-comms",
-    "mcp-builder",
-    "pdf",
-    "pptx",
-    "skill-creator",
-    "slack-gif-creator",
-    "theme-factory",
-    "web-artifacts-builder",
-    "webapp-testing",
-    "xlsx"
+    {
+      "name": "academy-guide",
+      "fileCount": 2,
+      "totalBytes": 19100
+    },
+    {
+      "name": "algorithmic-art",
+      "fileCount": 4,
+      "totalBytes": 59784
+    },
+    {
+      "name": "brand-guidelines",
+      "fileCount": 2,
+      "totalBytes": 13580
+    },
+    {
+      "name": "canvas-design",
+      "fileCount": 83,
+      "totalBytes": 5554003
+    },
+    {
+      "name": "claude-api",
+      "fileCount": 117,
+      "totalBytes": 2706523
+    },
+    {
+      "name": "discernment-nudge",
+      "fileCount": 2,
+      "totalBytes": 21937
+    },
+    {
+      "name": "doc-coauthoring",
+      "fileCount": 1,
+      "totalBytes": 15815
+    },
+    {
+      "name": "docx",
+      "fileCount": 61,
+      "totalBytes": 1166158
+    },
+    {
+      "name": "frontend-design",
+      "fileCount": 2,
+      "totalBytes": 19564
+    },
+    {
+      "name": "internal-comms",
+      "fileCount": 6,
+      "totalBytes": 22393
+    },
+    {
+      "name": "mcp-builder",
+      "fileCount": 11,
+      "totalBytes": 159159
+    },
+    {
+      "name": "pdf",
+      "fileCount": 12,
+      "totalBytes": 68603
+    },
+    {
+      "name": "pptx",
+      "fileCount": 58,
+      "totalBytes": 1199661
+    },
+    {
+      "name": "skill-creator",
+      "fileCount": 18,
+      "totalBytes": 224992
+    },
+    {
+      "name": "slack-gif-creator",
+      "fileCount": 7,
+      "totalBytes": 43697
+    },
+    {
+      "name": "theme-factory",
+      "fileCount": 13,
+      "totalBytes": 144094
+    },
+    {
+      "name": "web-artifacts-builder",
+      "fileCount": 5,
+      "totalBytes": 45840
+    },
+    {
+      "name": "webapp-testing",
+      "fileCount": 6,
+      "totalBytes": 22394
+    },
+    {
+      "name": "xlsx",
+      "fileCount": 53,
+      "totalBytes": 1164621
+    }
   ]
 }

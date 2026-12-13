@@ -321,6 +321,39 @@ try {
   assert.equal(denied, 404);
   console.log("Analyst local answer, comparison, citations, explicit model fallback, unknown report and mobile layout passed.");
   console.log("Workspace access map, installed evidence deep link, watch creation, pause/resume, alert review and mobile integrations passed.");
+  // This revision exists only in the test server's GitHub responses. Falling
+  // back to the bundled index or mixing private scans into Explore must fail.
+  async function checkDirectory(names) {
+    const repository = "https://github.com/anthropics/skills", ref = "c".repeat(40);
+    await until("public skill links", () => evaluate("!!document.querySelector('#skill-directory a.xp-skill-name')?.getClientRects().length"));
+    const listed = await evaluate("[...document.querySelectorAll('#skill-directory a.xp-skill-name')].map(a => a.href)");
+    assert.deepEqual(listed, names.map(name => `${repository}/blob/${ref}/skills/${name}/SKILL.md`));
+    const links = await evaluate("[...document.querySelectorAll('#skill-directory a.xp-inspect')].map(a => a.href)");
+    assert.equal(links.length, names.length);
+    for (const [index, href] of links.entries()) {
+      const inspect = new URL(href);
+      assert.equal(inspect.origin, origin);
+      assert.equal(inspect.pathname, "/app/inspect");
+      assert.deepEqual(Object.fromEntries(inspect.searchParams), { repository, ref, scope: "skills/" + names[index] });
+    }
+    await fits();
+  }
+  await viewport(widths.desktop);
+  await go("/explore");
+  await checkDirectory(["browser-reader", "browser-writer"]);
+  const skillMetadata = await evaluate("[...document.querySelectorAll('#skill-directory .xp-skill-meta')].map(el => el.innerText)");
+  assert.match(skillMetadata[0], /\b2 files\b/);
+  assert.match(skillMetadata[1], /\b1 file\b.*892 B\b/s);
+  await until("public snapshot section", () => evaluate("!!document.querySelector('#published-snapshots')"));
+  assert.equal(await evaluate("document.querySelectorAll('#published-snapshots a[href^=\"/explore/pub-\"]').length"), 0);
+  const unpublished = await fetch(origin + "/api/explore");
+  assert.equal(unpublished.status, 200);
+  assert.equal((await unpublished.json()).total, 0);
+  await evaluate("document.querySelector('#skill-directory a.xp-inspect').click()");
+  await until("prefilled GitHub inspection", () => evaluate("!!document.querySelector('input[name=scope]')?.value"));
+  assert.deepEqual(await evaluate("['repository','ref','scope'].map(name => document.querySelector('input[name=' + name + ']').value)"),
+    ["https://github.com/anthropics/skills", "c".repeat(40), "skills/browser-reader"]);
+  await viewport(widths.mobile);
   // The publication service uses an anonymous, exact-commit GitHub adapter.
   // The test process supplies only this fixture's archive to its isolated server.
   async function publishFixture(report) {
@@ -341,17 +374,11 @@ try {
   const beforeUrl = await publishFixture(seed.before);
   const url = await publishFixture(seed.after);
   const id = url.split("/").at(-1);
-  const skillIndex = JSON.parse(await readFile(new URL("../lib/data/public-skill-directory.json", import.meta.url), "utf8"));
-  await go("/explore");
-  await visible("Skill directory");
-  const listed = await evaluate("[...document.querySelectorAll('#skill-directory a.xp-skill-name')].map(a => a.href)");
-  assert.deepEqual(listed, skillIndex.skills.map(name => `${skillIndex.repository}/blob/${skillIndex.commit}/skills/${name}/SKILL.md`));
-  const indexedName = skillIndex.skills.at(-1);
-  await go("/explore?skill=" + encodeURIComponent(indexedName));
-  await visible(indexedName);
-  const inspect = new URL(await evaluate("document.querySelector('#skill-directory a.xp-inspect').href"));
-  assert.deepEqual(Object.fromEntries(inspect.searchParams), { repository: skillIndex.repository, ref: skillIndex.commit, scope: "skills/" + indexedName });
-  assert.equal(inspect.pathname, "/app/inspect");
+  await go("/explore?skill=Browser+Writer&repository=" + encodeURIComponent(seed.after.source));
+  await checkDirectory(["browser-writer"]);
+  assert.equal(await evaluate("document.querySelector('input[type=search][name=skill]').value"), "Browser Writer");
+  await until("published snapshot alongside filtered skills", () => evaluate("[...document.querySelectorAll('#published-snapshots a')].some(a => a.pathname === " + JSON.stringify(url) + ")"));
+  await fits();
   const target = origin + "/api/explore?id=" + encodeURIComponent(id);
   const badgeUrl = origin + "/api/explore/" + encodeURIComponent(id) + "/badge";
   const publicDetail = await fetch(target);
@@ -390,7 +417,7 @@ try {
   assert.equal((await fetch(badgeUrl)).status, 404);
   await go("/explore?repository=" + encodeURIComponent(seed.after.source));
   await until("withdrawal removed search match", () => evaluate("document.readyState === 'complete' && ![...document.querySelectorAll('a')].some(a => a.pathname === " + JSON.stringify(url) + ")"));
-  console.log("Public explorer: explicit sanitized preview, confirmed publication, anonymous projection and SVG, share fields, mobile timeline, version comparison, search and withdrawal passed.");
+  console.log("Public explorer: GitHub directory and pinned inspection links, private scan isolation, explicit sanitized preview, confirmed publication, anonymous projection and SVG, share fields, mobile timeline, version comparison, search and withdrawal passed.");
   await verifyRuntimeViewer({ directory, env, go, visible, upload, viewport, evaluate, offline, enter, fits, click });
   assert.deepEqual(exceptions, []);
 } finally {

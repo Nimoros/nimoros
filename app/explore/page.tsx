@@ -1,7 +1,9 @@
+import Form from "next/form";
 import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ArrowRight, ChevronDown, Files, Search, SlidersHorizontal } from "lucide-react";
 import { ResultCard } from "@/components/explorer/public-ui";
 import { RetrySnapshotSearch } from "@/components/explorer/RetrySnapshotSearch";
 import { SkillDirectory } from "@/components/explorer/SkillDirectory";
@@ -11,26 +13,40 @@ import { getExplorerStore } from "@/lib/server/explorer-store";
 import { WorkspaceError } from "@/lib/server/http";
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
+type ExplorerQuery = { filters: ExplorerFilters; skill: string };
 
 function snapshotUrl(filters: ExplorerFilters, skill: string) {
-  const query = new URLSearchParams({ ...filters });
+  const query = new URLSearchParams(filters);
   if (skill) query.set("skill", skill);
   const search = query.toString();
   return `/explore${search ? "?" + search : ""}#published-snapshots`;
 }
 
-function SnapshotFilters({ filters, skill, active }: { filters: ExplorerFilters; skill: string; active: boolean }) {
-  return <details open={active}>
-    <summary>Search and filter snapshots</summary>
-    <form className="xp-filters" action="/explore#published-snapshots" method="get" aria-label="Search and filter public snapshots">
+function Hero({ skill, filters }: ExplorerQuery) {
+  return <header className="xp-hero">
+    <h1>Skill <em>explorer</em></h1>
+    <p>Read skill instructions, inspect code, or compare published reports.</p>
+    <Form className="xp-search" action="/explore" scroll={false} role="search" aria-label="Skill directory" key={skill}>
+      {Object.entries(filters).map(([name, value]) => <input key={name} type="hidden" name={name} value={value}/>)}
+      <Search size={20} aria-hidden="true"/>
+      <input type="search" name="skill" aria-label="Search skills by name" placeholder="Search skills" maxLength={150} defaultValue={skill}/>
+      <button type="submit">Search</button>
+    </Form>
+  </header>;
+}
+
+function SnapshotFilters({ filters, skill, active }: ExplorerQuery & { active: boolean }) {
+  return <details className="xp-filter-panel" open={active} key={snapshotUrl(filters, skill)}>
+    <summary><SlidersHorizontal size={16} aria-hidden="true"/>Search and filter <ChevronDown size={15} aria-hidden="true"/></summary>
+    <Form className="xp-filters" action="/explore#published-snapshots" aria-label="Search and filter public snapshots">
       {skill && <input type="hidden" name="skill" value={skill} />}
-      <label>Search<input name="q" type="search" maxLength={150} defaultValue={filters.q}/></label>
+      <label>Search<input name="q" type="search" maxLength={150} defaultValue={filters.q} placeholder="Repository, directory, or commit"/></label>
       <label>Repository<input name="repository" maxLength={150} defaultValue={filters.repository} placeholder="owner/repository"/></label>
       <label>Permission<select name="permission" defaultValue={filters.permission || ""}><option value="">All permissions</option>
         {Object.entries(operationLabels).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
       <label>Credential category<select name="credential" defaultValue={filters.credential || ""}><option value="">All categories</option>
         {["API key", "Token", "Password", "Wallet credential", "Other credential"].map(category => <option key={category}>{category}</option>)}</select></label>
-      <label>External domain<input name="domain" maxLength={200} defaultValue={filters.domain} placeholder="api.example.com"/></label>
+      <label>External domain<input name="domain" maxLength={200} defaultValue={filters.domain} placeholder="Domain name"/></label>
       <label>Highest severity<select name="severity" defaultValue={filters.severity || ""}><option value="">All severities</option>
         {["info","low","medium","high"].map(s=><option value={s} key={s}>{s}</option>)}</select></label>
       <label>Scanned since<input type="date" name="since" defaultValue={filters.since}/></label>
@@ -38,20 +54,11 @@ function SnapshotFilters({ filters, skill, active }: { filters: ExplorerFilters;
         <option value="evaluated">Evaluated scope</option><option value="partial">Partial</option></select></label>
       <div className="xp-actions"><button type="submit" className="xp-primary">Apply filters</button>
         {active && <Link prefetch={false} href={snapshotUrl({}, skill)}>Clear filters</Link>}</div>
-    </form>
+    </Form>
   </details>;
 }
 
-async function Catalog({ searchParams }: { searchParams: Params }) {
-  await connection();
-  const raw = await searchParams;
-  const filters: ExplorerFilters = {};
-  for (const key of explorerFilterKeys) {
-    const value = raw[key];
-    const first = Array.isArray(value) ? value[0] : value;
-    if (first?.trim()) filters[key] = first.trim();
-  }
-  const skill = (Array.isArray(raw.skill) ? raw.skill[0] : raw.skill)?.trim().slice(0, 150) || "";
+async function Catalog({ skill, filters }: ExplorerQuery) {
   const active = Object.keys(filters).some(key => key !== "page");
   let results: ExplorerResults | undefined;
   let inputError: string | undefined;
@@ -71,17 +78,21 @@ async function Catalog({ searchParams }: { searchParams: Params }) {
   const lastPage = results ? Math.max(1, Math.ceil(results.total / results.pageSize)) : 1;
   if (results && results.page > lastPage) redirect(pageUrl(lastPage));
 
-  return <section id="published-snapshots" className="xp-section" aria-labelledby="snapshot-heading">
+  return <section id="published-snapshots" className="xp-catalog" aria-labelledby="snapshot-heading">
     <h2 id="snapshot-heading">Published snapshots {results && <span className="xp-count">{results.total}</span>}</h2>
     <SnapshotFilters filters={filters} skill={skill} active={active}/>
-    {inputError ? <p role="alert">{inputError}</p> : !results ? <div>
+    {inputError ? <p className="xp-note" role="alert">{inputError}</p> : !results ? <div className="xp-empty">
       <p role="status">Published inspections are temporarily unavailable.</p>
       <RetrySnapshotSearch/>
     </div> : <>
       {results.snapshots.map(snapshot => <ResultCard key={snapshot.id} snapshot={snapshot}/>)}
-      {results.total === 0 && (active ? <p>No published snapshots match these filters. <Link href={snapshotUrl({}, skill)} prefetch={false}>Show all snapshots</Link></p> : <div>
-        <p>No snapshots have been published yet. To share a public inspection, open its report, review the public preview, and confirm publication.</p>
-        <div className="xp-actions"><Link href="/analyze">Analyze a skill</Link><Link href="/app/reports">Open workspace reports</Link></div>
+      {results.total === 0 && (active ? <p className="xp-empty">No published snapshots match these filters. <Link href={snapshotUrl({}, skill)} prefetch={false}>Show all snapshots</Link></p> : <div className="xp-empty">
+        <span className="xp-icon"><Files size={22} aria-hidden="true"/></span>
+        <div>
+          <h3>No snapshots have been published yet</h3>
+          <p>To share a GitHub inspection, review its public preview in your workspace and confirm publication.</p>
+        </div>
+        <Link href="/app/reports" className="xp-reports" prefetch={false}>Open reports <ArrowRight size={16} aria-hidden="true"/></Link>
       </div>)}
       {lastPage > 1 && <nav className="xp-actions" aria-label="Catalog pages">
         {results.page > 1 && <Link href={pageUrl(results.page - 1)} prefetch={false}>Previous</Link>}
@@ -92,9 +103,31 @@ async function Catalog({ searchParams }: { searchParams: Params }) {
   </section>;
 }
 
+async function Explorer({ searchParams }: { searchParams: Params }) {
+  await connection();
+  const raw = await searchParams;
+  const first = (key: string) => {
+    const value = raw[key];
+    return (Array.isArray(value) ? value[0] : value)?.trim();
+  };
+  const skill = first("skill")?.slice(0, 150) || "";
+  const filters: ExplorerFilters = {};
+  for (const key of explorerFilterKeys) {
+    const value = first(key);
+    if (value) filters[key] = value;
+  }
+
+  return <>
+    <Hero skill={skill} filters={filters}/>
+    <Suspense fallback={<p className="xp-loading" role="status">Loading skills from GitHub…</p>}>
+      <SkillDirectory skill={skill} filters={filters}/>
+    </Suspense>
+    <Suspense fallback={<p className="xp-loading" role="status">Loading public snapshots…</p>}>
+      <Catalog skill={skill} filters={filters}/>
+    </Suspense>
+  </>;
+}
+
 export default function ExplorePage({ searchParams }: { searchParams: Params }) {
-  return <><header className="xp-heading"><h1>Public skill explorer</h1>
-    <p>Browse public skills and review published inspections for a specific commit.</p></header>
-    <Suspense fallback={<p role="status">Loading skills…</p>}><SkillDirectory searchParams={searchParams}/></Suspense>
-    <Suspense fallback={<p role="status">Loading public snapshots…</p>}><Catalog searchParams={searchParams}/></Suspense></>;
+  return <Suspense fallback={<Hero skill="" filters={{}}/>}><Explorer searchParams={searchParams}/></Suspense>;
 }
