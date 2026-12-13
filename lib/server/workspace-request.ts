@@ -11,6 +11,12 @@ export function protocol(request: NextRequest) {
   return forwarded === "https" || request.nextUrl.protocol === "https:" ? "https:" : "http:";
 }
 
+export function setWorkspaceCookie(request: NextRequest, response: NextResponse, id: string) {
+  response.cookies.set(workspaceCookie, id, {
+    httpOnly: true, sameSite: "lax", secure: protocol(request) === "https:", path: "/", maxAge: 60 * 60 * 24 * 365,
+  });
+}
+
 export function requireSameOrigin(request: NextRequest) {
   const site = request.headers.get("sec-fetch-site");
   if (site === "same-origin") return;

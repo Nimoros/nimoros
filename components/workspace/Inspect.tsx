@@ -28,6 +28,15 @@ function Notice({ children, error = false }: { children: ReactNode; error?: bool
   </div>;
 }
 
+function inspectionError(message: string) {
+  const reset = /^GitHub’s API limit was reached\. Retry after (\d{4}-\d\d-\d\dT[\d:.]+Z)\.$/.exec(message)?.[1];
+  if (!reset) return message;
+  const local = new Intl.DateTimeFormat(undefined, {
+    month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short",
+  });
+  return <>GitHub’s API limit was reached. Retry after <time dateTime={reset}>{local.format(new Date(reset))}</time> or <Link href="/analyze">upload a ZIP</Link>.</>;
+}
+
 const stageLabels: Record<JobStatus, string> = {
   queued: "Queued", fetching: "Fetching commit", parsing: "Parsing and tracing source", evaluating: "Evaluating policy",
   generating: "Generating report", completed: "Completed", failed: "Failed", cancelled: "Cancelled",
@@ -204,7 +213,7 @@ function RepositoryForm({ repository, reference, directory, resume, version }: {
               </select>
             </label>
           </fieldset>
-          {(error || (!busy && job?.error)) && <Notice error>{error || job?.error}</Notice>}
+          {(error || (!busy && job?.error)) && <Notice error>{inspectionError(error || job?.error || "")}</Notice>}
           <div className="ws-form-actions">
             <button className="ws-button ws-primary" type="submit" disabled={pending}>
               <ScanLine size={16} aria-hidden="true" />

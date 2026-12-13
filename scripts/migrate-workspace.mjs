@@ -5,7 +5,7 @@ import nextEnv from "@next/env";
 import { createPostgresClient } from "../lib/server/postgres-client.mjs";
 
 const schema = new URL("../lib/server/postgres-schema.sql", import.meta.url);
-const usage = "Usage: node scripts/migrate-workspace.mjs [--explorer-only | --features-only | --import-sqlite [path]]";
+const usage = "Usage: node scripts/migrate-workspace.mjs [--explorer-only | --features-only | --ratings-only | --import-sqlite [path]]";
 const sourceColumns = {
   projects: "workspace, id, data, policy",
   reports: "workspace, id, project, created_at, data, decision",
@@ -25,6 +25,7 @@ const sourceColumns = {
   notification_deliveries: "workspace, id, channel, alert_id, category, version, created_at, updated_at, status, attempts, due_at, lease, detail",
   inventory_devices: "workspace, id, token_hash, created_at, last_sync, revoked_at",
   installed_inventories: "workspace, device_id, observed_at, saved_at, data",
+  skill_ratings: "skill, workspace, rating",
   // Pairing challenges expire in minutes. The new installation issues fresh codes.
 };
 
@@ -108,11 +109,11 @@ async function importWorkspaces(sql, filename) {
 
 async function migrate() {
   const { values, positionals } = parseArgs({
-    options: { "explorer-only": { type: "boolean" }, "features-only": { type: "boolean" },
+    options: { "explorer-only": { type: "boolean" }, "features-only": { type: "boolean" }, "ratings-only": { type: "boolean" },
       "import-sqlite": { type: "boolean" }, help: { type: "boolean" } }, allowPositionals: true,
   });
   if (values.help) { console.log(usage); return; }
-  const sections = ["explorer-only", "features-only"].filter(name => values[name]);
+  const sections = ["explorer-only", "features-only", "ratings-only"].filter(name => values[name]);
   const partial = sections[0];
   if (sections.length > 1 || (partial && values["import-sqlite"])) throw new MigrationError(usage);
   if (positionals.length > (values["import-sqlite"] ? 1 : 0)) throw new MigrationError(usage);
@@ -136,6 +137,7 @@ async function migrate() {
       }
     });
     console.log(partial === "features-only" ? "PostgreSQL inventory, monitoring, notification and GitHub tables are ready." :
+      partial === "ratings-only" ? "PostgreSQL skill ratings are ready." :
       partial === "explorer-only" ? "PostgreSQL public explorer schema is ready." : "PostgreSQL workspace schema is ready.");
     if (values["import-sqlite"]) {
       const filename = resolve(positionals[0] || process.env.FLOWMEAD_DB_PATH || ".flowmead/workspace.sqlite");

@@ -1,33 +1,38 @@
 import { cacheLife } from "next/cache";
 import bundled from "./data/public-skill-directory.json";
-import { fetchSkillIndex } from "./server/skill-directory";
+import { fetchCollection, sources, type Collection } from "./server/skill-directory";
 
-export async function readSkillDirectory() {
-  const latest = await fetchSkillIndex().catch(() => null);
-  const { repository, commit, skills } = latest ?? bundled;
-  const source = latest ? "github" as const : "bundled" as const;
-
-  return {
-    repository, commit, source,
-    skills: skills.map(skill => {
-      const scope = `skills/${skill.name}`;
+export async function readSkillDirectory(selected: readonly Collection[] = sources) {
+  const results = await Promise.all(selected.map(async slug => {
+    const saved = bundled.collections.find(entry => entry.slug === slug);
+    const { collection, savedRevision } = await fetchCollection(slug, saved);
+    const { commit, forks, checkedAt, repositoryId } = collection;
+    const repository = `https://github.com/${slug}`;
+    const publisher = slug.split("/")[0];
+    const skills = collection.skills.map(({ scope, name, fileCount, totalBytes, author, description, installs }) => {
       const params = new URLSearchParams({ repository, ref: commit, scope });
       return {
-        ...skill, scope,
-        sourceUrl: `${repository}/blob/${commit}/skills/${encodeURIComponent(skill.name)}/SKILL.md`,
+        key: slug + "/" + scope, name, scope, slug, publisher, repository, commit, checkedAt,
+        fileCount, totalBytes, author, description, installs, forks, savedRevision, repositoryId,
+        sourceUrl: `${repository}/blob/${commit}/${scope.split("/").map(encodeURIComponent).join("/")}/SKILL.md`,
         inspectHref: `/app/inspect?${params}`,
       };
-    }),
+    });
+    return { skills, saved: savedRevision ? slug : null };
+  }));
+  return {
+    skills: results.flatMap(result => result.skills),
+    saved: results.flatMap(result => result.saved ? [result.saved] : []),
   };
 }
 
 export type DirectorySkill = Awaited<ReturnType<typeof readSkillDirectory>>["skills"][number];
 
-// Only the anonymous source directory is shared across visitors. Public reports
-// and their withdrawal status are looked up separately on every request.
+// Eight collections take 16–24 anonymous GitHub API calls per refresh. Keep the
+// directory shared, with workspace-specific votes and reports outside the cache.
 export async function getSkillDirectory() {
   "use cache";
   const directory = await readSkillDirectory();
-  cacheLife({ stale: 30, revalidate: directory.source === "github" ? 600 : 180, expire: 3600 });
+  cacheLife({ stale: 30, revalidate: directory.saved.length ? 1800 : 3600, expire: 86400 });
   return directory;
 }

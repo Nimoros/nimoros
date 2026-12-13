@@ -37,14 +37,20 @@ async function checkDatabase() {
     if (missing.length) {
       throw new ConfigurationError(`Missing public explorer tables: ${missing.map(row => row.name).join(", ")}. Run npm run db:migrate -- --explorer-only.`);
     }
+    const [ratings] = await sql`SELECT relkind FROM pg_class WHERE oid = to_regclass('nimoros.skill_ratings')`;
+    if (ratings?.relkind !== "r") {
+      throw new ConfigurationError("Table nimoros.skill_ratings is missing. Run npm run db:migrate -- --ratings-only.");
+    }
+    await sql`SELECT skill, workspace, rating FROM nimoros.skill_ratings LIMIT 0`;
     const exposed = await sql`SELECT 1 FROM pg_roles r
-      CROSS JOIN (VALUES ('public', 'public.reports'), ('nimoros', 'nimoros.reports')) AS target(schema_name, relation)
+      CROSS JOIN (VALUES ('public', 'public.reports'), ('nimoros', 'nimoros.reports'),
+        ('nimoros', 'nimoros.skill_ratings')) AS target(schema_name, relation)
       WHERE r.rolname IN ('anon', 'authenticated') AND has_schema_privilege(r.oid, target.schema_name, 'usage')
       AND (has_table_privilege(r.oid, target.relation, 'select,insert,update,delete,truncate,references,trigger')
         OR has_any_column_privilege(r.oid, target.relation, 'select,insert,update,references'))`;
-    if (exposed.length) throw new ConfigurationError("Public API roles have workspace report privileges. Check table and schema permissions.");
+    if (exposed.length) throw new ConfigurationError("Public API roles have workspace report or rating privileges. Check table and schema permissions.");
     console.log("Verified Table Editor → public → reports, row-level security, and workspace permissions.");
-    console.log("Verified public explorer tables.");
+    console.log("Verified public explorer tables and skill ratings.");
     console.log("Verified inventory, monitoring, notification and GitHub tables and monitoring read access.");
   } finally {
     await sql.end({ timeout: 5 });

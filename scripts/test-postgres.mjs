@@ -32,10 +32,12 @@ try {
     NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "", NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY: "" };
   const migrate = (...options) => execFileSync(process.execPath, ["scripts/migrate-workspace.mjs", ...options], { env, stdio: "pipe" });
   assert.throws(() => migrate("--explorer-only"), /Install the workspace schema/);
+  assert.throws(() => migrate("--ratings-only"), /Install the workspace schema/);
   assert.throws(() => migrate("--features-only"), /Install the workspace schema/);
   assert.throws(() => migrate("--features-only", "--explorer-only"), /Usage:/);
   assert.throws(() => migrate("--features-only", "--import-sqlite"), /Usage:/);
   assert.throws(() => migrate("--explorer-only", "--import-sqlite"), /Usage:/);
+  assert.throws(() => migrate("--ratings-only", "--explorer-only"), /Usage:/);
   migrate();
   client = createPostgresClient(connection);
   const [{ relrowsecurity }] = await client`SELECT relrowsecurity FROM pg_class WHERE oid = 'public.reports'::regclass`;
@@ -76,10 +78,16 @@ try {
   assert.match(checkStorage().stderr, /npm run db:migrate -- --explorer-only/);
   migrate("--explorer-only");
   migrate("--explorer-only");
+  // The disposable cluster simulates upgrading an installation without votes.
+  await client`DROP TABLE nimoros.skill_ratings`;
+  assert.match(checkStorage().stderr, /npm run db:migrate -- --ratings-only/);
+  migrate("--ratings-only");
+  migrate("--ratings-only");
   const [project] = await client`SELECT has_table_privilege('anon','nimoros.projects','select') AS preserved`;
   assert.equal(project.preserved, true);
   const visible = await client`SELECT r.rolname, c.relname FROM pg_roles r CROSS JOIN pg_class c
-    WHERE c.relnamespace = 'nimoros'::regnamespace AND c.relkind = 'r' AND starts_with(c.relname, 'explorer_')
+    WHERE c.relnamespace = 'nimoros'::regnamespace AND c.relkind = 'r'
+      AND (starts_with(c.relname, 'explorer_') OR c.relname = 'skill_ratings')
       AND r.rolname IN ('anon','authenticated','explorer_reader') AND has_table_privilege(r.oid,c.oid,'select')`;
   assert.equal(visible.length, 0);
   const healthy = checkStorage();
@@ -138,11 +146,14 @@ try {
     assert.equal((await github.list("test-workspace")).bindings[0].repositoryId, 709);
     // Upgrade a populated SQLite release, then rerun the import twice.
     const { ExplorerStore } = await jiti.import("../lib/server/explorer-store.ts");
+    const { SkillRatingStore } = await jiti.import("../lib/server/skill-ratings.ts");
+    const skill = "fixture/demo/skills/report";
     const publicId = "pub-" + "3".repeat(32);
     const persisted = join(dir, "explorer.sqlite");
     const sqliteDb = createWorkspaceDatabase(persisted);
     try {
       await sqliteDb.query("INSERT INTO nimoros.workspaces(id,revision) VALUES(?,?)", ["test-workspace", 7]);
+      await new SkillRatingStore(sqliteDb).set(skill, "test-workspace", 5);
       const fields = { repository: "https://github.com/fixture/demo", directory: "", commit: "e".repeat(40),
         scannedAt: "2026-01-01T00:00:00.000Z", severity: "info", coverage: "evaluated", permissions: [],
         credentialCategories: [], domains: [], evidence: [], limitations: [], analyzedFiles: 1,
@@ -155,6 +166,13 @@ try {
     migrate("--import-sqlite", persisted);
     migrate("--import-sqlite", persisted);
     migrate("--explorer-only");
+    migrate("--ratings-only");
+    const ratings = new SkillRatingStore(database);
+    assert.deepEqual((await ratings.list([skill]))[skill], { average: 5, count: 1, mine: null });
+    await database.query("INSERT INTO nimoros.workspaces(id) VALUES (?)", ["other-voter"]);
+    assert.deepEqual(await ratings.set(skill, "other-voter", 2), { average: 3.5, count: 2, mine: 2 });
+    assert.deepEqual(await ratings.set(skill, "test-workspace", 4), { average: 3, count: 2, mine: 4 });
+    assert.deepEqual(await ratings.set(skill, "test-workspace", null), { average: 2, count: 1, mine: null });
     const explorer = new ExplorerStore(database);
     assert.equal((await explorer.search({ permission: "external_api" })).snapshots.some(s => s.id === publicId), true);
     assert.equal((await explorer.ownership("test-workspace", "r1")).id, publicId);
@@ -164,7 +182,7 @@ try {
     const { explorerContract } = await jiti.import("../lib/server/explorer-contract.ts");
     await explorerContract(database);
   } finally { await database.close(); }
-  console.log("Disposable PostgreSQL migrations, inventory, alerts, notifications, GitHub binding and explorer publication checks passed.");
+  console.log("Disposable PostgreSQL migrations, inventory, alerts, notifications, GitHub binding, ratings and explorer publication checks passed.");
 } finally {
   await client?.end({ timeout: 2 });
   if (started) execFileSync(bin("pg_ctl"), ["-D", data, "-m", "fast", "-w", "stop"], { stdio: "pipe" });

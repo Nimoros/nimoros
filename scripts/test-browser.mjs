@@ -321,35 +321,118 @@ try {
   assert.equal(denied, 404);
   console.log("Analyst local answer, comparison, citations, explicit model fallback, unknown report and mobile layout passed.");
   console.log("Workspace access map, installed evidence deep link, watch creation, pause/resume, alert review and mobile integrations passed.");
-  // This revision exists only in the test server's GitHub responses. Falling
-  // back to the bundled index or mixing private scans into Explore must fail.
-  async function checkDirectory(names) {
-    const repository = "https://github.com/anthropics/skills", ref = "c".repeat(40);
+  // These skills only exist on the disposable server. The other publishers
+  // are offline and may independently provide saved results for "browser".
+  const reader = "anthropics/skills/skills/browser-reader";
+  const writer = "anthropics/skills/skills/browser-writer";
+  const canvas = "openai/skills/skills/.curated/browser-canvas";
+  const readerCard = `document.querySelector('li[data-skill="${reader}"]')`;
+  async function checkDirectory(keys) {
     await until("public skill links", () => evaluate("!!document.querySelector('#skill-directory a.xp-skill-name')?.getClientRects().length"));
-    const listed = await evaluate("[...document.querySelectorAll('#skill-directory a.xp-skill-name')].map(a => a.href)");
-    assert.deepEqual(listed, names.map(name => `${repository}/blob/${ref}/skills/${name}/SKILL.md`));
-    const links = await evaluate("[...document.querySelectorAll('#skill-directory a.xp-inspect')].map(a => a.href)");
-    assert.equal(links.length, names.length);
-    for (const [index, href] of links.entries()) {
-      const inspect = new URL(href);
+    const cards = await evaluate(`Object.fromEntries([...document.querySelectorAll('#skill-directory li[data-skill]')]
+      .filter(li => ${JSON.stringify([reader, writer, canvas])}.includes(li.dataset.skill)).map(li => [li.dataset.skill, {
+        source: li.querySelector('a.xp-skill-name').href,
+        inspect: li.querySelector('a.xp-inspect').href,
+        metadata: li.querySelector('.xp-skill-meta').innerText,
+        text: li.innerText,
+      }]))`);
+    assert.deepEqual(Object.keys(cards).sort(), [...keys].sort());
+    for (const key of keys) {
+      const [owner, repo, ...path] = key.split("/");
+      const repository = `https://github.com/${owner}/${repo}`, ref = (key === canvas ? "e" : "c").repeat(40);
+      const scope = path.join("/");
+      assert.equal(cards[key].source, `${repository}/blob/${ref}/${scope}/SKILL.md`);
+      const inspect = new URL(cards[key].inspect);
       assert.equal(inspect.origin, origin);
       assert.equal(inspect.pathname, "/app/inspect");
-      assert.deepEqual(Object.fromEntries(inspect.searchParams), { repository, ref, scope: "skills/" + names[index] });
+      assert.deepEqual(Object.fromEntries(inspect.searchParams), { repository, ref, scope });
     }
     await fits();
+    return cards;
   }
   await viewport(widths.desktop);
-  await go("/explore");
-  await checkDirectory(["browser-reader", "browser-writer"]);
-  const skillMetadata = await evaluate("[...document.querySelectorAll('#skill-directory .xp-skill-meta')].map(el => el.innerText)");
-  assert.match(skillMetadata[0], /\b2 files\b/);
-  assert.match(skillMetadata[1], /\b1 file\b.*892 B\b/s);
+  await go("/explore?skill=browser");
+  const cards = await checkDirectory([reader, writer, canvas]);
+  assert.match(cards[reader].metadata, /\b2 files\b/);
+  assert.match(cards[writer].metadata, /\b1 file\b.*892 B\b/s);
+  for (const [key, description, author, installs, forks] of [
+    [reader, "Read a page transcript", "Reader Team", 863, 71],
+    [writer, "Compose a page transcript", "Writer Team", 97, 71],
+    [canvas, "Draw a canvas", "Canvas Team", 671, 24],
+  ]) {
+    const { text } = cards[key];
+    assert.ok(text.includes(description) && text.includes(author), text);
+    assert.match(text, new RegExp(`\\b${installs}\\b`));
+    assert.match(text, new RegExp(`\\b${forks}\\b`));
+  }
   await until("public snapshot section", () => evaluate("!!document.querySelector('#published-snapshots')"));
   assert.equal(await evaluate("document.querySelectorAll('#published-snapshots a[href^=\"/explore/pub-\"]').length"), 0);
   const unpublished = await fetch(origin + "/api/explore");
   assert.equal(unpublished.status, 200);
   assert.equal((await unpublished.json()).total, 0);
-  await evaluate("document.querySelector('#skill-directory a.xp-inspect').click()");
+  const ratingsUrl = origin + "/api/explore/ratings";
+  const readerCookie = "flowmead_workspace=" + seed.workspace;
+  async function readRating(cookie) {
+    const response = await fetch(ratingsUrl, { headers: cookie ? { Cookie: cookie } : {} });
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control") || "", /no-store/);
+    const { ratings } = await response.json();
+    assert.ok(!JSON.stringify(ratings).includes(seed.workspace));
+    return ratings[reader];
+  }
+  async function writeRating(cookie, body, requestOrigin = origin) {
+    const response = await fetch(ratingsUrl, {
+      method: "PUT", headers: { Cookie: cookie, Origin: requestOrigin, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    await response.arrayBuffer();
+    return response.status;
+  }
+  async function rateReader(stars) {
+    await until("rating button enabled", () => evaluate(`document.readyState === 'complete' && !!${readerCard}?.querySelector('.xp-rate:enabled')`));
+    await evaluate(`${readerCard}.querySelector('.xp-rate').click()`);
+    await until("rating dialog", () => evaluate("!!document.querySelector('dialog[open]')"));
+    await fits();
+    if (stars !== null) {
+      await evaluate(`document.querySelector('dialog[open] [aria-label="${stars} stars"]').click()`);
+    }
+    const label = stars === null ? "Remove rating" : "Save rating";
+    const action = `[...document.querySelectorAll('dialog[open] button:enabled')].find(b => b.innerText.trim() === ${JSON.stringify(label)})`;
+    await until(label, () => evaluate("!!(" + action + ")"));
+    await evaluate(action + ".click()");
+    await until("rating dialog closed", () => evaluate("!document.querySelector('dialog[open]')"));
+  }
+  for (const body of [{ skill: reader, rating: 1.5 }, { skill: reader, rating: 6 }, { rating: 4 },
+    { skill: reader + "-unlisted", rating: 3 }]) {
+    assert.ok([400, 404].includes(await writeRating(readerCookie, body)));
+  }
+  assert.equal(await writeRating(readerCookie, { skill: reader, rating: 2 }, "https://untrusted.invalid"), 403);
+  await rateReader(4);
+  assert.deepEqual(await readRating(readerCookie), { average: 4, count: 1, mine: 4 });
+  assert.deepEqual(await readRating(), { average: 4, count: 1, mine: null });
+  await go("/explore?skill=browser-reader");
+  await checkDirectory([reader]);
+  await viewport(widths.mobile);
+  await rateReader(5);
+  assert.deepEqual(await readRating(readerCookie), { average: 5, count: 1, mine: 5 });
+  const other = await fetch(ratingsUrl, {
+    method: "PUT", headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ skill: reader, rating: 2 }),
+  });
+  assert.equal(other.status, 200);
+  const otherCookie = other.headers.get("set-cookie")?.split(";")[0];
+  await other.arrayBuffer();
+  assert.match(otherCookie || "", /^flowmead_workspace=[a-f0-9]{64}$/);
+  assert.deepEqual(await readRating(readerCookie), { average: 3.5, count: 2, mine: 5 });
+  assert.deepEqual(await readRating(otherCookie), { average: 3.5, count: 2, mine: 2 });
+  await go("/explore?skill=browser-reader");
+  await checkDirectory([reader]);
+  await rateReader(null);
+  assert.deepEqual(await readRating(readerCookie), { average: 2, count: 1, mine: null });
+  assert.equal(await writeRating(otherCookie, { skill: reader, rating: null }), 200);
+  assert.deepEqual(await readRating(readerCookie), { average: null, count: 0, mine: null });
+  console.log("Explorer: global sources, authors, descriptions, GitHub forks, skill installs, ratings, updates, removal and workspace isolation passed.");
+  await evaluate(`${readerCard}.querySelector('a.xp-inspect').click()`);
   await until("prefilled GitHub inspection", () => evaluate("!!document.querySelector('input[name=scope]')?.value"));
   assert.deepEqual(await evaluate("['repository','ref','scope'].map(name => document.querySelector('input[name=' + name + ']').value)"),
     ["https://github.com/anthropics/skills", "c".repeat(40), "skills/browser-reader"]);
@@ -375,7 +458,7 @@ try {
   const url = await publishFixture(seed.after);
   const id = url.split("/").at(-1);
   await go("/explore?skill=Browser+Writer&repository=" + encodeURIComponent(seed.after.source));
-  await checkDirectory(["browser-writer"]);
+  await checkDirectory([writer]);
   assert.equal(await evaluate("document.querySelector('input[type=search][name=skill]').value"), "Browser Writer");
   await until("published snapshot alongside filtered skills", () => evaluate("[...document.querySelectorAll('#published-snapshots a')].some(a => a.pathname === " + JSON.stringify(url) + ")"));
   await fits();

@@ -1,5 +1,8 @@
 import "./public-projection.test";
 import "./server/explorer.test";
+import "./server/directory-metadata.test";
+import "./server/github-quota.test";
+import "./server/skill-ratings.test";
 import "./runtime/audit-format.test";
 import "./runtime/backend.test";
 import "./runtime/broker.test";

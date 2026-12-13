@@ -1,101 +1,1306 @@
 {
-  "repository": "https://github.com/anthropics/skills",
-  "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-  "skills": [
+  "collections": [
     {
-      "name": "academy-guide",
-      "fileCount": 2,
-      "totalBytes": 19100
+      "slug": "anthropics/skills",
+      "repositoryId": 1061953414,
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "checkedAt": "2026-12-13T07:50:25.631Z",
+      "forks": 24305,
+      "skills": [
+        {
+          "name": "academy-guide",
+          "scope": "skills/academy-guide",
+          "blob": "cefeaeb20cc29a803af0335d7c7155b066d8770f",
+          "fileCount": 2,
+          "totalBytes": 19100,
+          "author": null,
+          "description": "Stop and check this skill before finishing any reply to a question about how to use Claude or a Claude product — it recommends matching courses, tutorials, and use cases from Claude Academy (academy.claude.com), Anthropic's learning hub. Trigger on: \"how do I\", \"how can I\", \"getting started with\", \"what can Claude do\", \"teach me\", \"learn to use\"; questions about artifacts, projects, skills, plugins, connectors, MCP; requests about rolling Claude out to a team, class, or organization; and any ask for training materials, onboarding content, or learning resources. Use it when the user is learning how to use a feature or product — not when they are mid-task and just want the task done. This skill composes with other skills: after consulting product documentation to answer how a Claude feature works, also check here for a matching course or tutorial — a docs-grounded answer and an Academy recommendation belong together. Only recommend on a strong match; never invent Academy content.",
+          "installs": 24727
+        },
+        {
+          "name": "algorithmic-art",
+          "scope": "skills/algorithmic-art",
+          "blob": "634f6fa42e4e697fa6afd293acd7fb8246574876",
+          "fileCount": 4,
+          "totalBytes": 59784,
+          "author": null,
+          "description": "Creating algorithmic art using p5.js with seeded randomness and interactive parameter exploration. Use this when users request creating art using code, generative art, algorithmic art, flow fields, or particle systems. Create original algorithmic art rather than copying existing artists' work to avoid copyright violations.",
+          "installs": 106289
+        },
+        {
+          "name": "brand-guidelines",
+          "scope": "skills/brand-guidelines",
+          "blob": "47c72c607bdb5dd81bdea5de2b5e4f3992a5fd59",
+          "fileCount": 2,
+          "totalBytes": 13580,
+          "author": null,
+          "description": "Applies Anthropic's official brand colors and typography to any sort of artifact that may benefit from having Anthropic's look-and-feel. Use it when brand colors or style guidelines, visual formatting, or company design standards apply.",
+          "installs": 130093
+        },
+        {
+          "name": "canvas-design",
+          "scope": "skills/canvas-design",
+          "blob": "9f63fee82de84cd4230e1d0e322247b61eb4c94c",
+          "fileCount": 83,
+          "totalBytes": 5554003,
+          "author": null,
+          "description": "Create beautiful visual art in .png and .pdf documents using design philosophy. You should use this skill when the user asks to create a poster, piece of art, design, or other static piece. Create original visual designs, never copying existing artists' work to avoid copyright violations.",
+          "installs": 152530
+        },
+        {
+          "name": "claude-api",
+          "scope": "skills/claude-api",
+          "blob": "7b446b48691ed450680cb45b3f48a53e40f037b4",
+          "fileCount": 117,
+          "totalBytes": 2706523,
+          "author": null,
+          "description": "Reference for the Claude API / Anthropic SDK — model ids, pricing, params, streaming, tool use, MCP, agents, caching, token counting, model migration. TRIGGER — read BEFORE opening the target file; don't skip because it \"looks like a one-liner\" — whenever: the prompt names Claude/Anthropic in any form (Claude, Anthropic, Fable, Opus, Sonnet, Haiku, `anthropic`, `@anthropic-ai`, `claude-*`, `us.anthropic.*`, `[1m]`); the user asks about an LLM (pricing/model choice/limits/caching) — never answer from memory; OR the task is LLM-shaped with provider unstated (agent/MCP/tool-definition/multi-agent/RAG/LLM-judge/computer-use; generate/summarize/extract/classify/rewrite/converse over NL; debugging refusals/cutoffs/streaming/tool-calls/tokens). SKIP only when another provider is being worked on (overrides all triggers): OpenAI/GPT/Gemini/Llama/Mistral/Cohere/Ollama named in the query; OR `grep -rE 'openai|langchain_openai|google.generativeai|genai|mistralai|cohere|ollama'` over the project hits (run this grep FIRST…",
+          "installs": 89486
+        },
+        {
+          "name": "discernment-nudge",
+          "scope": "skills/discernment-nudge",
+          "blob": "49ebbcad692ffdf70e518087468609a5c4ab9e22",
+          "fileCount": 2,
+          "totalBytes": 21937,
+          "author": null,
+          "description": "After you give a substantive answer or draft that the user may act on — advice or recommendations, drafted artifacts such as goals, plans, pitches, proposals, or emails, estimates or projections, analysis or interpretation of data, factual claims they may rely on, or a multi-step argument — invoke this skill BEFORE finalizing your reply and then, if it applies, append 2-3 short follow-up questions, each tied to something specific in what you just produced, that help the user check key facts, probe the reasoning or assumptions, and notice missing context. Do this at most once per conversation. Skip it when the user asked a trivial how-to or simple lookup, wants a purely educational explanation, asked you only to format, convert, or assemble a file from content they provided, is writing code they will run, is doing creative writing or casual chat, or already asked you to double-check, cite, or review — the skill file explains these boundaries and the exact output format.",
+          "installs": 25309
+        },
+        {
+          "name": "doc-coauthoring",
+          "scope": "skills/doc-coauthoring",
+          "blob": "a5a69839ef4a161131d80b6daef10037a9686f4a",
+          "fileCount": 1,
+          "totalBytes": 15815,
+          "author": null,
+          "description": "Guide users through a structured workflow for co-authoring documentation. Use when user wants to write documentation, proposals, technical specs, decision docs, or similar structured content. This workflow helps users efficiently transfer context, refine content through iteration, and verify the doc works for readers. Trigger when user mentions writing docs, creating proposals, drafting specs, or similar documentation tasks.",
+          "installs": 113285
+        },
+        {
+          "name": "docx",
+          "scope": "skills/docx",
+          "blob": "a95379e1bb058bbca8c51edbd30de4d31ae4785b",
+          "fileCount": 61,
+          "totalBytes": 1166158,
+          "author": null,
+          "description": "Use this skill whenever the user wants to create, read, edit, or manipulate Word documents (.docx files) or Word templates (.dotx files). Triggers include: any mention of 'Word doc', 'word document', '.docx', '.dotx', or requests to produce professional documents with formatting like tables of contents, headings, page numbers, or letterheads. Also use when extracting or reorganizing content from .docx or .dotx files, inserting or replacing images in documents, performing find-and-replace in Word files, working with tracked changes or comments, or converting content into a polished Word document. If the user asks for a 'report', 'memo', 'letter', 'template', or similar deliverable as a Word or .docx file, use this skill. Do NOT use for PDFs, spreadsheets, Google Docs, or general coding tasks unrelated to document generation.",
+          "installs": 238162
+        },
+        {
+          "name": "frontend-design",
+          "scope": "skills/frontend-design",
+          "blob": "a5333457c414d20d625f307df945842c0952ecc3",
+          "fileCount": 2,
+          "totalBytes": 19564,
+          "author": null,
+          "description": "Guidance for distinctive, intentional visual design when building new UI or reshaping an existing one. Helps with aesthetic direction, typography, and making choices that don't read as templated defaults.",
+          "installs": 1246856
+        },
+        {
+          "name": "internal-comms",
+          "scope": "skills/internal-comms",
+          "blob": "56ea935b74f371bfeb4c7d3c19d5139df866e73b",
+          "fileCount": 6,
+          "totalBytes": 22393,
+          "author": null,
+          "description": "A set of resources to help me write all kinds of internal communications, using the formats that my company likes to use. Claude should use this skill whenever asked to write some sort of internal communications (status reports, leadership updates, 3P updates, company newsletters, FAQs, incident reports, project updates, etc.).",
+          "installs": 95167
+        },
+        {
+          "name": "mcp-builder",
+          "scope": "skills/mcp-builder",
+          "blob": "d61a9056202a0f8b2d064c896e62f415c45b1bf1",
+          "fileCount": 11,
+          "totalBytes": 159159,
+          "author": null,
+          "description": "Guide for creating high-quality MCP (Model Context Protocol) servers that enable LLMs to interact with external services through well-designed tools. Use when building MCP servers to integrate external APIs or services, whether in Python (FastMCP) or Node/TypeScript (MCP SDK).",
+          "installs": 157133
+        },
+        {
+          "name": "pdf",
+          "scope": "skills/pdf",
+          "blob": "9f606f1cd68dcab9dabb75b548e90c1de028b8a2",
+          "fileCount": 12,
+          "totalBytes": 68603,
+          "author": null,
+          "description": "Use this skill whenever the user wants to do anything with PDF files. This includes reading or extracting text/tables from PDFs, combining or merging multiple PDFs into one, splitting PDFs apart, rotating pages, adding watermarks, creating new PDFs, filling PDF forms, encrypting/decrypting PDFs, extracting images, and OCR on scanned PDFs to make them searchable. If the user mentions a .pdf file or asks to produce one, use this skill.",
+          "installs": 250260
+        },
+        {
+          "name": "pptx",
+          "scope": "skills/pptx",
+          "blob": "6857031b6d9942039b9fe1871887910e8f5c5ff5",
+          "fileCount": 58,
+          "totalBytes": 1199661,
+          "author": null,
+          "description": "Use this skill any time a .pptx or .potx file is involved in any way — as input, output, or both. This includes: creating slide decks, pitch decks, or presentations; reading, parsing, or extracting text from any .pptx or .potx file (even if the extracted content will be used elsewhere, like in an email or summary); editing, modifying, or updating existing presentations; combining or splitting slide files; working with templates (.potx), layouts, speaker notes, or comments. Trigger whenever the user mentions \"deck,\" \"slides,\" \"presentation,\" or references a .pptx or .potx filename, regardless of what they plan to do with the content afterward. If a .pptx or .potx file needs to be opened, created, or touched, use this skill.",
+          "installs": 277387
+        },
+        {
+          "name": "skill-creator",
+          "scope": "skills/skill-creator",
+          "blob": "65b3a402dbd09b8e83f9d637c6b553875189085c",
+          "fileCount": 18,
+          "totalBytes": 224992,
+          "author": null,
+          "description": "Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy.",
+          "installs": 460256
+        },
+        {
+          "name": "slack-gif-creator",
+          "scope": "skills/slack-gif-creator",
+          "blob": "16660d8ceb77af47986bba1c9176c2ff3f287a91",
+          "fileCount": 7,
+          "totalBytes": 43697,
+          "author": null,
+          "description": "Knowledge and utilities for creating animated GIFs optimized for Slack. Provides constraints, validation tools, and animation concepts. Use when users request animated GIFs for Slack like \"make me a GIF of X doing Y for Slack.\"",
+          "installs": 89225
+        },
+        {
+          "name": "theme-factory",
+          "scope": "skills/theme-factory",
+          "blob": "90dfceaf2ecdc191a4dcfb0069768a9560638998",
+          "fileCount": 13,
+          "totalBytes": 144094,
+          "author": null,
+          "description": "Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fonts that you can apply to any artifact that has been creating, or can generate a new theme on-the-fly.",
+          "installs": 114415
+        },
+        {
+          "name": "web-artifacts-builder",
+          "scope": "skills/web-artifacts-builder",
+          "blob": "8b39b19f259b4216ecb07574741dd8eaa9863a07",
+          "fileCount": 5,
+          "totalBytes": 45840,
+          "author": null,
+          "description": "Suite of tools for creating elaborate, multi-component claude.ai HTML artifacts using modern frontend web technologies (React, Tailwind CSS, shadcn/ui). Use for complex artifacts requiring state management, routing, or shadcn/ui components - not for simple single-file HTML/JSX artifacts.",
+          "installs": 130944
+        },
+        {
+          "name": "webapp-testing",
+          "scope": "skills/webapp-testing",
+          "blob": "4726215301db64a0cc4d41fc3219c61f37a30f4a",
+          "fileCount": 6,
+          "totalBytes": 22394,
+          "author": null,
+          "description": "Toolkit for interacting with and testing local web applications using Playwright. Supports verifying frontend functionality, debugging UI behavior, capturing browser screenshots, and viewing browser logs.",
+          "installs": 231028
+        },
+        {
+          "name": "xlsx",
+          "scope": "skills/xlsx",
+          "blob": "419ecd344b776826107eef93a9727af3772cb755",
+          "fileCount": 53,
+          "totalBytes": 1164621,
+          "author": null,
+          "description": "Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user wants to: open, read, edit, or fix an existing .xlsx, .xlsm, .xltx, .csv, or .tsv file (e.g., adding columns, computing formulas, formatting, charting, cleaning messy data); create a new spreadsheet from scratch or from other data sources; or convert between tabular file formats. Trigger especially when the user references a spreadsheet file by name or path — even casually (like \"the xlsx in my downloads\") — and wants something done to it or produced from it. Also trigger for cleaning or restructuring messy tabular data files (malformed rows, misplaced headers, junk data) into proper spreadsheets. The deliverable must be a spreadsheet file. Do NOT trigger when the primary deliverable is a Word document, HTML report, standalone Python script, database pipeline, or Google Sheets API integration, even if tabular data is involved.",
+          "installs": 217370
+        }
+      ]
     },
     {
-      "name": "algorithmic-art",
-      "fileCount": 4,
-      "totalBytes": 59784
+      "slug": "openai/skills",
+      "repositoryId": 1103643573,
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "checkedAt": "2026-12-13T07:50:32.963Z",
+      "forks": 2101,
+      "skills": [
+        {
+          "name": "aspnet-core",
+          "scope": "skills/.curated/aspnet-core",
+          "blob": "c71ed6e705c44038fbcd2e37a3e12c3a81683fdf",
+          "fileCount": 17,
+          "totalBytes": 53178,
+          "author": null,
+          "description": "Build, review, refactor, or architect ASP.NET Core web applications using current official guidance for .NET web development. Use when working on Blazor Web Apps, Razor Pages, MVC, Minimal APIs, controller-based Web APIs, SignalR, gRPC, middleware, dependency injection, configuration, authentication, authorization, testing, performance, deployment, or ASP.NET Core upgrades.",
+          "installs": 4656
+        },
+        {
+          "name": "chatgpt-apps",
+          "scope": "skills/.curated/chatgpt-apps",
+          "blob": "6280a08c57db44ab622dcccbd853e01005edfcbd",
+          "fileCount": 11,
+          "totalBytes": 76684,
+          "author": null,
+          "description": "Build, scaffold, refactor, and troubleshoot ChatGPT Apps SDK applications that combine an MCP server and widget UI. Use when Codex needs to design tools, register UI resources, wire the MCP Apps bridge or ChatGPT compatibility APIs, apply Apps SDK metadata or CSP or domain settings, or produce a docs-aligned project scaffold. Prefer a docs-first workflow by invoking the openai-docs skill or OpenAI developer docs MCP tools before generating code.",
+          "installs": 3812
+        },
+        {
+          "name": "cli-creator",
+          "scope": "skills/.curated/cli-creator",
+          "blob": "60e5a9a03f89cf66a60aa798bfc6f3c3fa5ed8c4",
+          "fileCount": 4,
+          "totalBytes": 26802,
+          "author": null,
+          "description": "Build a composable CLI for Codex from API docs, an OpenAPI spec, existing curl examples, an SDK, a web app, an admin tool, or a local script. Use when the user wants Codex to create a command-line tool that can run from any repo, expose composable read/write commands, return stable JSON, manage auth, and pair with a companion skill.",
+          "installs": 3718
+        },
+        {
+          "name": "cloudflare-deploy",
+          "scope": "skills/.curated/cloudflare-deploy",
+          "blob": "e2d73abb7e5a550af3d9e40797a28259bddba97d",
+          "fileCount": 312,
+          "totalBytes": 1349323,
+          "author": null,
+          "description": "Deploy applications and infrastructure to Cloudflare using Workers, Pages, and related platform services. Use when the user asks to deploy, host, publish, or set up a project on Cloudflare.",
+          "installs": 4862
+        },
+        {
+          "name": "define-goal",
+          "scope": "skills/.curated/define-goal",
+          "blob": "87f111bd700e0d993465f7ac741847b5daee57d6",
+          "fileCount": 3,
+          "totalBytes": 16631,
+          "author": null,
+          "description": "Help the user define a concrete, measurable goal before starting work, especially when they ask to use the goal tool, create a goal, set an objective, clarify success criteria, or turn a fuzzy intention into a quantitative outcome. Use this skill for goal creation and goal refinement only; it does not manage durable snapshots, decision logs, or long-running execution artifacts.",
+          "installs": 3397
+        },
+        {
+          "name": "figma",
+          "scope": "skills/.curated/figma",
+          "blob": "b4f18d2969fe827778b13b5a0fb08a158ec091b1",
+          "fileCount": 8,
+          "totalBytes": 12720,
+          "author": null,
+          "description": "Use the Figma MCP server to fetch design context, screenshots, variables, and assets from Figma, and to translate Figma nodes into production code. Trigger when a task involves Figma URLs, node IDs, design-to-code implementation, or Figma MCP setup and troubleshooting.",
+          "installs": 6568
+        },
+        {
+          "name": "figma-code-connect-components",
+          "scope": "skills/.curated/figma-code-connect-components",
+          "blob": "d417e16baf15bad3f1dd147d562c8b2578e4b4bd",
+          "fileCount": 8,
+          "totalBytes": 21939,
+          "author": null,
+          "description": "Connects Figma design components to code components using Code Connect mapping tools. Use when user says \"code connect\", \"connect this component to code\", \"map this component\", \"link component to code\", \"create code connect mapping\", or wants to establish mappings between Figma designs and code implementations. For canvas writes via `use_figma`, use `figma-use`.",
+          "installs": 3241
+        },
+        {
+          "name": "figma-create-design-system-rules",
+          "scope": "skills/.curated/figma-create-design-system-rules",
+          "blob": "42cc4ce838276cb68a14bbb29c5a6f1e19b6e50d",
+          "fileCount": 8,
+          "totalBytes": 23104,
+          "author": null,
+          "description": "Generates custom design system rules for the user's codebase. Use when user says \"create design system rules\", \"generate rules for my project\", \"set up design rules\", \"customize design system guidelines\", or wants to establish project-specific conventions for Figma-to-code workflows. Requires Figma MCP server connection.",
+          "installs": 3428
+        },
+        {
+          "name": "figma-create-new-file",
+          "scope": "skills/.curated/figma-create-new-file",
+          "blob": "8f74967b9bb4c26b3b8e2a8d102f004d6962ae0d",
+          "fileCount": 7,
+          "totalBytes": 7078,
+          "author": null,
+          "description": "Create a new blank Figma file. Use when the user wants to create a new Figma design or FigJam file, or when you need a new file before calling use_figma. Handles plan resolution via whoami if needed. Usage — /figma-create-new-file [editorType] [fileName] (e.g. /figma-create-new-file figjam My Whiteboard)",
+          "installs": 3153
+        },
+        {
+          "name": "figma-generate-design",
+          "scope": "skills/.curated/figma-generate-design",
+          "blob": "f71d7e71600e84e95639ca2b3e2b8578ac50c3ea",
+          "fileCount": 7,
+          "totalBytes": 24551,
+          "author": null,
+          "description": "Use this skill alongside figma-use when the task involves translating an application page, view, or multi-section layout into Figma. Triggers: 'write to Figma', 'create in Figma from code', 'push page to Figma', 'take this app/page and build it in Figma', 'create a screen', 'build a landing page in Figma', 'update the Figma screen to match code'. This is the preferred workflow skill whenever the user wants to build or update a full page, screen, or view in Figma from code or a description. Discovers design system components, variables, and styles via search_design_system, imports them, and assembles screens incrementally section-by-section using design system tokens instead of hardcoded values.",
+          "installs": 3420
+        },
+        {
+          "name": "figma-generate-library",
+          "scope": "skills/.curated/figma-generate-library",
+          "blob": "0c162901c29dba36094c324cd9ffabd2a6b33498",
+          "fileCount": 23,
+          "totalBytes": 237283,
+          "author": null,
+          "description": "Build or update a professional-grade design system in Figma from a codebase. Use when the user wants to create variables/tokens, build component libraries, set up theming (light/dark modes), document foundations, or reconcile gaps between code and Figma. This skill teaches WHAT to build and in WHAT ORDER — it complements the `figma-use` skill which teaches HOW to call the Plugin API. Both skills should be loaded together.",
+          "installs": 3236
+        },
+        {
+          "name": "figma-implement-design",
+          "scope": "skills/.curated/figma-implement-design",
+          "blob": "9aacde6657a913db819d7938f3fd1888ff643c6a",
+          "fileCount": 6,
+          "totalBytes": 15974,
+          "author": null,
+          "description": "Translates Figma designs into production-ready application code with 1:1 visual fidelity. Use when implementing UI code from Figma files, when user mentions \"implement design\", \"generate code\", \"implement component\", provides Figma URLs, or asks to build components matching Figma specs. For Figma canvas writes via `use_figma`, use `figma-use`.",
+          "installs": 7646
+        },
+        {
+          "name": "figma-use",
+          "scope": "skills/.curated/figma-use",
+          "blob": "4b0e23f53d8160e1623177f518535d1588a53c69",
+          "fileCount": 29,
+          "totalBytes": 642618,
+          "author": null,
+          "description": "**MANDATORY prerequisite** — you MUST invoke this skill BEFORE every `use_figma` tool call. NEVER call `use_figma` directly without loading this skill first. Skipping it causes common, hard-to-debug failures. Trigger whenever the user wants to perform a write action or a unique read action that requires JavaScript execution in the Figma file context — e.g. create/edit/delete nodes, set up variables or tokens, build components and variants, modify auto-layout or fills, bind variables to properties, or inspect file structure programmatically.",
+          "installs": 3435
+        },
+        {
+          "name": "gh-address-comments",
+          "scope": "skills/.curated/gh-address-comments",
+          "blob": "0ee19e080dc9f0b082157080d1e65511ddc49e7e",
+          "fileCount": 6,
+          "totalBytes": 22166,
+          "author": null,
+          "description": "Help address review/issue comments on the open GitHub PR for the current branch using gh CLI; verify gh auth first and prompt the user to authenticate if not logged in.",
+          "installs": 5633
+        },
+        {
+          "name": "gh-fix-ci",
+          "scope": "skills/.curated/gh-fix-ci",
+          "blob": "76bdeb6a7bff93cbe924c0652f1fd7a3c3ffc46c",
+          "fileCount": 6,
+          "totalBytes": 32642,
+          "author": null,
+          "description": "Use when a user asks to debug or fix failing GitHub PR checks that run in GitHub Actions; use `gh` to inspect checks and logs, summarize failure context, draft a fix plan, and implement only after explicit approval. Treat external providers (for example Buildkite) as out of scope and report only the details URL.",
+          "installs": 12686
+        },
+        {
+          "name": "hatch-pet",
+          "scope": "skills/.curated/hatch-pet",
+          "blob": "5f6e79a444d2a1ccb38cec02fa6830c7bb2521ba",
+          "fileCount": 14,
+          "totalBytes": 132652,
+          "author": null,
+          "description": "Create, repair, validate, visually QA, and package Codex-compatible animated pets and pet spritesheets from character art, generated images, company or prospect brand cues, or visual references. Use when a user wants a lightweight-worker Codex pet workflow, a non-pixel custom pet style, a prospect or company mascot pet, or a full 8x9 animated pet atlas with transparent unused cells, QA contact sheets, and pet.json packaging. This skill composes the installed $imagegen system skill for visual generation and uses bundled scripts for deterministic spritesheet assembly.",
+          "installs": 3867
+        },
+        {
+          "name": "jupyter-notebook",
+          "scope": "skills/.curated/jupyter-notebook",
+          "blob": "e1d1748cac9e9313c8229763751714628d1f6853",
+          "fileCount": 12,
+          "totalBytes": 30864,
+          "author": null,
+          "description": "Use when the user asks to create, scaffold, or edit Jupyter notebooks (`.ipynb`) for experiments, explorations, or tutorials; prefer the bundled templates and run the helper script `new_notebook.py` to generate a clean starting notebook.",
+          "installs": 6530
+        },
+        {
+          "name": "linear",
+          "scope": "skills/.curated/linear",
+          "blob": "6982ccbe4835ed207f6c7c0b2f011d903dbe2960",
+          "fileCount": 5,
+          "totalBytes": 24803,
+          "author": null,
+          "description": "Manage issues, projects & team workflows in Linear. Use when the user wants to read, create or updates tickets in Linear.",
+          "installs": 11207
+        },
+        {
+          "name": "migrate-to-codex",
+          "scope": "skills/.curated/migrate-to-codex",
+          "blob": "b1c001b70e8cf326b8196e153b87811a43b23d48",
+          "fileCount": 19,
+          "totalBytes": 135150,
+          "author": null,
+          "description": "Migrate supported instruction files, skills, agents, and MCP config into Codex project and global files.",
+          "installs": 3167
+        },
+        {
+          "name": "netlify-deploy",
+          "scope": "skills/.curated/netlify-deploy",
+          "blob": "52075090a6644b104fc34837c9923b403d949369",
+          "fileCount": 8,
+          "totalBytes": 33655,
+          "author": null,
+          "description": "Deploy web projects to Netlify using the Netlify CLI (`npx netlify`). Use when the user asks to deploy, host, publish, or link a site/repo on Netlify, including preview and production deploys.",
+          "installs": 3947
+        },
+        {
+          "name": "notion-knowledge-capture",
+          "scope": "skills/.curated/notion-knowledge-capture",
+          "blob": "5d347f66e6b494328a81f3ecb4fd7865f95b0067",
+          "fileCount": 18,
+          "totalBytes": 72755,
+          "author": null,
+          "description": "Capture conversations and decisions into structured Notion pages; use when turning chats/notes into wiki entries, how-tos, decisions, or FAQs with proper linking.",
+          "installs": 4026
+        },
+        {
+          "name": "notion-meeting-intelligence",
+          "scope": "skills/.curated/notion-meeting-intelligence",
+          "blob": "efc716839ee614cf57efb3858fcfb538e0c4a8d9",
+          "fileCount": 19,
+          "totalBytes": 70019,
+          "author": null,
+          "description": "Prepare meeting materials with Notion context and Codex research; use when gathering context, drafting agendas/pre-reads, and tailoring materials to attendees.",
+          "installs": 3626
+        },
+        {
+          "name": "notion-research-documentation",
+          "scope": "skills/.curated/notion-research-documentation",
+          "blob": "4bd40dbe0eb8d9d8920e3a4d705b38b4887623c7",
+          "fileCount": 23,
+          "totalBytes": 77253,
+          "author": null,
+          "description": "Research across Notion and synthesize into structured documentation; use when gathering info from multiple Notion sources to produce briefs, comparisons, or reports with citations.",
+          "installs": 4204
+        },
+        {
+          "name": "notion-spec-to-implementation",
+          "scope": "skills/.curated/notion-spec-to-implementation",
+          "blob": "d6a0a0e0fb358f56e1d4893c54a25c6c2e04fc65",
+          "fileCount": 19,
+          "totalBytes": 85644,
+          "author": null,
+          "description": "Turn Notion specs into implementation plans, tasks, and progress tracking; use when implementing PRDs/feature specs and creating Notion plans + tasks from them.",
+          "installs": 3698
+        },
+        {
+          "name": "openai-docs",
+          "scope": "skills/.curated/openai-docs",
+          "blob": "ec6a2b06e4bca7b08e27c7be3ae512bc97008e8c",
+          "fileCount": 10,
+          "totalBytes": 79418,
+          "author": null,
+          "description": "Use when the user asks how to build with OpenAI products or APIs, asks about Codex itself or choosing Codex surfaces, needs up-to-date official documentation with citations, help choosing the latest model for a use case, or model upgrade and prompt-upgrade guidance; use OpenAI docs MCP tools for non-Codex docs questions, use the Codex manual helper first for broad Codex self-knowledge, and restrict fallback browsing to official OpenAI domains.",
+          "installs": 8284
+        },
+        {
+          "name": "pdf",
+          "scope": "skills/.curated/pdf",
+          "blob": "fd5d56058f10202e4f50a30bc2906f39696024a1",
+          "fileCount": 4,
+          "totalBytes": 14824,
+          "author": null,
+          "description": "Use when tasks involve reading, creating, or reviewing PDF files where rendering and layout matter; prefer visual checks by rendering pages (Poppler) and use Python tools such as `reportlab`, `pdfplumber`, and `pypdf` for generation and extraction.",
+          "installs": 14389
+        },
+        {
+          "name": "playwright",
+          "scope": "skills/.curated/playwright",
+          "blob": "77c01afb31aa602d0b002ae2438c2b67f0335fcb",
+          "fileCount": 9,
+          "totalBytes": 22850,
+          "author": null,
+          "description": "Use when the task requires automating a real browser from the terminal (navigation, form filling, snapshots, screenshots, data extraction, UI-flow debugging) via `playwright-cli` or the bundled wrapper script.",
+          "installs": 11291
+        },
+        {
+          "name": "playwright-interactive",
+          "scope": "skills/.curated/playwright-interactive",
+          "blob": "7d85f8284014c8c2690918a596a4b5bef7cb86e1",
+          "fileCount": 6,
+          "totalBytes": 46714,
+          "author": null,
+          "description": "Persistent browser and Electron interaction through `js_repl` for fast iterative UI debugging.",
+          "installs": 6314
+        },
+        {
+          "name": "render-deploy",
+          "scope": "skills/.curated/render-deploy",
+          "blob": "a0f78c13b07df3def82c16bccf4a1c17c4d8e30d",
+          "fileCount": 21,
+          "totalBytes": 100512,
+          "author": null,
+          "description": "Deploy applications to Render by analyzing codebases, generating render.yaml Blueprints, and providing Dashboard deeplinks. Use when the user wants to deploy, host, publish, or set up their application on Render's cloud platform.",
+          "installs": 3686
+        },
+        {
+          "name": "screenshot",
+          "scope": "skills/.curated/screenshot",
+          "blob": "1d967bfb1d7d38874147b5810f2a19677bc3161b",
+          "fileCount": 11,
+          "totalBytes": 51996,
+          "author": null,
+          "description": "Use when the user explicitly asks for a desktop or system screenshot (full screen, specific app or window, or a pixel region), or when tool-specific capture capabilities are unavailable and an OS-level capture is needed.",
+          "installs": 6884
+        },
+        {
+          "name": "security-best-practices",
+          "scope": "skills/.curated/security-best-practices",
+          "blob": "45ccbd8d671c4c4cc3e7e0645a16a3f80ec50de7",
+          "fileCount": 13,
+          "totalBytes": 411749,
+          "author": null,
+          "description": "Perform language and framework specific security best-practice reviews and suggest improvements. Trigger only when the user explicitly requests security best practices guidance, a security review/report, or secure-by-default coding help. Trigger only for supported languages (python, javascript/typescript, go). Do not trigger for general code review, debugging, or non-security tasks.",
+          "installs": 14797
+        },
+        {
+          "name": "security-ownership-map",
+          "scope": "skills/.curated/security-ownership-map",
+          "blob": "0164d0d8809825dc5bccc99e87cafb8345a6be72",
+          "fileCount": 8,
+          "totalBytes": 98526,
+          "author": null,
+          "description": "Analyze git repositories to build a security ownership topology (people-to-file), compute bus factor and sensitive-code ownership, and export CSV/JSON for graph databases and visualization. Trigger only when the user explicitly wants a security-oriented ownership or bus-factor analysis grounded in git history (for example: orphaned sensitive code, security maintainers, CODEOWNERS reality checks for risk, sensitive hotspots, or ownership clusters). Do not trigger for general maintainer lists or non-security ownership questions.",
+          "installs": 4455
+        },
+        {
+          "name": "security-threat-model",
+          "scope": "skills/.curated/security-threat-model",
+          "blob": "abd3c1c95d49c4e0e0664f198f4bf168c6291aec",
+          "fileCount": 5,
+          "totalBytes": 30913,
+          "author": null,
+          "description": "Repository-grounded threat modeling that enumerates trust boundaries, assets, attacker capabilities, abuse paths, and mitigations, and writes a concise Markdown threat model. Trigger only when the user explicitly asks to threat model a codebase or path, enumerate threats/abuse paths, or perform AppSec threat modeling. Do not trigger for general architecture summaries, code review, or non-security design work.",
+          "installs": 10699
+        },
+        {
+          "name": "sentry",
+          "scope": "skills/.curated/sentry",
+          "blob": "c94f7efa9d513f381d5fcd07912d56581ec3dc2a",
+          "fileCount": 5,
+          "totalBytes": 17561,
+          "author": null,
+          "description": "Use when the user asks to inspect Sentry issues or events, summarize recent production errors, or pull basic Sentry health data via the Sentry CLI; perform read-only queries using the `sentry` command.",
+          "installs": 4186
+        },
+        {
+          "name": "speech",
+          "scope": "skills/.curated/speech",
+          "blob": "54727b1f84831739e7262b4db8271ada026d20c7",
+          "fileCount": 16,
+          "totalBytes": 48773,
+          "author": null,
+          "description": "Use when the user asks for text-to-speech narration or voiceover, accessibility reads, audio prompts, or batch speech generation via the OpenAI Audio API; run the bundled CLI (`scripts/text_to_speech.py`) with built-in voices and require `OPENAI_API_KEY` for live calls. Custom voice creation is out of scope.",
+          "installs": 4185
+        },
+        {
+          "name": "transcribe",
+          "scope": "skills/.curated/transcribe",
+          "blob": "757576f9bbd1782f14fcc28ca85159139a2b8fa5",
+          "fileCount": 7,
+          "totalBytes": 25203,
+          "author": null,
+          "description": "Transcribe audio files to text with optional diarization and known-speaker hints. Use when a user asks to transcribe speech from audio/video, extract text from recordings, or label speakers in interviews or meetings.",
+          "installs": 4519
+        },
+        {
+          "name": "vercel-deploy",
+          "scope": "skills/.curated/vercel-deploy",
+          "blob": "a7e6faf3b999d31e8224e232d39fbf58952b7a5b",
+          "fileCount": 6,
+          "totalBytes": 13930,
+          "author": null,
+          "description": "Deploy applications and websites to Vercel. Use when the user requests deployment actions like \"deploy my app\", \"deploy and give me the link\", \"push this live\", or \"create a preview deployment\".",
+          "installs": 3887
+        },
+        {
+          "name": "winui-app",
+          "scope": "skills/.curated/winui-app",
+          "blob": "28e67e8677f0ab74ac921ec85dd80888f7d53fa7",
+          "fileCount": 21,
+          "totalBytes": 86776,
+          "author": null,
+          "description": "Bootstrap, develop, and design modern WinUI 3 desktop applications with C# and the Windows App SDK using official Microsoft guidance, WinUI Gallery patterns, Windows App SDK samples, and CommunityToolkit components. Use when creating a brand new app, preparing a machine for WinUI, reviewing, refactoring, planning, troubleshooting, environment-checking, or setting up WinUI 3 XAML, controls, navigation, windowing, theming, accessibility, responsiveness, performance, deployment, or related Windows app design and development work.",
+          "installs": 3800
+        },
+        {
+          "name": "yeet",
+          "scope": "skills/.curated/yeet",
+          "blob": "acce5634f720e0a26c65c5e6048e0b43f6a3abd8",
+          "fileCount": 5,
+          "totalBytes": 20230,
+          "author": null,
+          "description": "Use only when the user explicitly asks to stage, commit, push, and open a GitHub pull request in one flow using the GitHub CLI (`gh`).",
+          "installs": 3936
+        }
+      ]
     },
     {
-      "name": "brand-guidelines",
-      "fileCount": 2,
-      "totalBytes": 13580
+      "slug": "vercel-labs/agent-skills",
+      "repositoryId": 1112540808,
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "checkedAt": "2026-12-13T07:50:36.387Z",
+      "forks": 3143,
+      "skills": [
+        {
+          "name": "vercel-composition-patterns",
+          "scope": "skills/composition-patterns",
+          "blob": "c254967f2c09fab17a8c2f123a4f1d55d95a4eae",
+          "fileCount": 14,
+          "totalBytes": 50345,
+          "author": "vercel",
+          "description": "React composition patterns that scale. Use when refactoring components with boolean prop proliferation, building flexible component libraries, or designing reusable APIs. Triggers on tasks involving compound components, render props, context providers, or component architecture. Includes React 19 API changes.",
+          "installs": 504119
+        },
+        {
+          "name": "deploy-to-vercel",
+          "scope": "skills/deploy-to-vercel",
+          "blob": "f3bb68ba31294f0edf81fdb326ddc2666a24e0e0",
+          "fileCount": 1,
+          "totalBytes": 9721,
+          "author": "vercel",
+          "description": "Deploy applications and websites to Vercel. Use when the user requests deployment actions like \"deploy my app\", \"deploy and give me the link\", \"push this live\", or \"create a preview deployment\".",
+          "installs": 225355
+        },
+        {
+          "name": "vercel-react-best-practices",
+          "scope": "skills/react-best-practices",
+          "blob": "f5a51b96071cb285913badc2376c2aa56d9124a7",
+          "fileCount": 76,
+          "totalBytes": 230401,
+          "author": "vercel",
+          "description": "React and Next.js performance optimization guidelines from Vercel Engineering. This skill should be used when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns. Triggers on tasks involving React components, Next.js pages, data fetching, bundle optimization, or performance improvements.",
+          "installs": 984269
+        },
+        {
+          "name": "vercel-react-native-skills",
+          "scope": "skills/react-native-skills",
+          "blob": "904f7ddcb6767530b02ee18468df1b617fe59ce0",
+          "fileCount": 42,
+          "totalBytes": 159028,
+          "author": "vercel",
+          "description": "React Native and Expo best practices for building performant mobile apps. Use when building React Native components, optimizing list performance, implementing animations, or working with native modules. Triggers on tasks involving React Native, Expo, mobile performance, or native platform APIs.",
+          "installs": 309289
+        },
+        {
+          "name": "vercel-react-view-transitions",
+          "scope": "skills/react-view-transitions",
+          "blob": "02fe6393105985130408cab4ad07deee8f17411f",
+          "fileCount": 9,
+          "totalBytes": 121880,
+          "author": "vercel",
+          "description": "Guide for implementing smooth, native-feeling animations using React's View Transition API (`<ViewTransition>` component, `addTransitionType`, and CSS view transition pseudo-elements). Use this skill whenever the user wants to add page transitions, animate route changes, create shared element animations, animate enter/exit of components, animate list reorder, implement directional (forward/back) navigation animations, or integrate view transitions in Next.js. Also use when the user mentions view transitions, `startViewTransition`, `ViewTransition`, transition types, or asks about animating between UI states in React without third-party animation libraries.",
+          "installs": 223708
+        },
+        {
+          "name": "vercel-cli-with-tokens",
+          "scope": "skills/vercel-cli-with-tokens",
+          "blob": "814423d0c40f56853e0f4f2f64d03a02266dadf4",
+          "fileCount": 1,
+          "totalBytes": 10476,
+          "author": "vercel",
+          "description": "Deploy and manage projects on Vercel using token-based authentication. Use when working with Vercel CLI using access tokens rather than interactive login — e.g. \"deploy to vercel\", \"set up vercel\", \"add environment variables to vercel\".",
+          "installs": 182178
+        },
+        {
+          "name": "vercel-optimize",
+          "scope": "skills/vercel-optimize",
+          "blob": "c8a6d6d7075b2cc3f7921da89de86e6926f78985",
+          "fileCount": 156,
+          "totalBytes": 827340,
+          "author": null,
+          "description": "Use for Vercel cost and performance optimization on deployed projects, especially Next.js, SvelteKit, Nuxt, and limited Astro apps. Collect Vercel metrics, usage, project config, and code scan results first; investigate only metric-backed candidates; produce ranked recommendations grounded in verified files and version-aware Vercel/framework docs. Trigger for Vercel bill reduction, slow or expensive routes, caching opportunities, Function Invocations, Build Minutes, Fast Data Transfer, Core Web Vitals, Bot Management, Fluid compute, or cost breakdown requests.",
+          "installs": 159368
+        },
+        {
+          "name": "web-design-guidelines",
+          "scope": "skills/web-design-guidelines",
+          "blob": "6e67f6e080d104973fe89a7903464c74d980edca",
+          "fileCount": 2,
+          "totalBytes": 10132,
+          "author": "vercel",
+          "description": "Review UI code for Web Interface Guidelines compliance. Use when asked to \"review my UI\", \"check accessibility\", \"audit design\", \"review UX\", or \"check my site against best practices\".",
+          "installs": 975466
+        },
+        {
+          "name": "writing-guidelines",
+          "scope": "skills/writing-guidelines",
+          "blob": "63facf310252a990d154bed12b3dcdd295ba771a",
+          "fileCount": 1,
+          "totalBytes": 1233,
+          "author": "vercel",
+          "description": "Review docs/prose for Writing Guidelines compliance. Use when asked to \"review my docs\", \"check writing style\", \"audit prose\", \"review docs voice and tone\", or \"check this page against the writing handbook\".",
+          "installs": 156847
+        }
+      ]
     },
     {
-      "name": "canvas-design",
-      "fileCount": 83,
-      "totalBytes": 5554003
+      "slug": "vercel-labs/skills",
+      "repositoryId": 1134543109,
+      "commit": "d6a9216cb6f70efaec9906aa923dd4a3d4b1f5a3",
+      "checkedAt": "2026-12-13T07:50:38.096Z",
+      "forks": 3891,
+      "skills": [
+        {
+          "name": "find-skills",
+          "scope": "skills/find-skills",
+          "blob": "a41bdd074bb587afd861332cf2f473f3154de4d7",
+          "fileCount": 1,
+          "totalBytes": 5472,
+          "author": null,
+          "description": "Helps users discover and install agent skills when they ask questions like \"how do I do X\", \"find a skill for X\", \"is there a skill that can...\", or express interest in extending capabilities. This skill should be used when the user is looking for functionality that might exist as an installable skill.",
+          "installs": 4790397
+        }
+      ]
     },
     {
-      "name": "claude-api",
-      "fileCount": 117,
-      "totalBytes": 2706523
+      "slug": "google-gemini/gemini-skills",
+      "repositoryId": 1151113612,
+      "commit": "a57b3f3be71379f7f64743a8b3a8a2ff69dfa204",
+      "checkedAt": "2026-12-13T07:50:40.052Z",
+      "forks": 594,
+      "skills": [
+        {
+          "name": "gemini-api-cli",
+          "scope": "skills/gemini-api-cli",
+          "blob": "1b1f487ce06147d482a10ec8def7c692776651ec",
+          "fileCount": 1,
+          "totalBytes": 13126,
+          "author": null,
+          "description": "Call the Gemini API from the shell with gemini-api. Use for media generation (images, TTS, music, video), file and YouTube analysis, audio/video transcription, Deep Research, and sandboxed agents.",
+          "installs": 3538
+        },
+        {
+          "name": "gemini-api-dev",
+          "scope": "skills/gemini-api-dev",
+          "blob": "a4a7e45ceccf911a0e9cbbb7efe2531e35eecd0e",
+          "fileCount": 2,
+          "totalBytes": 65944,
+          "author": null,
+          "description": "Use this skill when writing code that calls the Gemini API for text generation, multi-turn chat, multimodal understanding, image generation, video generation, audio transcription (speech-to-text), speech generation (TTS), voice design, voice replication, streaming responses, background research tasks, function calling, structured output, calibrated decisions (yes/no, choice, rubric scoring), or migrating from the old generateContent API. Covers SDK usage and best practices for Gemini models and agents in Python and TypeScript.",
+          "installs": 30989
+        },
+        {
+          "name": "gemini-live-api-dev",
+          "scope": "skills/gemini-live-api-dev",
+          "blob": "3b753c062d763e8b3fcc7f83230f7e898501a6cf",
+          "fileCount": 2,
+          "totalBytes": 50905,
+          "author": null,
+          "description": "Use this skill when building real-time, bidirectional streaming applications with the Gemini Live API, or migrating legacy Live models (2.0/2.5/3.1/3.5/3.8) to Gemini 4 Live, Gemini 4 Live Translate, and Gemini Transcribe Live 1. Covers WebSocket-based audio/video/text streaming, Proactive Video, mid-session context updates, 2,000+ preset voices, voice activity detection (VAD), background reasoning, asynchronous function calling, session management, ephemeral tokens, live transcription, and live translation. SDKs covered - google-genai (Python), @google/genai (JavaScript/TypeScript).",
+          "installs": 12584
+        },
+        {
+          "name": "gemini-omni-flash-api",
+          "scope": "skills/gemini-omni-flash-api",
+          "blob": "d3489bc45f743c60ddd1d30a7d0bb371d321d903",
+          "fileCount": 5,
+          "totalBytes": 89800,
+          "author": null,
+          "description": "Use this skill for generative video editing, text-to-video, image- and video-referenced video generation, first-frame-to-video, first-and-last-frame transitions, and video extensions using Gemini Omni 1.2 Flash (gemini-omni-1.2-flash) via the official google-genai SDK. Includes workflows for pre-processing/optimizing high-resolution or long source videos with ffmpeg, stripping audio for full sound regeneration, and handling turn-by-turn video editing and parallel execution.",
+          "installs": 3465
+        },
+        {
+          "name": "genie-4-live-world",
+          "scope": "skills/genie-4-live-world",
+          "blob": "03c7ed9205d5a5bd9adbd444b0675163a00286c5",
+          "fileCount": 1,
+          "totalBytes": 21559,
+          "author": null,
+          "description": "Use this skill when building real-time interactive world generation and simulation apps with Genie 4 (models/genie-4) over the Live Interactions API (interactions.connect via WebRTC or WebSocket), or migrating early-access raw WebRTC/WebSocket world-model prototypes to the google-genai and @google/genai SDKs. Covers ephemeral auth tokens (interactions.auth_tokens / interactions.authTokens), world_setup initialization from text and/or reference images, keyboard and action controls (user_action), mid-session prompt steering, continuous 16:9 24 fps video + 48 kHz stereo audio streaming, and session lifecycle (complete vs detach). Don't use for clip-based video generation (use gemini-omni-flash-api) or conversational voice Live API (use gemini-live-api-dev).",
+          "installs": 177
+        }
+      ]
     },
     {
-      "name": "discernment-nudge",
-      "fileCount": 2,
-      "totalBytes": 21937
+      "slug": "cloudflare/skills",
+      "repositoryId": 1113922795,
+      "commit": "a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "checkedAt": "2026-12-13T07:50:44.489Z",
+      "forks": 389,
+      "skills": [
+        {
+          "name": "agents-sdk",
+          "scope": "skills/agents-sdk",
+          "blob": "46dc611f3f7666461dbd14f5f809e82629b3bfa4",
+          "fileCount": 21,
+          "totalBytes": 50553,
+          "author": null,
+          "description": "Build, debug, or review Cloudflare Agents SDK applications using the agents package.",
+          "installs": 148820
+        },
+        {
+          "name": "artifacts",
+          "scope": "skills/artifacts",
+          "blob": "3f9e59062f9740f08a31c33cb39eb541ac664255",
+          "fileCount": 2,
+          "totalBytes": 10445,
+          "author": null,
+          "description": "Build, debug, or review code that uses Cloudflare Artifacts, Git-compatible versioned storage, from Workers, the REST API, or Git clients. Use for the env.ARTIFACTS binding, creating, forking, or importing repositories, repo-scoped tokens, and pushing commits from a Worker.",
+          "installs": 15522
+        },
+        {
+          "name": "basin",
+          "scope": "skills/basin",
+          "blob": "3f884f957e8b9e281553c77b6877e3e30e913eae",
+          "fileCount": 17,
+          "totalBytes": 56703,
+          "author": null,
+          "description": "Build and troubleshoot Cloudflare Basin analytics workflows with Basin Pipelines, Basin Catalog, and Basin SQL. Use for streaming data into R2 Iceberg tables, managing catalogs, or querying those tables; also use for requests using the former Data Platform, Pipelines, R2 Data Catalog, or R2 SQL names.",
+          "installs": 60399
+        },
+        {
+          "name": "cf-cli",
+          "scope": "skills/cf-cli",
+          "blob": "7bde54d35877e71034208741a328195d0aa926fc",
+          "fileCount": 2,
+          "totalBytes": 10375,
+          "author": null,
+          "description": "Cloudflare's official cf CLI (beta) for the public Cloudflare API and Workers projects. Use for finding and running Cloudflare commands from the terminal — sign-in and profiles, cf cli search, cf schema, cf deploy/dev/build, resource commands for DNS, zones, D1, KV, and R2 — and for choosing between cf and Wrangler in a project.",
+          "installs": 52349
+        },
+        {
+          "name": "cloudflare",
+          "scope": "skills/cloudflare",
+          "blob": "599d21c9c24ebb06725c9ad646ab2495ac49b547",
+          "fileCount": 130,
+          "totalBytes": 298506,
+          "author": null,
+          "description": "Discover and choose Cloudflare products for apps, APIs, AI agents, storage, networking, and security. Use for architecture and product selection, including when the user describes a need without naming a Cloudflare product; then find the relevant skill or documentation. Also use when a Cloudflare-proxied site shows a Cloudflare error page, a `52x` status, a 1xxx error code, or a Cloudflare `403`, to decide whether to fix Cloudflare configuration or the origin.",
+          "installs": 185283
+        },
+        {
+          "name": "cloudflare-app-bootstrap",
+          "scope": "skills/cloudflare-app-bootstrap",
+          "blob": "6700314e6d5855ccc9bab4735022bd492b82916a",
+          "fileCount": 2,
+          "totalBytes": 8982,
+          "author": null,
+          "description": "Get a Cloudflare Workers app to a working local request by connecting its bindings, secrets, and initial data, then verifying real application behavior. Use for app setup or onboarding after the project exists; use frameworks-on-cloudflare or cf-cli to create or configure the project, and wrangler or cf-cli for isolated commands.",
+          "installs": 30500
+        },
+        {
+          "name": "cloudflare-email-service",
+          "scope": "skills/cloudflare-email-service",
+          "blob": "c57d6f87311f5fe64186eadef75951d67264a159",
+          "fileCount": 7,
+          "totalBytes": 34701,
+          "author": null,
+          "description": "Implement or troubleshoot Cloudflare Email Sending and Email Routing integrations and their delivery configuration.",
+          "installs": 143284
+        },
+        {
+          "name": "cloudflare-one",
+          "scope": "skills/cloudflare-one",
+          "blob": "61493c0980fdbc39306f68d4cd4b5cc16682ad7e",
+          "fileCount": 2,
+          "totalBytes": 29295,
+          "author": null,
+          "description": "Design, configure, troubleshoot, or review Cloudflare One Zero Trust and SASE deployments. Use cloudflare-one-migrations for migration planning from other vendors. Also use when an agent, script, crawler, or other non-browser client needs to reach a webpage or API protected by Cloudflare Access.",
+          "installs": 134814
+        },
+        {
+          "name": "cloudflare-one-migrations",
+          "scope": "skills/cloudflare-one-migrations",
+          "blob": "05629c50be37106fa6dcac8e59927fd5119462a4",
+          "fileCount": 2,
+          "totalBytes": 15514,
+          "author": null,
+          "description": "Assess and plan migrations from existing VPN, SWG, or SASE platforms to Cloudflare One, including policy mapping, parity gaps, and rollout.",
+          "installs": 129939
+        },
+        {
+          "name": "durable-objects",
+          "scope": "skills/durable-objects",
+          "blob": "80fb75785e42c023cd3cdcbf5b9a9ac6909ecc25",
+          "fileCount": 5,
+          "totalBytes": 22424,
+          "author": null,
+          "description": "Build, debug, or review Cloudflare Durable Objects code for persistent state and coordination.",
+          "installs": 154118
+        },
+        {
+          "name": "flagship",
+          "scope": "skills/flagship",
+          "blob": "c95b718e30c103f8a5f1f05c29eb14d1bf7c614f",
+          "fileCount": 2,
+          "totalBytes": 11272,
+          "author": null,
+          "description": "Build, debug, or review code that uses Cloudflare Flagship feature flags from Workers, OpenFeature SDKs, the evaluation API, or Wrangler. Use for the Flagship binding, targeting rules, percentage rollouts and A/B splits, kill switches, local flag stores, and flag-related API tokens.",
+          "installs": 15877
+        },
+        {
+          "name": "frameworks-on-cloudflare",
+          "scope": "skills/frameworks-on-cloudflare",
+          "blob": "483733cd1bc49bf3f4b6058871bbb21872daee8b",
+          "fileCount": 2,
+          "totalBytes": 8860,
+          "author": null,
+          "description": "Build, migrate, and deploy web-framework applications on Cloudflare Workers. Use when a framework project such as Astro, SvelteKit, React Router, TanStack Start, Nuxt, Hono, or a React or Vue SPA targets Cloudflare, or when a framework repository contains Workers deployment configuration.",
+          "installs": 31392
+        },
+        {
+          "name": "gateway-workers",
+          "scope": "skills/gateway-workers",
+          "blob": "186698948bf711f3ca12c516e4fec6715ad14c77",
+          "fileCount": 2,
+          "totalBytes": 7486,
+          "author": null,
+          "description": "Build, debug, or review Cloudflare Workers invoked by the Forward action in Gateway HTTP policies, including the GatewayMiddleware entrypoint, Gateway types, context, and continuation.",
+          "installs": 48318
+        },
+        {
+          "name": "k2",
+          "scope": "skills/k2",
+          "blob": "b76e14b45ba918fc38ec1c70259b6453dea767fd",
+          "fileCount": 2,
+          "totalBytes": 5365,
+          "author": null,
+          "description": "Build and troubleshoot Cloudflare K2 or K2 Streams durable logs. Use for stream setup, producing from Workers or HTTP, configuring retention and inputs, and consuming through subscriptions.",
+          "installs": 60796
+        },
+        {
+          "name": "nextjs-on-cloudflare",
+          "scope": "skills/nextjs-on-cloudflare",
+          "blob": "765fd91d545f537ae99fdfac3326ecc566ec3c5f",
+          "fileCount": 2,
+          "totalBytes": 5715,
+          "author": null,
+          "description": "Build, migrate, and deploy Next.js apps on Cloudflare Workers with vinext. Use when starting a Next.js project on Cloudflare, moving an existing app to Workers, choosing between vinext and OpenNext, or setting up vinext for Workers. For setup, migration, or deployment, install vinext's upstream skills with `npx skills add cloudflare/vinext` if missing, then read and follow the applicable skill and docs.",
+          "installs": 83648
+        },
+        {
+          "name": "programmable-flow-protection",
+          "scope": "skills/programmable-flow-protection",
+          "blob": "bec3910aab92abdc84d5af68a2ad97f43a373afd",
+          "fileCount": 2,
+          "totalBytes": 10902,
+          "author": null,
+          "description": "Write, verify, test, debug, review, or deploy Cloudflare Programmable Flow Protection (PFP) programs, C compiled to eBPF that passes or drops UDP packets for Magic Transit. Use for `cf_ebpf_main`, pfp-tools, pfp-verifier errors, PCAP debugging, PFP rules, state, challenges, and parameter maps, and for custom UDP protocols, such as gaming or VoIP, that must survive spoofed floods.",
+          "installs": 4010
+        },
+        {
+          "name": "sandbox-migrate-to-next",
+          "scope": "skills/sandbox-migrate-to-next",
+          "blob": "4774e043207c2f6343ea229e7c9e9ad3f56f0186",
+          "fileCount": 2,
+          "totalBytes": 10915,
+          "author": null,
+          "description": "Migrate Cloudflare Sandbox apps from stable @cloudflare/sandbox to @cloudflare/sandbox@next (SDK 1.0 preview). Use sandbox-next for apps already on the preview.",
+          "installs": 108064
+        },
+        {
+          "name": "sandbox-next",
+          "scope": "skills/sandbox-next",
+          "blob": "07784baa807f6ceeacced7b14ae614817a591ddd",
+          "fileCount": 4,
+          "totalBytes": 12552,
+          "author": null,
+          "description": "Build or maintain Cloudflare Sandbox apps on @cloudflare/sandbox@next (SDK 1.0 preview). Use sandbox-migrate-to-next when porting a stable app.",
+          "installs": 108183
+        },
+        {
+          "name": "sandbox-stable",
+          "scope": "skills/sandbox-stable",
+          "blob": "7433dbc6cd1737926964485b26f55a57cd5ec472",
+          "fileCount": 2,
+          "totalBytes": 12295,
+          "author": null,
+          "description": "Build or maintain Cloudflare Sandbox apps on the stable @cloudflare/sandbox package. Use sandbox-next for preview apps and sandbox-migrate-to-next for stable-to-preview migrations.",
+          "installs": 109080
+        },
+        {
+          "name": "turnstile-spin",
+          "scope": "skills/turnstile-spin",
+          "blob": "7f826babb92baf1ba00731c8ecf6c1d9b116a29b",
+          "fileCount": 15,
+          "totalBytes": 96996,
+          "author": null,
+          "description": "Set up, repair, or migrate to Cloudflare Turnstile bot verification in an existing frontend and backend, including server-side Siteverify.",
+          "installs": 134168
+        },
+        {
+          "name": "web-perf",
+          "scope": "skills/web-perf",
+          "blob": "9c70b7079aef1fbac9af3669bd38d5dfb712f4b7",
+          "fileCount": 2,
+          "totalBytes": 11227,
+          "author": null,
+          "description": "Audit, diagnose, or optimize website loading and interaction performance, Core Web Vitals, and Lighthouse performance scores.",
+          "installs": 154027
+        },
+        {
+          "name": "workers-best-practices",
+          "scope": "skills/workers-best-practices",
+          "blob": "d150906f403b130b68e7e47b958c4e46fbd053f3",
+          "fileCount": 5,
+          "totalBytes": 33729,
+          "author": null,
+          "description": "Cloudflare Workers best practices for production applications. Use when writing, reviewing, or configuring Workers.",
+          "installs": 172783
+        },
+        {
+          "name": "workers-development",
+          "scope": "skills/workers-development",
+          "blob": "0c748f7dc1947caf6fde5e1b6db833854594136e",
+          "fileCount": 2,
+          "totalBytes": 5705,
+          "author": null,
+          "description": "Run, inspect, and debug Cloudflare Workers during local development with cf dev, wrangler dev, or the Cloudflare Vite plugin, using Local Explorer to read and seed binding data and query local traces and logs. Also routes production debugging to Workers observability. Use for debugging requests whether or not the project uses Wrangler.",
+          "installs": 31365
+        },
+        {
+          "name": "workers-profiling",
+          "scope": "skills/workers-profiling",
+          "blob": "792be905e836a3a892200f2c9f5a3ecbdc710314",
+          "fileCount": 2,
+          "totalBytes": 5012,
+          "author": null,
+          "description": "Profile or debug CPU usage and memory allocation in deployed Cloudflare Workers and Durable Objects. Then use this information to optimize your code.",
+          "installs": 52853
+        },
+        {
+          "name": "wrangler",
+          "scope": "skills/wrangler",
+          "blob": "d5cef1c15fd2434202c33f071cf502b5d69b141d",
+          "fileCount": 2,
+          "totalBytes": 14594,
+          "author": null,
+          "description": "Run or troubleshoot Wrangler CLI commands in projects that have a wrangler.jsonc, wrangler.json, or wrangler.toml file, including local development, Previews, deployment, and resource management. For new projects and projects without a Wrangler configuration file, use the cf CLI instead.",
+          "installs": 175464
+        }
+      ]
     },
     {
-      "name": "doc-coauthoring",
-      "fileCount": 1,
-      "totalBytes": 15815
+      "slug": "supabase/agent-skills",
+      "repositoryId": 1135501937,
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "checkedAt": "2026-12-13T07:50:45.924Z",
+      "forks": 301,
+      "skills": [
+        {
+          "name": "supabase",
+          "scope": "skills/supabase",
+          "blob": "66093e0a0f8d9268094c1a4b38c04419b787ca89",
+          "fileCount": 4,
+          "totalBytes": 24146,
+          "author": "supabase",
+          "description": "Use when doing ANY task involving Supabase. Triggers: Supabase products (Database, Auth, Edge Functions, Realtime, Storage, Vectors, Cron, Queues); client libraries and SSR integrations (supabase-js, @supabase/ssr) in Next.js, React, SvelteKit, Astro, Remix; auth issues (login, logout, sessions, JWT, cookies, getSession, getUser, getClaims, RLS); Supabase CLI or MCP server; schema changes, migrations, declarative schemas, security audits, Postgres extensions (pg_graphql, pg_cron, pg_vector); debugging and troubleshooting errors or unexpected behavior on Supabase projects (HTTP errors, Postgres errors, RLS surprises, permission denied, schema cache issues, timeouts, Edge Function crashes, Realtime drops, Storage failures) and reading or querying logs (Logs Explorer, ClickHouse).",
+          "installs": 389751
+        },
+        {
+          "name": "supabase-postgres-best-practices",
+          "scope": "skills/supabase-postgres-best-practices",
+          "blob": "6400792389dfcc82c81953054e546bd72ebcd259",
+          "fileCount": 36,
+          "totalBytes": 62007,
+          "author": "supabase",
+          "description": "Postgres best practices maintained by Supabase, for Postgres running anywhere. Load this skill BEFORE writing or changing anything that lives in a Postgres database: creating or altering tables and columns (including choosing column types), schema design, migrations and declarative schema files, RLS policies and the tests that verify them, indexes, triggers, database functions, queues and scheduled jobs (pg_cron, pgmq), vector/semantic search (pgvector), and restoring dumps (pg_restore) or importing data. Also load it when diagnosing slow queries, high CPU, timeouts, EXPLAIN plans, connection exhaustion, locking, bloat, or rows visible to the wrong user or tenant. This is not just a performance guide — schema, migration, security, and SQL authoring tasks need these rules too, even for a one-column change or a single query.",
+          "installs": 518726
+        }
+      ]
     },
     {
-      "name": "docx",
-      "fileCount": 61,
-      "totalBytes": 1166158
-    },
-    {
-      "name": "frontend-design",
-      "fileCount": 2,
-      "totalBytes": 19564
-    },
-    {
-      "name": "internal-comms",
-      "fileCount": 6,
-      "totalBytes": 22393
-    },
-    {
-      "name": "mcp-builder",
-      "fileCount": 11,
-      "totalBytes": 159159
-    },
-    {
-      "name": "pdf",
-      "fileCount": 12,
-      "totalBytes": 68603
-    },
-    {
-      "name": "pptx",
-      "fileCount": 58,
-      "totalBytes": 1199661
-    },
-    {
-      "name": "skill-creator",
-      "fileCount": 18,
-      "totalBytes": 224992
-    },
-    {
-      "name": "slack-gif-creator",
-      "fileCount": 7,
-      "totalBytes": 43697
-    },
-    {
-      "name": "theme-factory",
-      "fileCount": 13,
-      "totalBytes": 144094
-    },
-    {
-      "name": "web-artifacts-builder",
-      "fileCount": 5,
-      "totalBytes": 45840
-    },
-    {
-      "name": "webapp-testing",
-      "fileCount": 6,
-      "totalBytes": 22394
-    },
-    {
-      "name": "xlsx",
-      "fileCount": 53,
-      "totalBytes": 1164621
+      "slug": "expo/skills",
+      "repositoryId": 1106846196,
+      "commit": "6ec5639dbb9c75b2e5ee89ff7f0b2c1c0bae9f1f",
+      "checkedAt": "2026-12-13T07:50:49.845Z",
+      "forks": 298,
+      "skills": [
+        {
+          "name": "eas-app-stores",
+          "scope": "plugins/expo/skills/eas-app-stores",
+          "blob": "0361e4cce56893b942fa3673adead07d80a3a339",
+          "fileCount": 9,
+          "totalBytes": 75077,
+          "author": null,
+          "description": "Build and submit iOS and Android apps with EAS to TestFlight, the App Store, or Google Play. Supports Expo and other React Native projects, plus existing native apps. Use for eas.json setup, release pipelines, signing, app versions and build numbers, store submissions, and listing metadata. For Expo websites and API routes, use eas-hosting; for adding React Native screens to a native app, use expo-brownfield.",
+          "installs": 33257
+        },
+        {
+          "name": "eas-hosting",
+          "scope": "plugins/expo/skills/eas-hosting",
+          "blob": "b216bfe58ba1d426607eb25c3f31a835d640bb57",
+          "fileCount": 2,
+          "totalBytes": 12213,
+          "author": null,
+          "description": "Deploy Expo websites and Expo Router API routes to EAS Hosting - export the web bundle, deploy to production or PR preview URLs, manage environment secrets and custom domains, and work within the Cloudflare Workers runtime. Also covers authoring API routes (+api.ts handlers, HTTP methods, request handling, CORS). Use when deploying an Expo web app or API routes, setting up EAS Hosting, or configuring hosting environments and domains. Not for native builds or store releases - use the eas-app-stores skill for those.",
+          "installs": 27530
+        },
+        {
+          "name": "eas-observe",
+          "scope": "plugins/expo/skills/eas-observe",
+          "blob": "f3417971f7015988a8cf1f629b6bea0382f5d170",
+          "fileCount": 7,
+          "totalBytes": 87658,
+          "author": null,
+          "description": "Use for anything related to EAS Observe - adding `expo-observe` to an Expo project (ObserveRoot/AppMetricsRoot, markInteractive, useObserve, ObserveInteractiveMarker, the Expo Router / React Navigation integrations for per-route metrics, the expo-image and Reanimated integrations, `Observe.logEvent` events, error reporting via ObserveErrorBoundary and `Observe.reportError`, native crashes, source map and iOS dSYM upload for symbolication, network traces, and config such as sampleRate, errorSampleRate and networkTraces), querying via the EAS CLI (`eas observe:metrics-summary`, `observe:metrics`, `observe:routes`, `observe:events`, `observe:session`, `observe:versions`, `observe:errors`, `observe:traces`, `observe:trace`, `observe:event`) or the Expo MCP `observe_*` tools, interpreting the results (cold/warm launch, TTR, TTI, navigation TTR, update download, and the TTI frameRate/device/network params for slow startups), or shipping an Observe integration inside a third-party package.",
+          "installs": 27592
+        },
+        {
+          "name": "eas-simulator",
+          "scope": "plugins/expo/skills/eas-simulator",
+          "blob": "1b7ad1b7198a945e2886c6cbb604a054f33d239d",
+          "fileCount": 11,
+          "totalBytes": 105369,
+          "author": null,
+          "description": "Run, control, and inspect apps on remote iOS simulators or Android emulators with Expo Simulators (EAS Simulator). Read before using eas simulator commands. Use to run a build, drive an app, take screenshots, share a preview, or inspect an existing session for app logs, crash reports, HTTP requests, or HAR files. Use for cloud or headless environments that lack the requested simulator. On macOS, use for remote or shareable sessions, an iOS version that is unavailable locally, or a requested remote agent workflow. Local simulators, physical devices, web previews, and EAS Build or Update use other workflows.",
+          "installs": 29359
+        },
+        {
+          "name": "eas-update",
+          "scope": "plugins/expo/skills/eas-update",
+          "blob": "394f05050ea8666a8ee54042dff1db167b1686d0",
+          "fileCount": 2,
+          "totalBytes": 11087,
+          "author": null,
+          "description": "Configure and use EAS Update for over-the-air JavaScript and asset updates with expo-updates and EAS CLI. Use when setting up OTA updates, configuring branches/channels/runtime versions, publishing to preview/staging/production, testing updates, or debugging why an installed build still shows old code. Load for TestFlight, preview, or production updates that do not appear, including questions about cold launches or reopening the app. Not for update health metrics; use eas-update-insights for adoption, crashes, and rollout monitoring.",
+          "installs": 19743
+        },
+        {
+          "name": "eas-update-insights",
+          "scope": "plugins/expo/skills/eas-update-insights",
+          "blob": "c1a13d9ebb3252a6852bb5c9fe50ce800b91b8a3",
+          "fileCount": 4,
+          "totalBytes": 18565,
+          "author": null,
+          "description": "Check the health of published EAS Update: crash rates, install/launch counts, unique users, payload size, and the split between embedded and OTA users per channel. Use when the user asks how an update is performing, whether a rollout is healthy, how many users are on the embedded build vs OTA, or wants to gate CI on update health.",
+          "installs": 45399
+        },
+        {
+          "name": "eas-workflows",
+          "scope": "plugins/expo/skills/eas-workflows",
+          "blob": "520d85299beacc93ec2a59964bd2e8887996410e",
+          "fileCount": 4,
+          "totalBytes": 8454,
+          "author": null,
+          "description": "Helps understand and write EAS workflow YAML files for Expo projects. Use this skill when the user asks about CI/CD or workflows in an Expo or EAS context, mentions .eas/workflows/, or wants help with EAS build pipelines or deployment automation.",
+          "installs": 31183
+        },
+        {
+          "name": "expo-animation",
+          "scope": "plugins/expo/skills/expo-animation",
+          "blob": "4fd970800ec372cbd926d80481d30d0eefc61a18",
+          "fileCount": 4,
+          "totalBytes": 37265,
+          "author": null,
+          "description": "Build animations in React Native and Expo, making the decisions in the order that determines whether they feel right — should it animate, which thread it runs on, which properties, spring or timing, how the gesture hands off, how it degrades. Writes the implementation with Reanimated, Gesture Handler, Expo Router and expo-haptics. Use when animating anything in an Expo app, adding gestures, sheets, screen transitions, press feedback or haptics, or fixing motion that stutters on device. For web animation use `animate`.",
+          "installs": 26234
+        },
+        {
+          "name": "expo-app-clip",
+          "scope": "plugins/expo/skills/expo-app-clip",
+          "blob": "f34eca38d812bb8b55f6af54e92f40bfd754c229",
+          "fileCount": 3,
+          "totalBytes": 12713,
+          "author": null,
+          "description": "Add an iOS App Clip target to an Expo app. Use when the user mentions App Clip, AASA, apple-app-site-association, appclips, smart app banner, or wants to ship a lightweight iOS Clip invoked from a URL alongside their parent app.",
+          "installs": 28100
+        },
+        {
+          "name": "expo-brownfield",
+          "scope": "plugins/expo/skills/expo-brownfield",
+          "blob": "5129d01e2701a6b01b9cee00af5fb887b63e57d9",
+          "fileCount": 8,
+          "totalBytes": 82462,
+          "author": null,
+          "description": "Integrate Expo and React Native into an existing native iOS or Android app. Use for brownfield, embedding a React Native screen in SwiftUI/UIKit or Kotlin, or AAR/XCFramework packaging. Covers isolated and integrated approaches. For building or distributing a purely native app with EAS, use eas-app-stores.",
+          "installs": 36113
+        },
+        {
+          "name": "expo-data-fetching",
+          "scope": "plugins/expo/skills/expo-data-fetching",
+          "blob": "19c214e95dd7e061f39d0ee38970e683d5e2a967",
+          "fileCount": 4,
+          "totalBytes": 25454,
+          "author": null,
+          "description": "Implement or debug data fetching in Expo apps. Use for fetch API calls, React Query, SWR, authenticated requests, caching, retries, offline support, loading and error states, or Expo Router data loaders (useLoaderData).",
+          "installs": 40054
+        },
+        {
+          "name": "expo-design-system",
+          "scope": "plugins/expo/skills/expo-design-system",
+          "blob": "dd3da25db22e56b5884b7813d5246f08d39b6f2e",
+          "fileCount": 4,
+          "totalBytes": 36532,
+          "author": null,
+          "description": "Create or extend an Expo app's theme, design tokens, and reusable component conventions. Use for inconsistent styling, generic or AI-generated screens, component libraries, or audits of hardcoded colors, spacing, and fonts. Works with existing NativeWind, Tamagui, Restyle, and Unistyles systems. For platform styling and native controls, use expo-native-ui; for new app folder layouts, use expo-project-structure.",
+          "installs": 27623
+        },
+        {
+          "name": "expo-dev-client",
+          "scope": "plugins/expo/skills/expo-dev-client",
+          "blob": "7382db35efcf2d388a2d47ceae62dcddadb36921",
+          "fileCount": 2,
+          "totalBytes": 6722,
+          "author": null,
+          "description": "Build and distribute Expo development clients locally or via TestFlight for internal testing. For production TestFlight releases and store submission, use the eas-app-stores skill.",
+          "installs": 82882
+        },
+        {
+          "name": "expo-dom",
+          "scope": "plugins/expo/skills/expo-dom",
+          "blob": "27a3ab457a938091cf9d3cdbb1422b83d5794ebb",
+          "fileCount": 2,
+          "totalBytes": 10896,
+          "author": null,
+          "description": "Use Expo DOM components to run web code in a webview on native and as-is on web. Migrate web code to native incrementally. For the end-to-end migration of a whole web app, use the expo-web-to-native skill.",
+          "installs": 29449
+        },
+        {
+          "name": "expo-examples",
+          "scope": "plugins/expo/skills/expo-examples",
+          "blob": "977c588e0e83c4d3a5b66ad61cc27c01e7d3b8fe",
+          "fileCount": 3,
+          "totalBytes": 11978,
+          "author": null,
+          "description": "Expo's official example projects - the expo/examples repo of ~70 `with-*` integrations (Stripe, Clerk, Supabase, OpenAI, maps, Reanimated, SQLite, Skia, NativeWind, and more). Use when integrating a third-party library or service into an existing Expo app and you want the canonical, version-matched pattern to adapt, or when scaffolding a new project from one with the agent CLI's `new --example`.",
+          "installs": 36865
+        },
+        {
+          "name": "expo-module",
+          "scope": "plugins/expo/skills/expo-module",
+          "blob": "6787eca48745d70a122cfc657a535d91e3a5e62f",
+          "fileCount": 8,
+          "totalBytes": 34207,
+          "author": null,
+          "description": "Guide for creating and writing Expo native modules and views using the Expo Modules API (Swift, Kotlin, TypeScript). Covers module definition DSL, native views, shared objects, config plugins, lifecycle hooks, autolinking, and type system. Use when building or modifying native modules for Expo. Not for migrating an existing Swift module from the definition DSL to the Expo Modules API 2.0 macros; use expo-migrate-module (from the expo-experiments plugin) for that.",
+          "installs": 56053
+        },
+        {
+          "name": "expo-native-ui",
+          "scope": "plugins/expo/skills/expo-native-ui",
+          "blob": "8d18f89a9f9074f9c24809cb6f5d29ab6676f635",
+          "fileCount": 9,
+          "totalBytes": 56381,
+          "author": null,
+          "description": "Build beautiful, native-feeling Expo screens. Covers Apple HIG styling, semantic colors, native controls, SF Symbols, media, visual effects, gradients, storage, and responsive layout. For routing and navigation, use the expo-router skill; for motion and animation, use the expo-animation skill.",
+          "installs": 46232
+        },
+        {
+          "name": "expo-overview",
+          "scope": "plugins/expo/skills/expo-overview",
+          "blob": "4cc7ab33771fc11df823deb08ae2f34e4a198c13",
+          "fileCount": 3,
+          "totalBytes": 13133,
+          "author": null,
+          "description": "Entry point for Expo and EAS tasks. Load first when the request mentions Expo, EAS, Expo Go, or an expo-* package, or the project has an expo dependency. Identify the goal, apply shared SDK and setup rules, and select the relevant skill. Includes fully specified tasks; excludes React Native projects without Expo or EAS signals.",
+          "installs": 25541
+        },
+        {
+          "name": "expo-project-structure",
+          "scope": "plugins/expo/skills/expo-project-structure",
+          "blob": "6bd07379e3dd3516c0f692cc328f154dca1e1c18",
+          "fileCount": 2,
+          "totalBytes": 7268,
+          "author": null,
+          "description": "Folder structure for a new Expo app. Use when scaffolding or laying out a new Expo project with Expo Router, or deciding where a file should live in one. For new projects only — never restructure an existing app to match.",
+          "installs": 31796
+        },
+        {
+          "name": "expo-router",
+          "scope": "plugins/expo/skills/expo-router",
+          "blob": "37e6df8e7d046b2cd0ef0c29addf1ffe3e762704",
+          "fileCount": 8,
+          "totalBytes": 50461,
+          "author": null,
+          "description": "Navigation and routing for Expo Router. Covers file-based routes, groups and dynamic routes, folder organization, Link with previews and context menus, native Stack, page titles, modals and form sheets, NativeTabs, headers and toolbars, and header search bars.",
+          "installs": 39781
+        },
+        {
+          "name": "expo-ui",
+          "scope": "plugins/expo/skills/expo-ui",
+          "blob": "b533c3b5cbe791b3523000e3b21bf7164853e6de",
+          "fileCount": 7,
+          "totalBytes": 32062,
+          "author": null,
+          "description": "Build native UI with the @expo/ui package: real SwiftUI on iOS and Jetpack Compose on Android. Default to @expo/ui for sheets (BottomSheet), pickers, sliders, toggles, menus, and grouped-form sections — do NOT reach for Reanimated, @gorhom/bottom-sheet, or RN built-in Picker/Switch; use @expo/ui instead. Fall back to RN built-ins only when @expo/ui is missing the component. NOTE: @expo/ui List renders native grouped rows like an iOS Settings screen — it is NOT a virtualized list; use FlatList/FlashList for large datasets. Covers universal components (Host, Column, Row, Button, Text, List, BottomSheet, FieldGroup, Switch, Slider, Picker, Menu), drop-in replacements for RN community libraries, and platform-specific SwiftUI/Jetpack Compose trees. Not for Expo Router navigation, Reanimated, or data fetching.",
+          "installs": 43952
+        },
+        {
+          "name": "expo-upgrade",
+          "scope": "plugins/expo/skills/expo-upgrade",
+          "blob": "fb75e458c7f6df417209b7bab2adb8d0f83dbda5",
+          "fileCount": 12,
+          "totalBytes": 47499,
+          "author": null,
+          "description": "Guidelines for upgrading Expo SDK versions and fixing dependency issues",
+          "installs": 39829
+        },
+        {
+          "name": "expo-web-to-native",
+          "scope": "plugins/expo/skills/expo-web-to-native",
+          "blob": "fba45c0f6a4d164670118f48327c13cfd29f3be5",
+          "fileCount": 6,
+          "totalBytes": 33708,
+          "author": null,
+          "description": "Migrate an existing web React app to a native iOS/Android app with Expo. Use when the user wants to turn a website into a mobile app, port a Next.js/Vite/CRA React codebase to React Native, reuse web code on native incrementally, or asks how web idioms (the DOM, CSS, React Router, localStorage, window) map to native. This is the end-to-end migration guide; use the `expo-dom` skill for the DOM-component mechanism itself.",
+          "installs": 28186
+        }
+      ]
     }
   ]
 }

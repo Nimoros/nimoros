@@ -259,6 +259,28 @@ END
 $explorer_privacy$;
 -- END explorer-only migration
 
+-- BEGIN ratings-only migration
+CREATE TABLE IF NOT EXISTS nimoros.skill_ratings (
+  skill text NOT NULL,
+  workspace text NOT NULL REFERENCES nimoros.workspaces(id) ON DELETE CASCADE,
+  rating smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  PRIMARY KEY (skill, workspace)
+);
+CREATE INDEX IF NOT EXISTS skill_ratings_workspace ON nimoros.skill_ratings(workspace);
+
+-- The API returns aggregates and the requesting workspace's own vote only.
+REVOKE ALL ON TABLE nimoros.skill_ratings FROM PUBLIC;
+DO $ratings_privacy$
+DECLARE
+  api_role text;
+BEGIN
+  FOR api_role IN SELECT rolname FROM pg_catalog.pg_roles WHERE rolname IN ('anon', 'authenticated') LOOP
+    EXECUTE format('REVOKE ALL ON TABLE nimoros.skill_ratings FROM %I', api_role);
+  END LOOP;
+END
+$ratings_privacy$;
+-- END ratings-only migration
+
 REVOKE ALL ON ALL TABLES IN SCHEMA nimoros FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA nimoros FROM PUBLIC;
 DO $privacy$

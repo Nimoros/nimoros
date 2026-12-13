@@ -170,7 +170,8 @@ export default function Docs() {
 
             <section id="explorer" tabIndex={-1}>
               <h2>Public explorer</h2>
-              <p>Browse the <Link href="/explore">skill directory</Link> to read a skill on GitHub. Choose <strong>Inspect</strong> to open that exact revision and directory in your workspace.</p>
+              <p>Browse <Link href="/explore">global skills</Link> by name, author, description or publisher. Open <strong>Details</strong> to see the original description, source revision and exact counts. Installs come from skills.sh. GitHub forks cover the entire repository.</p>
+              <p>Select <strong>Rate</strong> to give a skill one to five stars. Each workspace can change or remove its vote. Only the average and vote count are public. Choose <strong>Inspect</strong> to review the listed revision and folder in your workspace.</p>
               <p>Open a saved GitHub inspection and choose <strong>Preview public snapshot</strong>. Review the exact fields, check the consent box, and choose <strong>Confirm publication</strong>. The server verifies public access to the repository and commit before publication.</p>
               <p>The public ruleset describes observed access and coverage. Each snapshot has its own commit, evidence references, comparison history and badge. To remove it from the explorer and disable the badge, return to the workspace report and choose <strong>Withdraw snapshot</strong>.</p>
               <Link className="doc-link" href="/explore#published-snapshots">Search public snapshots <ArrowRight size={15} aria-hidden="true" /></Link>
@@ -197,7 +198,8 @@ export default function Docs() {
             <section id="privacy" tabIndex={-1}>
               <h2>Privacy and troubleshooting</h2>
               <p>The worker consumes source as text. {brand.name} redacts string literals and displays URL origins and path shapes. Environment files and keystores are excluded from the inventory.</p>
-              <p>For a missing ref or skill directory, check the spelling against the selected commit. For GitHub rate limits, retry after the reset or configure the server-side GitHub token. Open the original JSON again if an in-memory report expires when the page is reloaded.</p>
+              <p>For a missing ref or skill directory, check the spelling against the selected commit. If GitHub limits API requests, try a pinned skill in <Link href="/explore">Explore</Link>, <Link href="/analyze">upload a ZIP</Link>, or retry at the time shown. Server operators can set <code>GITHUB_TOKEN</code> for higher API limits on workspace inspections.</p>
+              <p>Open the original JSON again if an in-memory report expires when the page is reloaded.</p>
               <p>Overview counts unique saved inspections and active projects. Open findings use the newest report in each project scope and exclude resolved decisions for the same evidence. Trends use saved report dates. Activity records workspace actions.</p>
             </section>
 

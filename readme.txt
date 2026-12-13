@@ -72,9 +72,12 @@ Workspace and examples
 - GitHub App settings are on /app/integrations. Pull request checks use the
   base revision's policy and attach results to the inspected head commit.
   The reusable GitHub Actions workflow also produces a SARIF artifact.
-- /explore checks anthropics/skills on GitHub. Search by name, check file
-  counts and sizes, read the source, or inspect the exact listed commit.
-  Use npm run explore:refresh to update the saved copy for GitHub outages.
+- /explore searches public GitHub skill collections. Compare descriptions,
+  authors, skills.sh installs, repository forks and workspace ratings.
+  Choose Inspect to scan a pinned skill directly from its public archive.
+  Use npm run explore:refresh to update the saved index for GitHub outages.
+  Existing PostgreSQL installations can add ratings with
+  npm run db:migrate -- --ratings-only and verify with npm run db:check.
 - /explore also lists explicitly published GitHub snapshots. Open a saved
   repository report, preview its public fields, and confirm publication.
   Each public detail links to the exact commit, with a timeline, evidence

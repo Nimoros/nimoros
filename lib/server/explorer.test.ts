@@ -37,11 +37,22 @@ const blob = (path: string, size?: number, mode = "100644") => ({ type: "blob", 
 test("the GitHub directory pins both links and counts regular files only in roots with a SKILL.md", async t => {
   const urls: string[] = [];
   t.mock.method(globalThis, "fetch", async (input: RequestInfo, init: RequestInit) => {
-    urls.push(String(input));
     assert.equal(new Headers(init.headers).has("authorization"), false);
     assert.equal(init.redirect, "error");
     assert.ok(init.signal);
-    if (urls.length === 1) return Response.json(head);
+    const url = String(input);
+    if (url.startsWith("https://raw.githubusercontent.com/")) {
+      assert.ok(url.includes(`/${revision}/skills/`));
+      return new Response("---\ndescription: Read this skill.\nmetadata:\n  author: Team\n---");
+    }
+    if (url.startsWith("https://skills.sh/")) return Response.json({ skills: [
+      { source: "wrong/skills", skillId: "alpha", id: "wrong/skills/alpha", installs: 1000 },
+      { source: "anthropics/skills", skillId: "alpha", id: "anthropics/skills/alpha", installs: 0 },
+      { source: "anthropics/skills", skillId: "beta", id: "anthropics/skills/beta", installs: -1 },
+    ] });
+    if (url.endsWith("/anthropics/skills")) return Response.json({ full_name: "anthropics/skills", forks_count: 10 });
+    urls.push(url);
+    if (url.endsWith("/commits/main")) return Response.json(head);
     return Response.json({ sha: treeHash, truncated: false, tree: [
       blob("skills/beta/images/file.png"),
       blob("skills/beta/SKILL.md", 6),
@@ -53,13 +64,17 @@ test("the GitHub directory pins both links and counts regular files only in root
       blob("examples/demo/SKILL.md", 18),
     ] });
   });
-  const directory = await readSkillDirectory();
+  const directory = await readSkillDirectory(["anthropics/skills"]);
   assert.deepEqual(urls, [
     "https://api.github.com/repos/anthropics/skills/commits/main",
     `https://api.github.com/repos/anthropics/skills/git/trees/${treeHash}?recursive=1`,
   ]);
-  assert.equal(directory.source, "github");
-  assert.equal(directory.commit, revision);
+  assert.deepEqual(directory.saved, []);
+  assert.equal(directory.skills[0].commit, revision);
+  assert.deepEqual(directory.skills.map(s => s.installs), [0, null]);
+  assert.equal(directory.skills[0].forks, 10);
+  assert.equal(directory.skills[0].author, "Team");
+  assert.equal(directory.skills[0].description, "Read this skill.");
   assert.deepEqual(directory.skills.map(s => [s.name, s.fileCount, s.totalBytes]), [["alpha", 2, 17], ["beta", 2, null]]);
   const skill = directory.skills[0];
   assert.equal(skill.sourceUrl, `https://github.com/anthropics/skills/blob/${revision}/skills/alpha/SKILL.md`);
@@ -73,15 +88,15 @@ test("the GitHub directory pins both links and counts regular files only in root
 test("the directory marks a saved revision on upstream failure and rejects unsafe or incomplete updates", async t => {
   const file = blob("skills/one/SKILL.md", 20);
   const valid = { sha: treeHash, truncated: false, tree: [file] };
-  let tree = new Response(null, { status: 429 });
+  let tree = new Response(null, { status: 503 });
   t.mock.method(globalThis, "fetch", async (input: RequestInfo) =>
     String(input).includes("/commits/") ? Response.json(head) : tree);
-  const saved = await readSkillDirectory();
-  assert.equal(saved.source, "bundled");
-  assert.equal(saved.commit, bundled.commit);
+  const saved = await readSkillDirectory(["anthropics/skills", "openai/skills"]);
+  assert.deepEqual(saved.saved, ["anthropics/skills", "openai/skills"]);
   assert.ok(saved.skills.length);
-  assert.deepEqual(saved.skills.map(({ name, fileCount, totalBytes }) => ({ name, fileCount, totalBytes })), bundled.skills);
-  assert.ok(saved.skills.every(skill => skill.sourceUrl.includes(`/blob/${bundled.commit}/`)));
+  assert.equal(saved.skills.length, bundled.collections.filter(c => saved.saved.some(slug => slug === c.slug)).flatMap(c => c.skills).length);
+  assert.ok(saved.skills.every(skill => skill.sourceUrl.includes(`/blob/${skill.commit}/`)));
+  assert.equal(new Set(saved.skills.map(skill => skill.key)).size, saved.skills.length);
   await assert.rejects(fetchSkillIndex("../other"), /full 40-character commit/);
   await assert.rejects(fetchSkillIndex("d".repeat(40)), /requested commit/);
   for (const invalid of [
@@ -92,4 +107,32 @@ test("the directory marks a saved revision on upstream failure and rejects unsaf
     tree = Response.json(invalid);
     await assert.rejects(fetchSkillIndex());
   }
+});
+
+test("an unchanged commit reuses its verified files and a GitHub outage still allows exact skill installs to refresh", async t => {
+  const saved = bundled.collections.find(c => c.slug === "supabase/agent-skills")!;
+  const name = saved.skills[0].name;
+  const calls: string[] = [];
+  let offline = false;
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo) => {
+    const url = String(input);
+    calls.push(url);
+    if (url.startsWith("https://skills.sh/api/search?")) return Response.json({ skills: [
+      { source: saved.slug, skillId: name, id: saved.slug + "/" + name, installs: 512 },
+    ] });
+    if (offline) return new Response(null, { status: 503 });
+    if (url.endsWith("/commits/main")) return Response.json({ ...head, sha: saved.commit });
+    return Response.json({ full_name: saved.slug, forks_count: 22 });
+  });
+  const live = await readSkillDirectory(["supabase/agent-skills"]);
+  assert.deepEqual(live.saved, []);
+  assert.equal(live.skills[0].description, saved.skills[0].description);
+  assert.equal(live.skills[0].repositoryId, saved.repositoryId);
+  assert.equal(live.skills[0].forks, 22);
+  assert.equal(calls.length, 3);
+  offline = true;
+  const fallback = await readSkillDirectory(["supabase/agent-skills"]);
+  assert.deepEqual(fallback.saved, [saved.slug]);
+  assert.equal(fallback.skills[0].installs, 512);
+  assert.equal(fallback.skills[0].forks, saved.forks);
 });

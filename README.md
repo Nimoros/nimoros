@@ -107,10 +107,9 @@ run `npm run db:migrate -- --features-only`, then `npm run db:check`. This creat
 tables and indexes and restricts public API access to those tables. It leaves existing workspace
 reports and the Explorer schema untouched.
 
-For an existing PostgreSQL workspace that lacks the Explorer tables, run
-`npm run db:migrate -- --explorer-only`, then `npm run db:check`.
-The source directory at `/explore` is bundled with the app. Published
-inspection snapshots are served from the database. [Explorer guide](docs/public-explorer.md)
+For an existing PostgreSQL workspace missing publication tables, run
+`npm run db:migrate -- --explorer-only`. To add the skill rating table, run
+`npm run db:migrate -- --ratings-only`. Verify the schema with `npm run db:check`.
 
 SQLite applies additive schema updates when opened. Back up the closed
 SQLite database or use SQLite's online backup before migration. Back up a
@@ -162,7 +161,9 @@ Future work includes private repository acquisition, broader data flow, MCP inte
 
 ## Public skill explorer
 
-The [skill directory](docs/public-explorer.md) reads the public GitHub tree of `anthropics/skills`. Search by name, open the original `SKILL.md`, or select **Inspect** to prefill the repository, commit, and skill directory. If GitHub cannot refresh the list, Explore labels the saved revision.
+The [global skill directory](docs/public-explorer.md) combines public GitHub collections, descriptions and declared authors from pinned `SKILL.md` files, per-skill installs from skills.sh, and GitHub repository fork counts. Filter by publisher or sort by installs, forks, name or workspace ratings. Each workspace has one editable vote per skill. Public averages are separate from inspection results.
+
+**Inspect** downloads the exact indexed public archive without using REST API quota for a verified directory pin. Other inspections can use the server-only `GITHUB_TOKEN`. If GitHub limits requests, the inspector shows the reset time when available. Explore labels saved revisions when it cannot refresh a collection.
 
 Open `/explore` to search published snapshots or compare two published commits from one repository and skill directory. Open **Public sharing** on an owned, completed GitHub report. **Preview public snapshot** fetches the exact commit anonymously and scans it again with the public ruleset. Review the JSON, check the consent box, and choose **Confirm publication** before the preview expires in ten minutes. A confirmation verifies repository visibility, identity and commit again.
 

@@ -8,6 +8,8 @@ import type { Project } from "../model";
 import { parseRepositoryInput, parseRepositoryScope } from "../repository";
 import { isRecord, readBytes, WorkspaceError } from "./http";
 import { archiveManifest } from "./archive-manifest";
+import { githubApiFetch } from "./github-quota";
+import directoryIndex from "../data/public-skill-directory.json";
 
 const apiOrigin = "https://api.github.com";
 const archiveOrigin = "https://codeload.github.com";
@@ -18,8 +20,10 @@ export type RepositorySource = SourceFiles & { project: Project & { repository: 
 
 async function githubRequest(url: string | URL, signal: AbortSignal, options: RequestInit = {}) {
   try {
-    return await fetch(url, { cache: "no-store", redirect: "error", ...options, signal });
+    const init: RequestInit = { cache: "no-store", redirect: "error", ...options, signal };
+    return new URL(url).origin === apiOrigin ? await githubApiFetch(url, init) : await fetch(url, init);
   } catch (error) {
+    if (error instanceof WorkspaceError) throw error;
     if (signal.aborted && signal.reason instanceof Error && signal.reason.name === "TimeoutError") {
       throw new WorkspaceError("GitHub took too long to respond. Try the inspection again.", 504);
     }
@@ -39,7 +43,7 @@ function checkResponse(response: Response, missing: string) {
   throw new WorkspaceError("GitHub could not provide the repository contents. Try again.", 502);
 }
 
-export async function readRepositoryArchive(compressed: Buffer, scope = ""): Promise<SourceFiles & { manifestDigest?: string }> {
+export async function readRepositoryArchive(compressed: Buffer, scope = "", expectedRoot?: string): Promise<SourceFiles & { manifestDigest?: string }> {
   let expanded: Buffer;
   try {
     expanded = gunzipSync(compressed, { maxOutputLength: expandedLimit });
@@ -63,6 +67,7 @@ export async function readRepositoryArchive(compressed: Buffer, scope = ""): Pro
   const metadata: Pick<SourceFiles, "manifest" | "skill" | "packageMetadata"> = {};
   const excludedFiles: string[] = [];
   let foundScope = !scope;
+  let mismatchedRoot = false;
   const manifest = archiveManifest(scope);
 
   function skip(path: string) {
@@ -72,8 +77,13 @@ export async function readRepositoryArchive(compressed: Buffer, scope = ""): Pro
 
   await new Promise<void>((resolve, reject) => {
     const parser = new Parser({ strict: true, onReadEntry(entry) {
-      manifest.observe(entry);
       const parts = entry.path.split("/");
+      if (expectedRoot && parts[0] !== expectedRoot) {
+        mismatchedRoot = true;
+        entry.resume();
+        return;
+      }
+      manifest.observe(entry);
       const path = parts.slice(1).join("/").replace(/\/$/, "");
       if (!safeSourcePath(entry.path.replace(/\/$/, "")) || !safeSourcePath(path) ||
         (scope && path !== scope && !path.startsWith(scope + "/")) || paths.has(path)) {
@@ -129,6 +139,7 @@ export async function readRepositoryArchive(compressed: Buffer, scope = ""): Pro
     parser.end(expanded);
   });
 
+  if (mismatchedRoot) throw new WorkspaceError("The archive does not match the requested commit.", 502);
   if (!foundScope) throw new WorkspaceError("This skill directory was not found at the selected commit.", 404);
   if (omitted) limits.push(`${omitted} supported files exceeded the ${fileLimit}-file or 10 MB cumulative source limit.`);
   if (unsupported > unsupportedFiles.length) limits.push(`${unsupported - unsupportedFiles.length} additional skipped files are outside the displayed list.`);
@@ -177,11 +188,42 @@ export async function describeRepository(value: string, requestSignal: AbortSign
   return (await repositoryDetails(value, "", signal)).project;
 }
 
+// The public directory already verified the repository ID, exact commit and
+// skill folder. Fetch only that immutable archive, without an API token. Public
+// sharing still verifies visibility and repository identity independently.
+async function loadDirectorySkill(url: string, revision: string, scope: string, signal: AbortSignal): Promise<RepositorySource | null> {
+  if (!scope || !/^[a-f0-9]{40}$/.test(revision)) return null;
+  const saved = directoryIndex.collections.find(item => url === "https://github.com/" + item.slug);
+  if (!saved) return null;
+  let repositoryId: number | null | undefined;
+  if (saved.commit === revision && saved.skills.some(skill => skill.scope === scope)) {
+    repositoryId = saved.repositoryId;
+  } else {
+    const { getSkillDirectory } = await import("../explorer-directory");
+    const current = await getSkillDirectory();
+    repositoryId = current.skills.find(skill => skill.repository === url && skill.commit === revision && skill.scope === scope)?.repositoryId;
+  }
+  if (!repositoryId) return null;
+  const archive = await githubRequest(`${archiveOrigin}/${saved.slug}/tar.gz/${revision}`, signal, { credentials: "omit" });
+  checkResponse(archive, "The public archive for this skill is unavailable.");
+  const compressed = await readBytes(archive, archiveLimit, "The repository archive exceeds the 16 MB download limit.");
+  const contents = await readRepositoryArchive(compressed, scope, saved.slug.split("/")[1] + "-" + revision);
+  return {
+    ...contents, revision, ref: revision, requestedRef: revision,
+    project: {
+      id: `github-${repositoryId}`, name: saved.slug, repository: url, ref: "main",
+      description: "Public GitHub skill collection",
+    },
+  };
+}
+
 export async function loadRepository(value: string, reference: string, requestSignal: AbortSignal, directory = ""): Promise<RepositorySource> {
   let scope: string;
   try { scope = parseRepositoryScope(directory); }
   catch (error) { throw new WorkspaceError((error as Error).message, 400); }
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(25_000)]);
+  const indexed = await loadDirectorySkill(value.trim(), reference.trim(), scope, signal);
+  if (indexed) return indexed;
   const revision = await resolvePinnedRepository(value, reference, signal);
   return downloadRevision(revision, scope, signal, reference.trim());
 }

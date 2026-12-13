@@ -25,11 +25,11 @@ function snapshotUrl(filters: ExplorerFilters, skill: string) {
 function Hero({ skill, filters }: ExplorerQuery) {
   return <header className="xp-hero">
     <h1>Skill <em>explorer</em></h1>
-    <p>Read skill instructions, inspect code, or compare published reports.</p>
+    <p>Discover public skills, compare installs, and rate the ones you use.</p>
     <Form className="xp-search" action="/explore" scroll={false} role="search" aria-label="Skill directory" key={skill}>
       {Object.entries(filters).map(([name, value]) => <input key={name} type="hidden" name={name} value={value}/>)}
       <Search size={20} aria-hidden="true"/>
-      <input type="search" name="skill" aria-label="Search skills by name" placeholder="Search skills" maxLength={150} defaultValue={skill}/>
+      <input type="search" name="skill" aria-label="Search skills by name, author, or description" placeholder="Search skills" maxLength={150} defaultValue={skill}/>
       <button type="submit">Search</button>
     </Form>
   </header>;
@@ -119,7 +119,7 @@ async function Explorer({ searchParams }: { searchParams: Params }) {
 
   return <>
     <Hero skill={skill} filters={filters}/>
-    <Suspense fallback={<p className="xp-loading" role="status">Loading skills from GitHub…</p>}>
+    <Suspense fallback={<p className="xp-loading" role="status">Loading global skills…</p>}>
       <SkillDirectory skill={skill} filters={filters}/>
     </Suspense>
     <Suspense fallback={<p className="xp-loading" role="status">Loading public snapshots…</p>}>

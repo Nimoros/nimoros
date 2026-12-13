@@ -6,7 +6,7 @@ import { cancelInspection, processInspection } from "@/lib/server/jobs";
 import { sampleReports } from "@/lib/server/samples";
 import { runInspectionWorker } from "@/lib/server/worker";
 import { getWorkspaceStore } from "@/lib/server/workspace-store";
-import { protocol, requireSameOrigin, requireWorkspace, workspaceCookie as cookieName, workspaceFailure as failure, workspaceHeaders as headers } from "@/lib/server/workspace-request";
+import { setWorkspaceCookie, requireSameOrigin, requireWorkspace, workspaceCookie as cookieName, workspaceFailure as failure, workspaceHeaders as headers } from "@/lib/server/workspace-request";
 
 const activeInspections = new Set<string>();
 
@@ -44,9 +44,7 @@ export async function GET(request: NextRequest) {
     }
     const id = await store.workspace(previous);
     const response = NextResponse.json({ workspace: await store.snapshot(id) }, { headers });
-    if (previous !== id) response.cookies.set(cookieName, id, {
-      httpOnly: true, sameSite: "lax", secure: protocol(request) === "https:", path: "/", maxAge: 60 * 60 * 24 * 365,
-    });
+    if (previous !== id) setWorkspaceCookie(request, response, id);
     return response;
   } catch (error) {
     return failure(error);

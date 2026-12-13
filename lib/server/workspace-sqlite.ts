@@ -117,6 +117,21 @@ export function openSqliteWorkspace(filename: string): WorkspaceDatabase {
     catch (error) { db.close(); throw error; }
   }
 
+  if (Number(db.prepare("PRAGMA user_version").get()?.user_version) < 7) {
+    try {
+      db.exec(`BEGIN IMMEDIATE;
+        CREATE TABLE IF NOT EXISTS skill_ratings (
+          skill TEXT NOT NULL,
+          workspace TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+          rating INTEGER NOT NULL CHECK (rating IN (1, 2, 3, 4, 5)),
+          PRIMARY KEY (skill, workspace)
+        );
+        CREATE INDEX IF NOT EXISTS skill_ratings_workspace ON skill_ratings(workspace);
+        PRAGMA user_version = 7;
+        COMMIT;`);
+    } catch (error) { db.close(); throw error; }
+  }
+
   const key = filename === ":memory:" ? Symbol() : resolve(filename);
   function queued<T>(work: () => T | Promise<T>): Promise<T> {
     const result = (queues.get(key) ?? Promise.resolve()).then(work);
