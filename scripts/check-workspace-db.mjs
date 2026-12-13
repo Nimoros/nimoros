@@ -42,9 +42,12 @@ async function checkDatabase() {
       throw new ConfigurationError("Table nimoros.skill_ratings is missing. Run npm run db:migrate -- --ratings-only.");
     }
     await sql`SELECT skill, workspace, rating FROM nimoros.skill_ratings LIMIT 0`;
+    const missingLaunch = await sql`SELECT name FROM (VALUES ('nimoros.workspace_accounts'), ('nimoros.workspace_sessions'), ('nimoros.inspection_runs'), ('nimoros.worker_heartbeats'), ('nimoros.weekly_digests'), ('nimoros.team_members'), ('nimoros.team_invites'), ('nimoros.request_limits'), ('nimoros.report_retention'), ('nimoros.skill_bookmarks'), ('nimoros.community_reports'), ('nimoros.developer_keys')) AS tables(name)
+      WHERE to_regclass(name) IS NULL`;
+    if (missingLaunch.length) throw new ConfigurationError("Missing launch tables. Run npm run db:migrate -- --launch-only.");
     const exposed = await sql`SELECT 1 FROM pg_roles r
       CROSS JOIN (VALUES ('public', 'public.reports'), ('nimoros', 'nimoros.reports'),
-        ('nimoros', 'nimoros.skill_ratings')) AS target(schema_name, relation)
+        ('nimoros', 'nimoros.skill_ratings'), ('nimoros','nimoros.workspace_accounts'), ('nimoros','nimoros.workspace_sessions'), ('nimoros','nimoros.inspection_runs'), ('nimoros','nimoros.worker_heartbeats'), ('nimoros','nimoros.team_members'), ('nimoros','nimoros.team_invites'), ('nimoros','nimoros.weekly_digests'), ('nimoros','nimoros.request_limits'), ('nimoros','nimoros.report_retention'), ('nimoros','nimoros.skill_bookmarks'), ('nimoros','nimoros.community_reports'), ('nimoros','nimoros.developer_keys')) AS target(schema_name, relation)
       WHERE r.rolname IN ('anon', 'authenticated') AND has_schema_privilege(r.oid, target.schema_name, 'usage')
       AND (has_table_privilege(r.oid, target.relation, 'select,insert,update,delete,truncate,references,trigger')
         OR has_any_column_privilege(r.oid, target.relation, 'select,insert,update,references'))`;

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import {
   ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, FileArchive, FileSearch,
-  GitBranch, Shield, ShieldAlert, ShieldCheck, ShieldQuestion,
+  GitBranch, ShieldAlert, ShieldCheck, ShieldQuestion,
 } from "lucide-react";
 import { useState } from "react";
-import { hasPartialCoverage, policyResult } from "@/lib/evaluation";
+import { StaticRisk } from "@/components/reports/StaticRisk";
+import { coverageCounts, coverageLabel, hasPartialCoverage, policyResult } from "@/lib/evaluation";
 import { operationLabels, type Finding, type Report } from "@/lib/model";
 import { languageCoverage, provenanceLabel, severityOf } from "@/lib/report-summary";
 import styles from "./result.module.css";
@@ -21,6 +22,8 @@ const findingStates = {
 const verdictStates = {
   "Violations found": "violation",
   "Review required": "review",
+  "Incomplete coverage": "review",
+  "No source evaluated": "review",
   "Not configured": "unconfigured",
   "None found in evaluated scope": "match",
 } as const;
@@ -98,7 +101,7 @@ function Coverage({ report }: { report: Report }) {
     <details className={styles.coverage}>
       <summary>
         <FileSearch size={18} aria-hidden="true" /><strong>Coverage</strong>
-        <span>{hasPartialCoverage(report) ? "Partial coverage" : "Evaluated scope"}</span>
+        <span>{coverageLabel(report)}</span>
         <ChevronDown className={styles.chevron} size={16} aria-hidden="true" />
       </summary>
       <div className={styles.coverageBody}>
@@ -117,8 +120,8 @@ function Coverage({ report }: { report: Report }) {
 
 export function AnalysisResult({ report }: { report: Report }) {
   const verdict = policyResult(report);
-  const state = verdictStates[verdict as keyof typeof verdictStates];
-  const VerdictIcon = state ? findingStates[state].icon : Shield;
+  const state = verdictStates[verdict];
+  const VerdictIcon = findingStates[state].icon;
   const SourceIcon = report.provenance === "zip" ? FileArchive : GitBranch;
   const count = report.findings.length;
   const files = report.coverage.analyzedFiles.length;
@@ -148,7 +151,13 @@ export function AnalysisResult({ report }: { report: Report }) {
           <div><dt>{files === 1 ? "File analyzed" : "Files analyzed"}</dt><dd>{files}</dd></div>
         </dl>
       </div>
-      <Findings key={report.id} report={report} />
+      {hasPartialCoverage(report) && <div className={styles.coverageWarning}>
+        <strong>{coverageCounts(report)}</strong>
+        {files > 0 && verdict !== "Incomplete coverage" && " · Partial coverage"}
+        {!files && <p>Include a <Link href="/docs#scope">supported source file</Link> or a SKILL.md and scan again.</p>}
+      </div>}
+      <StaticRisk report={report} />
+      {(files > 0 || count > 0) && <Findings key={report.id} report={report} />}
       <Coverage report={report} />
     </article>
   );

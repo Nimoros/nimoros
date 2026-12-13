@@ -1,0 +1,33 @@
+x-service: &service
+  image: nimoros:${NIMOROS_IMAGE_TAG:-local}
+  restart: unless-stopped
+  init: true
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    NIMOROS_SITE_URL: ${NIMOROS_SITE_URL:?Set the public HTTPS origin}
+    NIMOROS_REQUIRED_WORKERS: inspections,monitor
+services:
+  web:
+    <<: *service
+    build:
+      context: .
+      args:
+        NIMOROS_SITE_URL: ${NIMOROS_SITE_URL}
+        NIMOROS_SUPPORT_EMAIL: ${NIMOROS_SUPPORT_EMAIL:-}
+    ports:
+      - "127.0.0.1:${NIMOROS_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health?ready=1').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      timeout: 12s
+      retries: 3
+      start_period: 90s
+  inspections:
+    <<: *service
+    command: ["node", "scripts/run-inspections.mjs"]
+    stop_grace_period: 60s
+  monitor:
+    <<: *service
+    command: ["node", "scripts/schedule.mjs"]
+    stop_grace_period: 70s

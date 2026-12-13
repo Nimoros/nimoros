@@ -31,9 +31,10 @@ const sections = [
 ] as const;
 
 const commands = `npm install
-npm run nimoros -- inspect ./skill --project "My skill" --out report.json
+npm run nimoros -- inspect samples/market-reader/v1 --policy samples/market-reader/policy.json --out before.json
+npm run nimoros -- inspect samples/market-reader/v1.1 --policy samples/market-reader/policy.json --out after.json
 npm run nimoros -- compare before.json after.json --out changes.json
-npm run nimoros -- check ./skill --policy ./policy.json`;
+npm run nimoros -- check samples/market-reader/v1 --policy samples/market-reader/policy.json`;
 
 export default function Docs() {
   return (
@@ -197,6 +198,7 @@ export default function Docs() {
 
             <section id="privacy" tabIndex={-1}>
               <h2>Privacy and troubleshooting</h2>
+              <p><Link href="/privacy">Read about upload handling, retention and removal</Link> or change your <Link href="/app/settings">data controls</Link>.</p>
               <p>The worker consumes source as text. {brand.name} redacts string literals and displays URL origins and path shapes. Environment files and keystores are excluded from the inventory.</p>
               <p>For a missing ref or skill directory, check the spelling against the selected commit. If GitHub limits API requests, try a pinned skill in <Link href="/explore">Explore</Link>, <Link href="/analyze">upload a ZIP</Link>, or retry at the time shown. Server operators can set <code>GITHUB_TOKEN</code> for higher API limits on workspace inspections.</p>
               <p>Open the original JSON again if an in-memory report expires when the page is reloaded.</p>

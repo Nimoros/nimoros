@@ -6,7 +6,7 @@ import { ArrowRight, Bookmark, ChevronRight, CircleAlert, FileCode2 } from "luci
 import { baselineForReport, compareAccess, isNewerInspection, type AccessChange } from "@/lib/baseline-changes";
 import type { Finding, Report } from "@/lib/model";
 import { reviewService } from "@/lib/review";
-import { useWorkspace } from "@/lib/use-review";
+import { useReportResource, useWorkspace } from "@/lib/use-review";
 import { ResultTag } from "./ReportPanels";
 import s from "./reports.module.css";
 
@@ -82,12 +82,16 @@ function ChangedAccess({ baseline, report, changes, target }: { baseline: Report
 
 export function ReportBaseline({ report, onOpen, target = null }: { report: Report; onOpen?: () => void; target?: string | null }) {
   const { workspace } = useWorkspace();
-  const baseline = baselineForReport(workspace, report);
+  const summary = baselineForReport(workspace, report);
+  const resource = useReportResource(!onOpen && summary && isNewerInspection(report, summary) ? summary.id : "");
+  const baseline = resource.report ?? summary;
   const isBaseline = baseline?.id === report.id;
   const comparison = useMemo(() => baseline && isNewerInspection(report, baseline) ? compareAccess(baseline, report) : null, [baseline, report]);
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  if (resource.loading) return <p role="status">Loading baseline evidence…</p>;
+  if (resource.error) return <p role="alert">{resource.error} <button type="button" className={s.button} onClick={resource.retry}>Retry</button></p>;
   const scope = report.scope || (report.provenance === "repository" ? "Entire repository" : "Entire source");
   async function updateBaseline() {
     if (pending) return;

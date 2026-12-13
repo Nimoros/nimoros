@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpDown, ArrowUpRight, CircleAlert, FileArchive, FileJson2, GitBranch, ListFilter, Search } from "lucide-react";
 import type { Report } from "@/lib/model";
+import { coverageLabel } from "@/lib/evaluation";
 import { nextInspection, recentSkillRows, type SkillRisk } from "@/lib/recent-skills";
 import { provenanceLabel } from "@/lib/report-summary";
 import { formatDate, Pager, reportHref, versionLabel } from "./WorkspaceUI";
@@ -26,7 +27,7 @@ function SkillRow({ report, risk, partial }: { report: Report; risk: SkillRisk; 
   const Icon = report.provenance === "repository" ? GitBranch : report.provenance === "zip" ? FileArchive : FileJson2;
   const name = report.scope ? report.name + " / " + report.scope : report.name;
   const source = report.provenance === "repository" ? versionLabel(report.version) : provenanceLabel(report);
-  const note = partial ? "Partial coverage" : !report.policy ? "No policy" : "";
+  const note = partial ? coverageLabel(report) : !report.policy ? "No policy" : "";
   return <div role="row" className={styles.row}>
     <div role="cell" className="ws-skill-cell">
       <span className="ws-skill-icon"><Icon size={16} aria-hidden="true" /></span>

@@ -1,8 +1,10 @@
 import type { AccessBaseline, Decision, InspectionInput, InspectionJob, Policy, Project, Report, SavedComparison, WorkspaceSettings, WorkspaceSnapshot } from "./model";
 import { parseReport } from "./validation";
 import { emptyWorkspace, type WorkspaceAction } from "./workspace";
+import { assembleWorkspace, ChangedIndex, type WorkspaceIndex } from "./workspace-index";
 
 type State = {
+  scope: string;
   status: "loading" | "ready" | "error";
   workspace: WorkspaceSnapshot;
   error: string;
@@ -11,7 +13,7 @@ type State = {
   localFindingDecisions: Record<string, Record<string, Decision>>;
 };
 
-const initial: State = { status: "loading", workspace: emptyWorkspace, error: "", temporary: [], localDecisions: {}, localFindingDecisions: {} };
+const initial: State = { scope: "", status: "loading", workspace: emptyWorkspace, error: "", temporary: [], localDecisions: {}, localFindingDecisions: {} };
 const listeners = new Set<() => void>();
 let current = initial;
 let refreshing: Promise<void> | null = null;
@@ -24,13 +26,25 @@ function publish(state: State) {
   listeners.forEach((listener) => listener());
 }
 
-function accept(workspace: WorkspaceSnapshot) {
-  if (current.status === "ready" && workspace.revision < current.workspace.revision) return;
-  publish({ ...current, status: "ready", workspace: { ...workspace, baselines: workspace.baselines ?? [] }, error: "" });
+async function accept(index: WorkspaceIndex) {
+  const { scope } = index;
+  const previous = current.scope;
+  const known = scope === previous ? current.workspace.reports : [];
+  const workspace = await assembleWorkspace(index, known, async (after, limit) => {
+    const query = new URLSearchParams({ view: "reports", scope, after, limit: String(limit) });
+    const page = await getJSON<{ reports: Report[] }>(query);
+    return page.reports;
+  });
+  // A slow request must never overwrite a later mutation or switched account.
+  if (current.scope !== previous && current.scope !== scope) return;
+  if (current.scope === scope && workspace.revision < current.workspace.revision) return;
+  publish({ ...current, scope, status: "ready", workspace, error: "" });
 }
 
-async function request<T>(action?: WorkspaceAction): Promise<{ workspace: WorkspaceSnapshot; result: T }> {
-  const response = await fetch("/api/workspace", {
+async function request<T>(action?: WorkspaceAction): Promise<T> {
+  const query = new URLSearchParams({ view: "index" });
+  if (!action && current.status === "ready") query.set("since", current.scope + "." + current.workspace.revision);
+  const response = await fetch("/api/workspace?" + query, {
     cache: "no-store",
     ...(action ? {
       method: "POST",
@@ -42,21 +56,29 @@ async function request<T>(action?: WorkspaceAction): Promise<{ workspace: Worksp
   try { data = await response.json(); } catch { throw new Error("The workspace service did not respond. Try again."); }
   if (!response.ok) {
     if (response.status === 401) {
-      publish({ ...current, status: "loading", workspace: emptyWorkspace });
+      publish({ ...current, scope: "", status: "loading", workspace: emptyWorkspace });
       void refreshWorkspace();
     } else if (response.status === 409) {
       void refreshWorkspace();
     }
     throw new Error(typeof data?.error === "string" ? data.error : "The workspace request failed.");
   }
-  return data;
+  if (!data.unchanged) {
+    try { await accept(data); }
+    catch (error) {
+      if (!(error instanceof ChangedIndex)) throw error;
+      // A concurrent deletion can move the page boundary. Retry only the
+      // index read so the original mutation cannot be applied twice.
+      await accept(await getJSON<WorkspaceIndex>(new URLSearchParams({ view: "index" })));
+    }
+  }
+  return data.result;
 }
 
 export function refreshWorkspace() {
   if (refreshing) return refreshing;
   if (current.status === "error") publish({ ...current, status: "loading" });
-  refreshing = request().then(({ workspace }) => {
-    accept(workspace);
+  refreshing = request().then(() => {
     if (!migrated) void recoverLegacy();
   }).catch((error: unknown) => {
     if (current.status === "ready") return;
@@ -68,17 +90,22 @@ export function refreshWorkspace() {
 async function recoverLegacy() {
   migrated = true;
   try {
+    if (window.localStorage.getItem("nimoros.legacy-recovered")) return;
     const snapshots = legacyKeys.flatMap(key => {
       const item = window.localStorage.getItem(key);
       return item && item.length <= 512 * 1024 ? [item] : [];
     });
-    if (snapshots.length) await mutate<number>({ action: "migrate-legacy", snapshots });
+    if (snapshots.length) {
+      await mutate<number>({ action: "migrate-legacy", snapshots });
+      window.localStorage.setItem("nimoros.legacy-recovered", "1");
+    }
   } catch { /* Original browser backups remain available for a later retry. */ }
 }
 
 async function getJSON<T>(query: URLSearchParams, signal?: AbortSignal): Promise<T> {
   const response = await fetch("/api/workspace?" + query, { cache: "no-store", signal });
   const data = await response.json();
+  if (response.status === 409 && query.get("view") === "reports") throw new ChangedIndex("Report history changed.");
   if (!response.ok) throw new Error(typeof data?.error === "string" ? data.error : "The workspace request failed.");
   return data;
 }
@@ -90,9 +117,11 @@ function addTemporary(reports: Report[], decisions: Record<string, Decision> = {
 }
 
 async function mutate<T>(action: WorkspaceAction): Promise<T> {
-  const { workspace, result } = await request<T>(action);
-  accept(workspace);
-  return result;
+  return request<T>(action);
+}
+
+function sessionChanged(event: StorageEvent) {
+  if (event.key === "nimoros.session-change") window.location.reload();
 }
 
 export const reviewState = {
@@ -103,10 +132,14 @@ export const reviewState = {
     if (listeners.size === 1) {
       void refreshWorkspace();
       window.addEventListener("focus", refreshWorkspace);
+      window.addEventListener("storage", sessionChanged);
     }
     return () => {
       listeners.delete(listener);
-      if (!listeners.size) window.removeEventListener("focus", refreshWorkspace);
+      if (!listeners.size) {
+        window.removeEventListener("focus", refreshWorkspace);
+        window.removeEventListener("storage", sessionChanged);
+      }
     };
   },
 };

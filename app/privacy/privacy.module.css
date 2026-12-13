@@ -1,0 +1,9 @@
+.page{max-width:780px;margin:auto;padding:clamp(22px,5vw,60px) 24px 100px;color:#1d193d;line-height:1.7;font-size:1.06rem}
+.page nav,.page nav a{display:flex;align-items:center;gap:.6rem;font-weight:600;text-decoration:none;font-size:1rem}
+.page nav{justify-content:space-between;margin-bottom:4rem}
+.page nav img,.page nav svg{width:36px;height:36px}
+.page h1,.page h2{font-family:Georgia,serif;line-height:1.12;letter-spacing:-.04em;font-weight:400}
+.page h1{font-size:clamp(2.6rem,6vw,4.5rem)}
+.page h2{font-size:1.95rem;margin:2.4rem 0 .7rem}
+.page p{margin:.75rem 0;color:#504d6b}
+.page a{color:#5146a9;text-decoration:underline;text-underline-offset:4px}

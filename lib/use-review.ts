@@ -4,6 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { reviewService, reviewState } from "./store";
 import { sampleCatalog } from "./samples";
 import { initialPolicy } from "./workspace";
+import type { Report } from "./model";
+import { isSummary } from "./workspace-index";
 
 export function useWorkspace() {
   return useSyncExternalStore(reviewState.subscribe, reviewState.getSnapshot, reviewState.getServerSnapshot);
@@ -16,20 +18,33 @@ export function useReports() {
 }
 export function useReport(id: string) { return useReports().find(report => report.id === id); }
 export function useReportResource(id: string) {
-  const report = useReport(id);
-  const sample = sampleCatalog.find(item => id === item.reportId || (item.id === "market-reader" && id === "sample-market-reader-v1"));
-  const [error, setError] = useState("");
+  const item = useReport(id);
+  const { scope } = useWorkspace();
+  const sample = sampleCatalog.find(entry => id === entry.reportId || (entry.id === "market-reader" && id === "sample-market-reader-v1"));
   const [retry, setRetry] = useState(0);
+  const [detail, setDetail] = useState<{ key: string; report?: Report; error?: string }>();
   const project = sample?.id;
+  const key = JSON.stringify([scope, id, item?.createdAt, retry]);
+  const needsDetail = Boolean(item && isSummary(item));
+  const pendingSample = !item && project;
   useEffect(() => {
-    if (!project || report) return;
-    let subscribed = true;
-    void reviewService.loadSamples(project).catch((error: unknown) => {
-      if (subscribed) setError(error instanceof Error ? error.message : "Sample inspection failed.");
+    if (!pendingSample && !needsDetail) return;
+    const controller = new AbortController();
+    const task = pendingSample
+      ? reviewService.loadSamples(pendingSample).then(() => undefined)
+      : reviewService.getReport(id, controller.signal);
+    void task.then(report => {
+      if (report && !controller.signal.aborted) setDetail({ key, report });
+    }).catch((cause: unknown) => {
+      if (!controller.signal.aborted) setDetail({ key, error: cause instanceof Error ? cause.message : "Could not load this report." });
     });
-    return () => { subscribed = false; };
-  }, [project, report, retry]);
-  return { report, loading: Boolean(project && !report && !error), error, retry: () => { setError(""); setRetry(value => value + 1); } };
+    return () => controller.abort();
+  }, [id, key, pendingSample, needsDetail]);
+  const loaded = detail?.key === key ? detail : undefined;
+  const report = needsDetail ? loaded?.report : item;
+  const error = loaded?.error ?? "";
+  return { report, loading: Boolean((pendingSample || needsDetail) && !report && !error),
+    error, retry: () => setRetry(value => value + 1) };
 }
 export function useProjectPolicy(projectId: string) { return useWorkspace().workspace.policies[projectId] ?? initialPolicy; }
 export function useDecision(reportId: string, findingId?: string) {

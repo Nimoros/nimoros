@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { create } from "tar";
-import { seedBrowserWorkspace, checkFixtureWatchAndPairInventory } from "./browser-fixture.mjs";
+import { accountSession, browserZips, seedBrowserWorkspace, checkFixtureWatchAndPairInventory } from "./browser-fixture.mjs";
 import { verifyInstalledHttp } from "./test-installed-http.mjs";
 import { verifyRuntimeViewer } from "./test-runtime-viewer.mjs";
 
@@ -22,7 +22,7 @@ const env = { ...process.env, NODE_ENV: "production", NEXT_TELEMETRY_DISABLED: "
   NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY: "", GITHUB_TOKEN: "", NIMOROS_NOTIFICATION_KEY: "", FLOWMEAD_DB_PATH: join(directory, "workspace.sqlite"),
   NIMOROS_GITHUB_APP_ID: "", NIMOROS_GITHUB_APP_SLUG: "", NIMOROS_GITHUB_PRIVATE_KEY: "", NIMOROS_GITHUB_WEBHOOK_SECRET: "",
   NIMOROS_ANALYST_OPENAI_KEY: "", NIMOROS_ANALYST_MODEL: "",
-  NIMOROS_STATE_DIR: join(directory, "state") };
+  NIMOROS_REQUIRED_WORKERS: "", NIMOROS_ERROR_ENDPOINT: "", NIMOROS_STATE_DIR: join(directory, "state") };
 
 async function until(label, probe, ms = 20000) {
   const end = Date.now() + ms;
@@ -121,7 +121,6 @@ try {
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
   const call = (method, params) => send(method, params, sessionId);
   for (const domain of ["Page", "Runtime", "DOM", "Network"]) await call(domain + ".enable");
-  await call("Network.setCookie", { name: "flowmead_workspace", value: seed.workspace, url: origin, path: "/", httpOnly: true, sameSite: "Lax" });
   await call("Page.bringToFront");
   await call("Emulation.setFocusEmulationEnabled", { enabled: true });
   async function evaluate(expression) {
@@ -163,6 +162,110 @@ try {
     await call("Input.dispatchKeyEvent", { ...key, type: "keyUp" });
   }
 
+  // Start with a fresh profile before switching to the populated workspace.
+  const zipPath = name => join(directory, name + ".zip");
+  for (const [name, data] of Object.entries(await browserZips())) await writeFile(zipPath(name), data);
+  await viewport(widths.mobile);
+  await go("/");
+  await until("Analyze link", () => evaluate("!!document.querySelector('a[href=\"/analyze\"]')"));
+  await evaluate("document.querySelector('a[href=\"/analyze\"]').click()");
+  await visible("Attach ZIP");
+  await fits();
+  await upload(zipPath("source"));
+  await visible("source.zip");
+  await visible("Our server reads your ZIP");
+  assert.equal(await evaluate("document.querySelector('a[href=\"/privacy\"]')?.innerText"), "Data retention");
+  await upload(invalid);
+  await visible("Choose one non-empty ZIP");
+  assert.equal(await evaluate(button("Analyze") + ".disabled"), true);
+  assert.equal(await evaluate("document.body.innerText.includes('source.zip')"), false);
+  await evaluate("document.querySelector('input[name=repository]').focus()");
+  await call("Input.insertText", { text: "https://github.com/example/fixture" });
+  await until("new source selection", () => evaluate("!" + button("Analyze") + ".disabled"));
+  await evaluate(`(() => {
+    const dataTransfer = new DataTransfer();
+    for (const name of ["one.zip", "two.zip"]) dataTransfer.items.add(new File(["example"], name));
+    document.querySelector("form").dispatchEvent(new DragEvent("drop", { dataTransfer, bubbles: true, cancelable: true }));
+  })()`);
+  await visible("Choose one non-empty ZIP");
+  assert.equal(await evaluate(button("Analyze") + ".disabled"), true);
+  assert.equal(await evaluate("document.querySelector('input[name=repository]').value"), "");
+  await upload(zipPath("source"));
+  await visible("source.zip");
+  await click("Analyze");
+  await visible("Open in workspace");
+  await visible("Static risk score");
+  assert.equal(await evaluate("document.getElementById('analysis-result-title').textContent"), "source");
+  const firstResult = await evaluate("location.href");
+  await fits();
+  await call("Page.reload", { ignoreCache: true });
+  await until("reloaded inspection", () => evaluate("performance.getEntriesByType('navigation')[0]?.type === 'reload' && !!document.getElementById('analysis-result-title')"));
+  assert.equal(await evaluate("location.href"), firstResult);
+  await visible("Static risk score");
+  for (const [name, verdict] of [["partial", "Incomplete coverage"], ["metadata", "No source evaluated"]]) {
+    await click("New analysis");
+    await visible("Attach ZIP");
+    await upload(zipPath(name));
+    await visible(name + ".zip");
+    await click("Analyze");
+    await visible(verdict);
+    await visible(name === "partial" ? "1 excluded" : "0 files analyzed");
+    assert.doesNotMatch(await evaluate("document.querySelector('article').innerText"), /No violations|Static risk score/);
+    await fits();
+  }
+  await evaluate("document.querySelector('article a[href^=\"/app/reports/\"]').click()");
+  await visible("Analysis coverage");
+  await visible("No source evaluated");
+  await fits();
+  await go("/app/settings");
+  await visible("Delete workspace");
+  await until("data controls ready", () => evaluate("!" + button("Delete workspace") + ".disabled"));
+  await fits();
+  assert.equal(await evaluate("fetch('/api/health?ready=1').then(r=>r.status)"),200);
+  assert.equal(await evaluate("fetch('/api/v1/skills').then(r=>r.status)"),401);
+  await evaluate("const reportSelect=document.querySelector('#data-controls').parentElement.querySelectorAll('select')[1];reportSelect.selectedIndex=1;reportSelect.dispatchEvent(new Event('change',{bubbles:true}))");
+  await click("Delete report");
+  await visible("Type DELETE");
+  assert.equal(await evaluate(button("Permanently delete report")+".disabled"),true);
+  await evaluate("document.querySelector('#data-controls').parentElement.querySelector('input').focus()");
+  await call("Input.insertText",{text:"DELETE"});
+  await click("Permanently delete report");
+  await visible("Report deleted.");
+  await click("Delete workspace");
+  await visible("Permanently delete workspace");
+  await evaluate("document.querySelector('#data-controls').parentElement.querySelector('input').focus()");
+  await call("Input.insertText",{text:"DELETE"});
+  await click("Permanently delete workspace");
+  await until("deleted workspace exit",()=>evaluate("location.pathname==='/'"));
+  await go("/privacy");
+  await visible("Privacy and your data");
+  await fits();
+  console.log("First visit, ZIP replacement, multi-file drop, disclosure, coverage, report reload and privacy controls passed.");
+  const accountToken = await accountSession(env.FLOWMEAD_DB_PATH);
+  await call("Network.setCookie",{name:"nimoros_session",value:accountToken,url:origin,path:"/",httpOnly:true,sameSite:"Lax"});
+  await go("/app/settings");
+  await visible("Account connected");
+  await visible("Create API key");
+  await click("Create API key");
+  await visible("Copy this key now");
+  const apiKey = await evaluate("document.querySelector('input[readonly]').value");
+  const skillsRequest = () => fetch(origin+"/api/v1/skills?q=browser-reader",{headers:{Authorization:"Bearer "+apiKey}});
+  const pageResponse = await skillsRequest();
+  assert.equal(pageResponse.status,200);
+  const publicPage = await pageResponse.json();
+  assert.ok(publicPage.items.length>0);
+  assert.ok(publicPage.items.every(item=>!Object.hasOwn(item.rating,"mine")));
+  await click("Done");
+  await click("Revoke key");
+  await visible("Key revoked.");
+  assert.equal((await skillsRequest()).status,401);
+  await fits();
+  await click("Sign out");
+  await until("guest settings after sign-out",()=>evaluate("performance.getEntriesByType('navigation')[0]?.type==='reload' && document.body.innerText.includes('Sign in to manage API keys.')"));
+  assert.equal(await evaluate("document.body.innerText.includes('Account connected')"),false);
+  console.log("Signed-in API access, public fields, key revocation and sign-out passed.");
+  await call("Network.clearBrowserCookies");
+  await call("Network.setCookie", { name: "flowmead_workspace", value: seed.workspace, url: origin, path: "/", httpOnly: true, sameSite: "Lax" });
   await viewport(widths.desktop);
   await go("/app");
   await visible("Recent skills");
@@ -432,6 +535,50 @@ try {
   assert.equal(await writeRating(otherCookie, { skill: reader, rating: null }), 200);
   assert.deepEqual(await readRating(readerCookie), { average: null, count: 0, mine: null });
   console.log("Explorer: global sources, authors, descriptions, GitHub forks, skill installs, ratings, updates, removal and workspace isolation passed.");
+  const communityUrl = origin + "/api/explore/community";
+  const bookmark = `${readerCard}?.querySelector('.xp-bookmark:enabled')`;
+  const booked = () => evaluate(`${bookmark}?.getAttribute('aria-pressed') === 'true'`);
+  async function preferences(cookie) {
+    const res = await fetch(communityUrl, { headers: cookie ? { Cookie: cookie } : {} });
+    assert.equal(res.status, 200);
+    assert.match(res.headers.get("cache-control") || "", /no-store/);
+    assert.equal(res.headers.get("set-cookie"), null);
+    return (await res.json()).preferences;
+  }
+  const untrusted = await fetch(communityUrl, {
+    method: "PUT", headers: { Cookie: readerCookie, Origin: "https://untrusted.invalid", "Content-Type": "application/json" },
+    body: JSON.stringify({ skill: reader, action: "bookmark", value: true }),
+  });
+  assert.equal(untrusted.status, 403);
+  await until("active bookmark", () => evaluate(`!!${bookmark}`));
+  await evaluate(`${bookmark}.click()`);
+  await until("bookmark saved", booked);
+  await go("/explore?skill=browser");
+  await checkDirectory([reader, writer, canvas]);
+  await until("persistent bookmark", booked);
+  await evaluate("document.querySelector('.xp-bookmarks').click()");
+  await until("only bookmarked skill", () => evaluate("document.querySelectorAll('[data-skill]').length === 1"));
+  await evaluate(`${readerCard}.querySelector('.xp-details').click()`);
+  await visible("This attribution is unverified.");
+  await evaluate("document.querySelector('.xp-flag summary').click()");
+  await evaluate("const reason = document.querySelector('.xp-flag select'); reason.value='impersonation'; reason.dispatchEvent(new Event('change', {bubbles:true}))");
+  await until("report reason", () => evaluate("!" + button("Submit report") + ".disabled"));
+  await click("Submit report");
+  await visible("Reported · Impersonation");
+  assert.deepEqual(await preferences(readerCookie), { [reader]: { bookmarked: true, reason: "impersonation" } });
+  assert.deepEqual(await preferences(otherCookie), {});
+  assert.deepEqual(await preferences(), {});
+  await fits();
+  await click("Withdraw report");
+  await until("report withdrawal", () => evaluate("!document.querySelector('.xp-flag [role=status]').textContent"));
+  await evaluate("document.querySelector('dialog[open] [aria-label=\"Close skill details\"]').click()");
+  await until("report dialog closed", () => evaluate("!document.querySelector('dialog[open]')"));
+  await evaluate(`${bookmark}.click()`);
+  await visible("No bookmarks match");
+  assert.deepEqual(await preferences(readerCookie), {});
+  await click("Browse all skills");
+  await checkDirectory([reader, writer, canvas]);
+  console.log("Bookmarks and private reports passed creation, filtering, isolation and removal.");
   await evaluate(`${readerCard}.querySelector('a.xp-inspect').click()`);
   await until("prefilled GitHub inspection", () => evaluate("!!document.querySelector('input[name=scope]')?.value"));
   assert.deepEqual(await evaluate("['repository','ref','scope'].map(name => document.querySelector('input[name=' + name + ']').value)"),

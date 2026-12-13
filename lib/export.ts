@@ -1,6 +1,6 @@
 import { capabilityAssessments } from "./capabilities";
 import { brand } from "./brand";
-import { hasPartialCoverage, policyResult } from "./evaluation";
+import { coverageCounts, coverageLabel, hasPartialCoverage, policyResult } from "./evaluation";
 import type { Decision, Report } from "./model";
 import { languageCoverage, provenanceLabel } from "./report-summary";
 
@@ -33,7 +33,7 @@ export function exportMarkdown(report: Report, decision: Decision | null = null,
     ...(report.digest ? [meta("Snapshot digest", report.digest)] : []),
     meta("Recorded", report.createdAt),
     meta("Execution", report.execution), meta("Policy result", policyResult(report)),
-    meta("Coverage", hasPartialCoverage(report) ? "Partial" : "Evaluated scope covered"), meta("Engine", report.engine), meta("Ruleset", report.ruleset),
+    meta("Coverage", coverageLabel(report) + " · " + coverageCounts(report)), meta("Engine", report.engine), meta("Ruleset", report.ruleset),
     "", "## Author declaration", "", report.declaration === null ? "Unavailable" : list(report.declaration),
     "", "## Selected policy", "", p ? `${escapeText(p.name)} v${p.version}` : "Not configured",
   ];

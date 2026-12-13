@@ -63,8 +63,20 @@ export default function NotificationSettingsPanel() {
                 onClick={() => { setActive(active === kind ? null : kind); setError(""); }}>{active === kind ? "Close" : configured?.enabled ? "Replace settings" : "Configure"}</button>}
               {configured?.enabled && <button type="button" className="ws-button" disabled={busy} onClick={() => void change({ action: "disconnect", channel: kind }, channelLabels[kind] + " disconnected. Pending deliveries cancelled.")}>Disconnect</button>}
             </div></div>
+          {kind === "email" && configured?.enabled && <div className={styles.digest}>
+            <div><strong>Weekly security summary</strong>
+              <small>Send counts of saved reports, new alerts and failed inspections to the configured email every seven days.</small>
+              {state.nextDigestAt && <small>Next summary on <time dateTime={state.nextDigestAt}>{new Date(state.nextDigestAt).toLocaleString()}</time></small>}
+            </div>
+            <button type="button" className="ws-button" disabled={busy || (!state.storageReady && !state.nextDigestAt)}
+              onClick={() => void change({ action: "weekly", enabled: !state.nextDigestAt, confirm: true },
+                state.nextDigestAt ? "Weekly email summaries disabled." : "Weekly email summaries enabled.")}>
+              {state.nextDigestAt ? "Disable weekly summary" : "Enable weekly summary"}
+            </button>
+          </div>}
           {active === kind && <form onSubmit={e => configure(e, kind)} className={styles.form}>
             {fields[kind].map(f => <label key={f.name} className="ws-field">{f.label}<input name={f.name} type={f.type} required autoComplete="off" maxLength={f.name === "url" ? 2048 : 512}/></label>)}
+            {kind === "email" && state.nextDigestAt && <small>Replacing email settings turns off weekly summaries. You can enable them again after saving.</small>}
             <label><input name="consent" type="checkbox" required/> Send future alert categories to this destination.</label>
             <button className="ws-button ws-primary" type="submit" disabled={busy}>Save and enable</button>
           </form>}
@@ -74,7 +86,7 @@ export default function NotificationSettingsPanel() {
     <section className={"ws-panel " + styles.panel}><div className={styles.line}><h2>Delivery history</h2><button className="ws-button" type="button" disabled={busy} onClick={() => setReload(x => x + 1)}>Refresh</button></div>
       {state && !state.deliveries.length && <p>No external deliveries recorded.</p>}
       {state?.deliveries.map(d => <div className={styles.line} key={d.id}>
-        <div><strong>{channelLabels[d.channel]} · {d.status}</strong><small>{new Date(d.updatedAt).toLocaleString()} · {d.attempts} attempts{d.detail && " · " + d.detail}</small></div>
+        <div><strong>{d.weekly ? "Weekly email summary" : channelLabels[d.channel]} · {d.status}</strong><small>{new Date(d.updatedAt).toLocaleString()} · {d.attempts} attempts{d.detail && " · " + d.detail}</small></div>
         {d.canRetry &&
           <button type="button" className="ws-button" disabled={busy} onClick={() => void change({ action: "retry", id: d.id }, "Delivery queued for retry.")}>Retry delivery</button>}
       </div>)}

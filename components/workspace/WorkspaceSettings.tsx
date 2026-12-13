@@ -7,6 +7,9 @@ import { reviewService, type ActivityKind, type WorkspaceActivity, type Workspac
 import { useWorkspace } from "@/lib/use-review";
 import { defaultSettings } from "@/lib/workspace";
 import { formatDate, Pager, PageHead, projectHref } from "./WorkspaceUI";
+import { WorkspaceAccount } from "./WorkspaceAccount";
+import { DeveloperKeys } from "./DeveloperKeys";
+import { DataControls } from "./DataControls";
 import styles from "./preferences.module.css";
 
 export const activityLabels: Record<ActivityKind, string> = {
@@ -72,6 +75,7 @@ export function SettingsPage() {
   return <>
     <PageHead title="Settings" description="Set your workspace appearance, table layout, and report export format."/>
     <div className={styles.column}>
+      <WorkspaceAccount />
       <form className={`ws-panel ${styles.preferences}`} aria-busy={saving} onSubmit={async event => {
         event.preventDefault(); setSaving(true); setNotice("");
         try { await reviewService.saveSettings(value); setDraft(null); setNotice("Preferences saved."); }
@@ -94,6 +98,8 @@ export function SettingsPage() {
           <span role="status">{notice || (dirty ? "Unsaved changes" : "")}</span>
         </div>
       </form>
+      <DataControls reports={workspace.reports} />
+      <DeveloperKeys />
       <section className={styles.viewer}><h2>Local report viewer</h2>
         <p>Open a JSON report in this tab. Save it from the viewer to keep it in your workspace history.</p>
         <Link className="ws-text-link" href="/app/inspect?mode=local">Open a report<ArrowRight size={15} aria-hidden="true"/></Link>

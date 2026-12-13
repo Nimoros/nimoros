@@ -60,9 +60,10 @@ export async function inspectCapture(capture: Capture, id: string, skill: Instal
   const scan = await analyzeInWorker(src, new AbortController().signal, options => new Worker(workerEntry, options));
   const report = inspectionReport({ id: reportId, projectId: id, name, source: "local:" + name,
     version: "Installed snapshot", provenance: "local", digest: capture.digest ?? undefined }, scan, policy, observedAt);
+  const partial = hasPartialCoverage(report);
   const policyResult = !policy ? "not-evaluated" : report.findings.some(f => f.status === "violation") ? "deny" :
-    report.findings.some(f => f.status === "review") ? "review" : "allow";
-  return { report, policyResult, coverage: hasPartialCoverage(report) ? "partial" : "complete" };
+    report.findings.some(f => f.status === "review") ? "review" : partial ? "unknown" : "allow";
+  return { report, policyResult, coverage: partial ? "partial" : "complete" };
 }
 
 export function checkExternalLock(skill: InstalledLocation, capture: Capture, project: string) {

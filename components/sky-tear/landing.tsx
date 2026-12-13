@@ -155,7 +155,7 @@ export function SkyTearLanding({ fontClassName }: { fontClassName: string }) {
           </a>
         </div>
         <nav aria-label="Footer navigation">
-          <Link href="/docs#privacy">Privacy</Link>
+          <Link href="/privacy">Privacy</Link>
           <span aria-hidden="true">·</span>
           <Link href="/docs">Documentation</Link>
           <span aria-hidden="true">·</span>

@@ -86,7 +86,7 @@ export function parseChannel(kind: ChannelKind, input: unknown): ChannelConfig {
   return { kind, url: url.href, secret: field(input.secret, /^[!-~]{32,256}$/, "32 to 256 character webhook signing secret") };
 }
 
-export function buildDelivery(config: ChannelConfig, id: string, category: string, timestamp: string): Outgoing {
+export function buildDelivery(config: ChannelConfig, id: string, category: string, timestamp: string, weekly = false): Outgoing {
   const text = "NIMOROS monitoring alert: " + category + ". Open Alerts in your workspace to review the evidence.";
   const headers: Record<string, string> = { "content-type": "application/json" };
   if (config.kind === "telegram") return { url: new URL("https://api.telegram.org/bot" + config.token + "/sendMessage"), headers,
@@ -97,7 +97,8 @@ export function buildDelivery(config: ChannelConfig, id: string, category: strin
     return { url, headers, body: JSON.stringify({ content: text, allowed_mentions: { parse: [] } }) };
   }
   if (config.kind === "email") return { url: new URL("https://api.resend.com/emails"), headers: { ...headers, Authorization: "Bearer " + config.key, "Idempotency-Key": id },
-    body: JSON.stringify({ from: config.from, to: [config.to], subject: "NIMOROS monitoring alert", text }) };
+    body: JSON.stringify({ from: config.from, to: [config.to], subject: weekly ? "NIMOROS weekly security summary" : "NIMOROS monitoring alert",
+      text: weekly ? category : text }) };
   const body = JSON.stringify({ schemaVersion: 1, id, event: "monitoring.alert", category, createdAt: timestamp });
   const signature = createHmac("sha256", config.secret).update(body).digest("hex");
   return { url: new URL(config.url), body, headers: { ...headers, "X-Nimoros-Delivery": id, "X-Nimoros-Signature": "sha256=" + signature } };

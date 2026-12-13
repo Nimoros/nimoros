@@ -11,6 +11,9 @@
 .row { border-top: 1px solid var(--ws-line); padding-top: 1rem; }
 .line, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
 .line { justify-content: space-between; }
+.digest { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75rem; padding:1rem; margin-top:.875rem; background:var(--ws-surface-soft, #f6f6fc); border-radius:.75rem; }
+.digest > div { flex:1 1 26rem; }
+.digest small { margin-top:.25rem; }
 .form { max-width: 36rem; padding: 1rem 0 .25rem; }
 .form :global(.ws-field) { margin: 0; }
 .form button { justify-self: start; }

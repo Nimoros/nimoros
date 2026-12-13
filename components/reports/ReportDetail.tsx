@@ -176,7 +176,7 @@ function ReportView({ report }: { report: Report }) {
 
 export function ReportDetail({ id }: { id: string }) {
   const { report, loading, error, retry } = useReportResource(id);
-  if (loading) return <p role="status">Running sample inspection…</p>;
+  if (loading) return <p role="status">Loading inspection evidence…</p>;
   if (error) return <div className={s.empty} role="alert"><p>{error}</p><button type="button" className={s.button} onClick={retry}>Try again</button></div>;
   return report ? <ReportView report={report} key={report.id} /> : <MissingReport id={id} />;
 }

@@ -2,6 +2,12 @@
 
 **Access made clear.** Inspect AI skill code, trace credential use, and review what changes before you update.
 
+## Production launch
+
+See [production deployment and recovery](docs/production.md), [account linking and team access](docs/accounts.md) and [workers, retention and notifications](docs/monitoring.md). On an existing installation with the previous schema, run `npm run db:migrate -- --launch-only`. Check the database with `npm run db:check`. Configure the public origin before building.
+
+The directory API, bookmarks and private skill reports use the same workspace as Explore. The owner can manage retention, deletion, recovery and API keys from Settings.
+
 ## Implemented features
 
 - **Analyze a skill.** Open `/analyze`, paste a public GitHub repository URL or attach a source ZIP up to 16 MiB, and open the saved inspection report. The analyzer reads the supported source files without executing the skill.
@@ -131,7 +137,7 @@ For an existing SQLite installation, stop the old writer before switching traffi
 | `GITHUB_TOKEN` | Optional server-side token for the public GitHub integration. |
 | `FLOWMEAD_SITE_URL` | Optional absolute origin for sharing metadata. The default is `http://localhost:3000`. |
 
-Open the same browser profile to access saved reports. Server-side API routes authorize the workspace before reading or writing its data.
+Guest access requires the original browser cookie. Link an account in Settings for recovery across browsers. Server-side API routes authorize the workspace before reading or writing its data.
 
 ```sh
 npm run typecheck

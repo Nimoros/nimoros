@@ -12,6 +12,7 @@ export interface ChannelState {
 export interface DeliveryState {
   id: string;
   channel: ChannelKind;
+  weekly: boolean;
   status: "queued" | "sending" | "sent" | "failed" | "cancelled";
   attempts: number;
   createdAt: string;
@@ -21,6 +22,7 @@ export interface DeliveryState {
 }
 export interface NotificationSettings {
   storageReady: boolean;
+  nextDigestAt: string | null;
   channels: ChannelState[];
   deliveries: DeliveryState[];
 }

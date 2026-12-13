@@ -1,5 +1,5 @@
 import { gunzipSync } from "node:zlib";
-import { Parser } from "tar";
+import { entriesSync } from "tar";
 import {
   decodeSource, documentLimit, fileLimit, ignoredDirectories, inferredLanguage, isCodeKind, listLimit, manifestLimit, otherSource,
   safeSourcePath, sensitivePath, sourceKind, sourceLimit, totalSourceLimit, type SourceFiles,
@@ -75,20 +75,21 @@ export async function readRepositoryArchive(compressed: Buffer, scope = "", expe
     if (unsupportedFiles.length < listLimit) unsupportedFiles.push(path);
   }
 
-  await new Promise<void>((resolve, reject) => {
-    const parser = new Parser({ strict: true, onReadEntry(entry) {
+  try {
+    // The gzip stream was already bounded above. Never extract the archive to disk.
+    for (const entry of entriesSync(expanded, { strict: true, maxDecompressionRatio: 1 })) {
       const parts = entry.path.split("/");
       if (expectedRoot && parts[0] !== expectedRoot) {
         mismatchedRoot = true;
-        entry.resume();
-        return;
+        continue;
       }
-      manifest.observe(entry);
+      let content: Uint8Array | undefined;
+      const bytes = () => content ??= entry.bytes();
+      manifest.observe(entry, bytes);
       const path = parts.slice(1).join("/").replace(/\/$/, "");
       if (!safeSourcePath(entry.path.replace(/\/$/, "")) || !safeSourcePath(path) ||
         (scope && path !== scope && !path.startsWith(scope + "/")) || paths.has(path)) {
-        entry.resume();
-        return;
+        continue;
       }
       if (path !== scope || entry.type === "Directory") foundScope = true;
       const relative = scope ? path.slice(scope.length + 1) : path;
@@ -99,8 +100,7 @@ export async function readRepositoryArchive(compressed: Buffer, scope = "", expe
           excludedFiles.push(path);
         }
       } else if (kind === "document" && (documentCount >= documentLimit || entry.type !== "File" || entry.size > manifestLimit)) {
-        entry.resume();
-        return;
+        continue;
       } else if (otherSource.test(path) || (kind && (entry.type !== "File" || entry.size > (isCodeKind(kind) ? sourceLimit : manifestLimit)))) {
         if (kind !== "probe") skip(path);
       } else if (kind) {
@@ -112,32 +112,27 @@ export async function readRepositoryArchive(compressed: Buffer, scope = "", expe
             selectedBytes += entry.size;
             selectedFiles++;
           }
-          const chunks: Buffer[] = [];
-          entry.on("data", (chunk: Buffer) => chunks.push(chunk));
-          entry.on("end", () => {
-            try {
-              const text = decodeSource(Buffer.concat(chunks, entry.size));
-              if (isCodeKind(kind)) {
-                const language = kind === "probe" ? inferredLanguage(relative, text) : undefined;
-                if (kind === "code" || language) {
-                  files.push({ path, text, ...(language ? { language } : {}) });
-                  return;
-                }
-              } else if (kind === "document") documents.push({ path, text });
-              else metadata[kind] = text;
-            } catch {
-              if (kind !== "probe") skip(path);
-            }
-            if (isCodeKind(kind)) { selectedFiles--; selectedBytes -= entry.size; }
-          });
+          const selected = bytes();
+          try {
+            const text = decodeSource(selected);
+            if (isCodeKind(kind)) {
+              const language = kind === "probe" ? inferredLanguage(relative, text) : undefined;
+              if (kind === "code" || language) {
+                files.push({ path, text, ...(language ? { language } : {}) });
+                continue;
+              }
+            } else if (kind === "document") documents.push({ path, text });
+            else metadata[kind] = text;
+          } catch {
+            if (kind !== "probe") skip(path);
+          }
+          if (isCodeKind(kind)) { selectedFiles--; selectedBytes -= entry.size; }
         }
       }
-      entry.resume();
-    } });
-    parser.once("end", resolve);
-    parser.once("error", () => reject(new WorkspaceError("GitHub returned an invalid repository archive.", 502)));
-    parser.end(expanded);
-  });
+    }
+  } catch {
+    throw new WorkspaceError("GitHub returned an invalid repository archive.", 502);
+  }
 
   if (mismatchedRoot) throw new WorkspaceError("The archive does not match the requested commit.", 502);
   if (!foundScope) throw new WorkspaceError("This skill directory was not found at the selected commit.", 404);

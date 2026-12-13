@@ -1,3 +1,4 @@
+import { launchSchema } from "./launch-schema";
 import { explorerSchema } from "./explorer-schema";
 import { githubAppSchema } from "./github-app-schema";
 import { monitorTables } from "./monitor-schema";
@@ -130,6 +131,11 @@ export function openSqliteWorkspace(filename: string): WorkspaceDatabase {
         PRAGMA user_version = 7;
         COMMIT;`);
     } catch (error) { db.close(); throw error; }
+  }
+
+  if (Number(db.prepare("PRAGMA user_version").get()?.user_version) < 8) {
+    try { db.exec("BEGIN IMMEDIATE;" + launchSchema + " PRAGMA user_version=8; COMMIT;"); }
+    catch (error) { db.close(); throw error; }
   }
 
   const key = filename === ":memory:" ? Symbol() : resolve(filename);

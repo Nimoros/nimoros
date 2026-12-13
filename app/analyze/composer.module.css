@@ -11,7 +11,7 @@
   transition: box-shadow .3s var(--ease);
 }
 .composer:focus-within { box-shadow: 0 0 0 6px #f9f7ff44, 0 20px 60px -22px #0b14377a; }
-.composer button:focus-visible { outline: 2px solid var(--sky-accent); outline-offset: 3px; }
+.composer :is(button, a):focus-visible { outline: 2px solid var(--sky-accent); outline-offset: 3px; }
 .composer button:disabled { opacity: .7; }
 .composer svg { flex: none; }
 .entry {
@@ -103,8 +103,9 @@
   padding: 15px var(--inset);
   border-top: 1px solid var(--sky-line);
 }
-.actions p { gap: 7px; color: var(--sky-muted); font-size: 13px; line-height: 1.4; }
-.actions p svg { color: var(--sky-accent); }
+.actions p { gap: 7px; align-items: start; color: var(--sky-muted); font-size: 13px; line-height: 1.5; }
+.actions p svg { color: var(--sky-accent); margin-top: 2px; }
+.actions p a { color: var(--sky-accent); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .send {
   flex: none;
   justify-content: center;
@@ -118,7 +119,8 @@
   font-weight: 600;
   transition: background-color .2s ease, transform .2s var(--ease);
 }
-.send:disabled { cursor: progress; }
+.send:disabled { cursor: not-allowed; }
+.send[aria-busy="true"] { cursor: progress; }
 .send:enabled:active { transform: scale(.97); }
 .feedback {
   gap: 9px;
@@ -162,7 +164,7 @@
   .attach { gap: 9px; padding: 11px; }
   .attachment[data-attached="true"] .attach { padding-right: 0; }
   .browse { padding-inline: 9px; }
-  .actions { flex-direction: column-reverse; align-items: stretch; gap: 12px; }
+  .actions { flex-direction: column; align-items: stretch; gap: 12px; }
   .actions p { justify-content: center; text-align: center; font-size: 12px; }
   .url { padding-inline: 11px; gap: 8px; }
   .url input { height: 47px; }

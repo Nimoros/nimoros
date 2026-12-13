@@ -37,6 +37,7 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
   const jobKey = useRef("");
   const dragDepth = useRef(0);
   const [file, setFile] = useState<File | null>(null);
+  const [invalidArchive, setInvalidArchive] = useState(false);
   const [error, setError] = useState("");
   const [invalidSource, setInvalidSource] = useState(false);
   const [progress, setProgress] = useState("");
@@ -49,21 +50,26 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
   function clearFeedback() {
     setError("");
     setInvalidSource(false);
+    setInvalidArchive(false);
     setJobId("");
   }
 
   function attach(archive: File | null, count: number) {
-    if (!archive || busy || request.current) return;
+    if (busy || request.current) return;
     clearFeedback();
-    if (count !== 1 || !/\.zip$/i.test(archive.name) || !archive.size || archive.size > zipLimit) {
-      setError("Choose one non-empty ZIP file up to 16 MB.");
+    jobKey.current = "";
+    if (urlInput.current) urlInput.current.value = "";
+    if (!archive || count !== 1 || !/\.zip$/i.test(archive.name) || !archive.size || archive.size > zipLimit) {
+      setFile(null);
+      setInvalidArchive(true);
+      setError("Choose one non-empty ZIP file up to 16 MB or enter a repository URL.");
       return;
     }
     setFile(archive);
   }
 
   async function submit(fields: FormData) {
-    if (busy || request.current) return;
+    if (busy || request.current || invalidArchive) return;
     setError("");
     setInvalidSource(false);
     const archive = file;
@@ -170,7 +176,7 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
         </label>
         <div className={styles.attachment} data-attached={Boolean(file)}>
           <button type="button" className={styles.attach} ref={attachmentButton} disabled={busy}
-            aria-labelledby="archive-action" aria-describedby="archive-details"
+            aria-labelledby="archive-action" aria-describedby={invalidArchive ? "archive-details source-error" : "archive-details"}
             onClick={() => fileInput.current?.click()}>
             {file ? <FileArchive size={22} aria-hidden="true" /> : <CloudUpload size={23} aria-hidden="true" />}
             <span id="archive-details" className={styles.fileDetails}>
@@ -192,8 +198,11 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
         }} />
       </div>
       <div className={styles.actions}>
-        <p><ShieldCheck size={16} aria-hidden="true" /> NIMOROS reads the code without running it.</p>
-        <button type="submit" className={styles.send} disabled={busy} aria-busy={busy}>
+        <p id="inspection-disclosure"><ShieldCheck size={16} aria-hidden="true" /><span>
+          Our server reads your {file ? "ZIP" : "source"} without running it. Your workspace keeps the report until expiry or deletion.{" "}
+          <Link href="/privacy">Data retention</Link> · <Link href="/app/inspect?mode=cli">Scan locally</Link>
+        </span></p>
+        <button type="submit" className={styles.send} disabled={busy || invalidArchive} aria-busy={busy} aria-describedby="inspection-disclosure">
           {busy ? "Analyzing" : "Analyze"}
           {busy ? <LoaderCircle size={17} className={styles.spinner} aria-hidden="true" /> : <ArrowRight size={17} aria-hidden="true" />}
         </button>

@@ -111,3 +111,52 @@ test("all four opt-in adapters send allowlisted categories through a fake transp
   await sender.configure(workspace,"email",{key:"re_"+"y".repeat(20),from:"new@example.org",to:"user@example.org"});
   assert.equal((await sender.settings(workspace)).deliveries.find(row=>row.channel==="email")!.canRetry,false);
 });
+
+test("weekly email summaries need separate consent, deduplicate scheduled sends and never include source details", async t => {
+  const db = createWorkspaceDatabase(":memory:");
+  t.after(() => db.close());
+  const ws = new WorkspaceStore(db);
+  const first = await ws.workspace(), other = await ws.workspace();
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const start = Date.now();
+  let now = start, status = 200;
+  const key = randomBytes(32);
+  const deliveries: Outgoing[] = [];
+  const make = () => new NotificationStore(db, key, async payload => { deliveries.push(payload); return { status }; }, () => now);
+  const store = make();
+  const config = { key: "re_" + "x".repeat(20), from: "mail@example.org", to: "user@example.org" };
+  await assert.rejects(store.setWeeklyDigest(first, true), { status: 409 });
+  for (const id of [first, other]) await store.configure(id, "email", config);
+  assert.equal((await store.settings(first)).nextDigestAt, null);
+  await store.setWeeklyDigest(first, true);
+  now += 1000;
+  await store.setWeeklyDigest(first, true);
+  assert.equal((await store.settings(first)).nextDigestAt, new Date(start + week).toISOString());
+  for (const [ws, id, timestamp] of [[first, "recent", start + 1], [first, "old", start - 1], [other, "foreign", start + 1]] as const) {
+    await db.query("INSERT INTO nimoros.monitor_alerts(workspace,id,created_at,data) VALUES(?,?,?,?)",
+      [ws, id, new Date(timestamp).toISOString(), "PRIVATE_ALERT_CONTENT"]);
+  }
+  assert.equal(await store.runOnce(), 0);
+  now = start + week;
+  await Promise.all([store.runOnce(), make().runOnce()]);
+  assert.equal(deliveries.length, 1);
+  const sent = JSON.parse(deliveries[0].body);
+  assert.equal(sent.subject, "NIMOROS weekly security summary");
+  assert.match(sent.text, /New monitoring alerts\s+1/);
+  assert.doesNotMatch(sent.text, /PRIVATE|recent|foreign/);
+  assert.equal((await store.settings(first)).deliveries[0].weekly, true);
+  assert.equal((await store.settings(other)).deliveries.length, 0);
+  now += 3 * week;
+  status = 503;
+  assert.equal(await store.runOnce(), 1);
+  assert.equal(deliveries.length, 2, "missed weeks should not flood the recipient");
+  await store.setWeeklyDigest(first, false);
+  now += week;
+  assert.equal(await store.runOnce(), 0, "opt-out cancels queued retries too");
+  await store.setWeeklyDigest(first, true);
+  await store.configure(first, "email", { ...config, to: "another@example.org" });
+  assert.equal((await store.settings(first)).nextDigestAt, null);
+  await store.setWeeklyDigest(first, true);
+  await store.disconnect(first, "email");
+  assert.equal((await store.settings(first)).nextDigestAt, null);
+});

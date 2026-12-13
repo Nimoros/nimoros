@@ -6,8 +6,9 @@ import "./globals.css";
 const sans = localFont({ src: "./fonts/geist-latin.woff2", variable: "--geist-sans", weight: "100 900", display: "swap" });
 const mono = localFont({ src: "./fonts/geist-mono-latin.woff2", variable: "--geist-mono", weight: "100 900", display: "swap", preload: false });
 
+const siteUrl = process.env.NIMOROS_SITE_URL || process.env.FLOWMEAD_SITE_URL;
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.FLOWMEAD_SITE_URL || "http://localhost:3000"),
+  metadataBase: siteUrl ? new URL(siteUrl) : new URL("http://localhost:3000"),
   applicationName: brand.name,
   title: { default: brand.name + " · " + brand.tagline, template: `%s · ${brand.name}` },
   description: brand.description,

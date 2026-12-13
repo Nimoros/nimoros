@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -39,6 +39,7 @@ try {
   assert.throws(() => migrate("--explorer-only", "--import-sqlite"), /Usage:/);
   assert.throws(() => migrate("--ratings-only", "--explorer-only"), /Usage:/);
   migrate();
+  migrate("--launch-only");
   client = createPostgresClient(connection);
   const [{ relrowsecurity }] = await client`SELECT relrowsecurity FROM pg_class WHERE oid = 'public.reports'::regclass`;
   assert.equal(relrowsecurity, true);
@@ -134,6 +135,12 @@ try {
     await Promise.all([notifications.runOnce(), notifications.runOnce()]);
     assert.equal(delivered.length, 1);
     assert.equal((await notifications.settings("test-workspace")).deliveries[0].status, "sent");
+    const { jobsContract } = await jiti.import("../lib/server/jobs-contract.ts");
+    await jobsContract(database);
+    const { launchContract } = await jiti.import("../lib/server/launch-contract.ts");
+    await launchContract(database);
+    const { workspaceIndexContract } = await jiti.import("../lib/server/workspace-index-contract.ts");
+    await workspaceIndexContract(database);
     const { monitorContract } = await jiti.import("../lib/server/monitor-contract.ts");
     await monitorContract(database);
     const { GithubAppStore } = await jiti.import("../lib/server/github-app-store.ts");
@@ -183,6 +190,24 @@ try {
     const { explorerContract } = await jiti.import("../lib/server/explorer-contract.ts");
     await explorerContract(database);
   } finally { await database.close(); }
+  // Round-trip only synthetic data and keep every credential out of process arguments.
+  const backupDir = join(dir, "backups");
+  const pgEnv = { ...env, PGHOST: "127.0.0.1", PGUSER: "nimoros_test", PGPASSWORD: pw, PGPORT: String(port),
+    PGDATABASE: "postgres", NIMOROS_BACKUP_DIR: backupDir };
+  execFileSync(process.execPath, ["scripts/backup.mjs"], { env: pgEnv, stdio: "pipe" });
+  const archive = readdirSync(backupDir).find(name => name.endsWith(".dump"));
+  assert.ok(archive);
+  await client`CREATE DATABASE restore_test`;
+  const restore = createPostgresClient(connection.replace(/postgres$/, "restore_test"));
+  try {
+    await restore`CREATE SCHEMA nimoros`;
+    execFileSync(bin("pg_restore"), ["--no-privileges","--no-owner","--exit-on-error","--dbname=restore_test",join(backupDir,archive)], {env:pgEnv,stdio:"pipe"});
+    const [saved] = await restore`SELECT COUNT(*) AS n FROM public.reports`;
+    assert.equal(saved.n, (await client`SELECT COUNT(*) AS n FROM public.reports`)[0].n);
+    assert.equal((await restore`SELECT 1 FROM nimoros.worker_heartbeats`).length,0);
+    assert.equal((await restore`SELECT 1 FROM nimoros.workspace_sessions`).length,0);
+    console.log("Isolated application backup and restore passed.");
+  } finally { await restore.end({timeout: 2}); }
   console.log("Disposable PostgreSQL migrations, inventory, alerts, notifications, GitHub binding, ratings and explorer publication checks passed.");
 } finally {
   await client?.end({ timeout: 2 });

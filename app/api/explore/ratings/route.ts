@@ -1,16 +1,17 @@
+import { enforceLimit } from "@/lib/server/rate-limit";
 import { connection, NextRequest, NextResponse } from "next/server";
 import { getSkillDirectory } from "@/lib/explorer-directory";
 import { WorkspaceError, isRecord, readBytes } from "@/lib/server/http";
 import { getSkillRatingStore } from "@/lib/server/skill-ratings";
 import { getWorkspaceStore } from "@/lib/server/workspace-store";
 import {
-  requireSameOrigin, requireWorkspace, setWorkspaceCookie, workspaceCookie, workspaceFailure, workspaceHeaders as headers,
+  requireSameOrigin, requireWorkspace, setWorkspaceCookie, optionalWorkspace, workspaceFailure, workspaceHeaders as headers,
 } from "@/lib/server/workspace-request";
 
 export async function GET(request: NextRequest) {
   await connection();
   try {
-    const id = request.cookies.get(workspaceCookie)?.value;
+    const id = await optionalWorkspace(request);
     const { skills } = await getSkillDirectory();
     const ratings = await getSkillRatingStore().list(skills.map(s => s.key), id && /^[a-f0-9]{64}$/.test(id) ? id : undefined);
     return NextResponse.json({ ratings }, { headers });
@@ -35,7 +36,9 @@ export async function PUT(request: NextRequest) {
     if (!skills.some(entry => entry.key === skill)) throw new WorkspaceError("This skill is no longer listed.", 404);
 
     // Only the first explicit vote can create a workspace. Browsing remains anonymous.
-    const previous = request.cookies.get(workspaceCookie)?.value;
+    const previous = await optionalWorkspace(request);
+    await enforceLimit(request, "rating", previous);
+    if (!previous && rating !== null) await enforceLimit(request, "create");
     const workspace = rating === null ? await requireWorkspace(request) : await getWorkspaceStore().workspace(previous);
     const result = await getSkillRatingStore().set(skill, workspace, rating);
     const response = NextResponse.json({ rating: result }, { headers });

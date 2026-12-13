@@ -115,5 +115,9 @@ export async function monitorContract(db: WorkspaceDatabase, independent: Worksp
     await recordIntegrityAlerts(tx, workspace, "fake-device", inventory);
   });
   assert.equal((await worker.list(workspace)).alerts.filter(a => a.kind === "integrity-drift").length, 1);
+  target = first;
+  for (const ref of ["candidate", "beta", "stable-preview"]) await worker.mutate(workspace, { ...spec, ref });
+  assert.deepEqual(await worker.drain(), ["unchanged", "unchanged", "unchanged"]);
+  assert.deepEqual(await secondWorker.drain(), []);
   return { workspace, watchId: id, baselineId: baseline.id };
 }

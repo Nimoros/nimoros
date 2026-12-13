@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft, ArrowUpRight, BookmarkCheck, Check, ChevronRight, CircleAlert, CircleDashed, FileJson2, GitBranch, ScanLine, ShieldAlert } from "lucide-react";
-import { hasPartialCoverage, type AccessBaseline, type Project, type Report } from "@/lib/review";
+import { coverageLabel, hasPartialCoverage, policyResult } from "@/lib/evaluation";
+import type { AccessBaseline, Project, Report } from "@/lib/model";
 import { provenanceLabel } from "@/lib/report-summary";
 
 export const reportHref = (report: Report) => "/app/reports/" + encodeURIComponent(report.id);
@@ -40,10 +41,11 @@ export function PanelTitle({ title, detail, href, action }: { title: string; det
 }
 
 export function PolicyBadge({ report }: { report: Report }) {
-  if (!report.policy) return <span className="ws-status is-neutral"><CircleDashed size={13} />Not configured</span>;
-  if (report.findings.some(f => f.status === "violation")) return <span className="ws-status is-danger"><ShieldAlert size={13} />Violations found</span>;
-  if (report.findings.some(f => f.status === "review")) return <span className="ws-status is-review"><CircleAlert size={13} />Review required</span>;
-  return <span className="ws-status is-good"><Check size={13} />None in evaluated scope</span>;
+  const result = policyResult(report);
+  if (result === "Not configured") return <span className="ws-status is-neutral"><CircleDashed size={13} />{result}</span>;
+  if (result === "Violations found") return <span className="ws-status is-danger"><ShieldAlert size={13} />{result}</span>;
+  if (result === "None found in evaluated scope") return <span className="ws-status is-good"><Check size={13} />None in evaluated scope</span>;
+  return <span className="ws-status is-review"><CircleAlert size={13} />{result}</span>;
 }
 
 export function ReportsTable({ rows, baselines, returnTo }: { rows: Report[]; baselines: AccessBaseline[]; returnTo?: string }) {
@@ -63,7 +65,9 @@ export function ReportsTable({ rows, baselines, returnTo }: { rows: Report[]; ba
           </small>
         </div>
       </div>
-      <div role="cell" className="ws-report-status"><PolicyBadge report={report} />{hasPartialCoverage(report) && <span className="ws-coverage-note"><CircleAlert size={12} />Partial coverage</span>}</div>
+      <div role="cell" className="ws-report-status"><PolicyBadge report={report} />{hasPartialCoverage(report) &&
+        !["Incomplete coverage", "No source evaluated"].includes(policyResult(report)) &&
+        <span className="ws-coverage-note"><CircleAlert size={12} />{coverageLabel(report)}</span>}</div>
       <span role="cell" className="ws-date"><time dateTime={report.createdAt}>{formatDate(report.createdAt)}</time></span>
       <span role="cell" className="ws-row-end"><Link aria-label={"Open " + report.name + " " + versionLabel(report.version) + " report"} href={href(report)}><ChevronRight size={17} /></Link></span>
     </div>)}

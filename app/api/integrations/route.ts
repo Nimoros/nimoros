@@ -20,6 +20,7 @@ export async function POST(request: NextRequest) {
     if (!isRecord(body)) throw new WorkspaceError("Choose a channel action.", 400);
     const store = getNotificationStore();
     if (body.action === "configure" && isChannelKind(body.channel) && body.confirm === true) await store.configure(workspace, body.channel, body.config);
+    else if (body.action === "weekly" && typeof body.enabled === "boolean" && (!body.enabled || body.confirm === true)) await store.setWeeklyDigest(workspace, body.enabled);
     else if (body.action === "disconnect" && isChannelKind(body.channel)) await store.disconnect(workspace, body.channel);
     else if (body.action === "retry" && typeof body.id === "string" && /^[\da-f-]{36}$/.test(body.id)) await store.retry(workspace, body.id);
     else throw new WorkspaceError("Choose a valid channel action and confirm opt-in.", 400);

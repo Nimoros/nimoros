@@ -7,11 +7,12 @@ import {
   History, ListFilter, Shield, ShieldAlert, X,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
-import { hasPartialCoverage, policyResult } from "@/lib/review";
+import { coverageCounts, coverageLabel, policyResult } from "@/lib/evaluation";
 import { operationLabels, type AccessOperation, type Finding, type FindingStatus, type Report } from "@/lib/model";
 import { languageCoverage, severityOf } from "@/lib/report-summary";
 import { declarationStatus } from "@/lib/workspace";
 import { ReportDecision } from "./ReportDecision";
+import { StaticRisk } from "./StaticRisk";
 import { InstalledStatus } from "./InstalledStatus";
 import { UpstreamStatus } from "../workspace/Monitoring";
 import s from "./reports.module.css";
@@ -62,12 +63,11 @@ export function CopyControl({ value, label = "Copy excerpt" }: { value: string; 
 export function StatusSummary({ report }: { report: Report }) {
   const policy = policyResult(report);
   const violations = policy === "Violations found";
-  const partial = hasPartialCoverage(report);
   const executionSource = report.provenance === "repository" ? "Static repository analysis"
     : report.provenance === "zip" || report.importedFrom?.provenance === "zip" ? "Static analysis of uploaded ZIP"
     : report.provenance === "sample" ? "Static analysis of sample source" : report.importedFrom?.provenance === "local" || report.provenance === "local"
       ? "Static analysis of local source" : "Recorded in the report";
-  return <div className={s.statusSummary} aria-label="Report status">
+  return <><div className={s.statusSummary} aria-label="Report status">
     <div className={s.policyResult}><span className={s.statusLabel}>{violations ? <ShieldAlert size={15} /> : <Shield size={15} />} Policy result</span>
       <strong>{policy}</strong>
       <small>{report.policy ? `${report.policy.name} · v${report.policy.version}` : "No selected policy"}</small>
@@ -77,8 +77,9 @@ export function StatusSummary({ report }: { report: Report }) {
       <small>{executionSource}</small>
     </div>
     <div><span className={s.statusLabel}><FileSearch size={15} /> Analysis coverage</span>
-      <strong>{report.execution === "failed" ? "Failed" : partial ? "Partial coverage" : "Evaluated scope"}</strong>
-      <small>{report.coverage.analyzedFiles.length} {report.coverage.analyzedFiles.length === 1 ? "file" : "files"} analyzed · {report.coverage.unresolvedDestinations.length} unresolved</small>
+      <strong>{coverageLabel(report)}</strong>
+      <small>{coverageCounts(report)}</small>
+      {!report.coverage.analyzedFiles.length && <Link className={s.sectionLink} href="/docs#scope">Supported files <ArrowRight size={14} /></Link>}
     </div>
     <div><span className={s.statusLabel}><Fingerprint size={15} /> Installed integrity</span>
       <InstalledStatus key={report.id} report={report} />
@@ -86,7 +87,7 @@ export function StatusSummary({ report }: { report: Report }) {
     <div><span className={s.statusLabel}><History size={15} /> Upstream version</span>
       <UpstreamStatus key={report.id} report={report} />
     </div>
-  </div>;
+  </div><StaticRisk report={report} /></>;
 }
 
 export function CoverageSummary({ report, onOpen }: { report: Report; onOpen?: () => void }) {

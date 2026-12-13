@@ -90,7 +90,7 @@ function ReportListContent() {
           {filter("source", "Source", [["repository", "GitHub"], ["zip", "ZIP upload"], ["local", "Local CLI"], ["imported", "Saved imports"], ["preview", "In this tab"], ["archive", "Historical samples"]])}
           {filter("project", "Project", workspace.projects.map(item => [item.id, item.name]))}
           {filter("severity", "Severity", [["high", "High"], ["medium", "Medium"], ["low", "Low"], ["info", "Informational"]])}
-          {filter("policy", "Policy result", ["Violations found", "Review required", "None found in evaluated scope", "Not configured"].map(item => [item, item]))}
+          {filter("policy", "Policy result", ["Violations found", "Review required", "Incomplete coverage", "No source evaluated", "None found in evaluated scope", "Not configured"].map(item => [item, item]))}
           {filter("coverage", "Coverage", [["partial", "Partial"], ["complete", "Evaluated scope"]])}
           {filter("review", "Review status", [["reviewed", "Reviewed"], ["open", "Open"]])}
           <label className="ws-field">Recorded since<input type="date" value={date} onChange={event => update("since", event.target.value)}/></label>

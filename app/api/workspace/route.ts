@@ -1,3 +1,6 @@
+import { enforceLimit } from "@/lib/server/rate-limit";
+import { activeJob } from "@/lib/workspace";
+import { reportPageSize } from "@/lib/workspace-index";
 import { after, connection, NextRequest, NextResponse } from "next/server";
 import { parseRepositoryInput, parseRepositoryScope } from "@/lib/repository";
 import { describeRepository, loadRepository } from "@/lib/server/github";
@@ -6,7 +9,7 @@ import { cancelInspection, processInspection } from "@/lib/server/jobs";
 import { sampleReports } from "@/lib/server/samples";
 import { runInspectionWorker } from "@/lib/server/worker";
 import { getWorkspaceStore } from "@/lib/server/workspace-store";
-import { setWorkspaceCookie, requireSameOrigin, requireWorkspace, workspaceCookie as cookieName, workspaceFailure as failure, workspaceHeaders as headers } from "@/lib/server/workspace-request";
+import { setWorkspaceCookie, requireSameOrigin, requireWorkspace, optionalWorkspace, workspaceFailure as failure, workspaceHeaders as headers } from "@/lib/server/workspace-request";
 
 const activeInspections = new Set<string>();
 
@@ -17,7 +20,7 @@ function identifier(value: unknown): value is string {
 export async function GET(request: NextRequest) {
   await connection();
   try {
-    const previous = request.cookies.get(cookieName)?.value;
+    const previous = await optionalWorkspace(request);
     const reportId = request.nextUrl.searchParams.get("report");
     if (reportId !== null) {
       const report = previous && /^[a-f0-9]{64}$/.test(previous) && identifier(reportId) ? await getWorkspaceStore().report(previous, reportId) : undefined;
@@ -34,16 +37,26 @@ export async function GET(request: NextRequest) {
     const jobId = request.nextUrl.searchParams.get("job");
     if (jobId) {
       if (!previous || !(await store.hasWorkspace(previous))) throw new WorkspaceError("Open your workspace before checking jobs.", 401);
-      let job = identifier(jobId) ? await store.job(previous, jobId) : undefined;
+      const job = identifier(jobId) ? await store.job(previous, jobId) : undefined;
       if (!job) throw new WorkspaceError("Inspection job not found.", 404);
-      if (job.status === "queued") after(() => processInspection(previous, jobId));
-      else if (Date.now() - Date.parse(job.updatedAt) >= 60_000) {
-        job = await store.stopJob(previous, jobId, "failed", "The server stopped before the inspection finished. Retry the job.", true);
+      if (job.status === "queued" || (activeJob(job.status) && Date.now() - Date.parse(job.updatedAt) >= 60_000)) {
+        after(() => processInspection(previous, jobId));
       }
       return NextResponse.json({ job }, { headers });
     }
+    const query = request.nextUrl.searchParams;
+    if (query.get("view") === "reports") {
+      if (!previous) throw new WorkspaceError("Open the workspace to read reports.", 401);
+      const page = await store.reportPage(previous, query.get("scope") ?? "", query.get("after") ?? "",
+        Number(query.get("limit") ?? reportPageSize));
+      return NextResponse.json(page, { headers });
+    }
+    if (!previous) await enforceLimit(request, "create");
     const id = await store.workspace(previous);
-    const response = NextResponse.json({ workspace: await store.snapshot(id) }, { headers });
+    const payload = query.get("view") === "index"
+      ? await store.index(id, query.get("since"))
+      : { workspace: await store.snapshot(id) };
+    const response = NextResponse.json(payload, { headers });
     if (previous !== id) setWorkspaceCookie(request, response, id);
     return response;
   } catch (error) {
@@ -65,6 +78,9 @@ export async function POST(request: NextRequest) {
     try { input = JSON.parse(bytes.toString()); } catch { throw new WorkspaceError("Send valid JSON.", 400); }
     if (!isRecord(input)) throw new WorkspaceError("Send a valid workspace action.", 400);
 
+    if (["inspect", "queue-inspection", "create-project", "import"].includes(String(input.action))) {
+      await enforceLimit(request, "scan", id);
+    }
     let result: unknown;
     switch (input.action) {
       case "inspect": {
@@ -155,7 +171,10 @@ export async function POST(request: NextRequest) {
       default:
         throw new WorkspaceError("Choose a supported workspace action.", 400);
     }
-    return NextResponse.json({ workspace: await store.snapshot(id), result }, { headers });
+    const payload = request.nextUrl.searchParams.get("view") === "index"
+      ? await store.index(id)
+      : { workspace: await store.snapshot(id) };
+    return NextResponse.json({ ...payload, result }, { headers });
   } catch (error) {
     return failure(error);
   }

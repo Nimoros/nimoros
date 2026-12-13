@@ -111,16 +111,49 @@ export function evaluateObservation(observation: Observation, policy: Policy | n
     observation.credential ? `credentials.${observation.credential}` : `operations.${observation.operation}`, "Within configured policy for this observed use.");
 }
 
-export function policyResult(report: Report): string {
-  if (!report.policy) return "Not configured";
-  if (report.findings.some(item => item.status === "violation")) return "Violations found";
-  if (report.findings.some(item => item.status === "review")) return "Review required";
+export function policyResult(report: Report) {
+  // A coverage gap must never hide a recorded policy violation or imply a pass.
+  if (report.policy && report.findings.some(item => item.status === "violation")) return "Violations found";
+  if (report.policy && report.findings.some(item => item.status === "review")) return "Review required";
+  if (!report.coverage.analyzedFiles.length) return "No source evaluated";
+  if (!report.policy || report.findings.some(item => item.status === "unconfigured")) return "Not configured";
+  if (hasPartialCoverage(report)) return "Incomplete coverage";
   return "None found in evaluated scope";
 }
 
 export function hasPartialCoverage(report: Report): boolean {
   const { unsupportedFiles, excludedFiles, parseFailures, unresolvedDestinations, limits } = report.coverage;
   return Boolean(!report.coverage.analyzedFiles.length || unsupportedFiles.length || excludedFiles?.length || parseFailures.length || unresolvedDestinations.length || limits.length || report.execution !== "completed");
+}
+
+export function coverageLabel(report: Report) {
+  if (!report.coverage.analyzedFiles.length) return "No source evaluated";
+  return hasPartialCoverage(report) ? "Partial coverage" : "Evaluated scope";
+}
+
+export function coverageCounts(report: Report) {
+  const { analyzedFiles, unsupportedFiles, excludedFiles, parseFailures, unresolvedDestinations, limits } = report.coverage;
+  return [
+    `${analyzedFiles.length} ${analyzedFiles.length === 1 ? "file" : "files"} analyzed`,
+    unsupportedFiles.length && `${unsupportedFiles.length} unsupported`,
+    excludedFiles?.length && `${excludedFiles.length} excluded`,
+    parseFailures.length && `${parseFailures.length} failed to parse`,
+    unresolvedDestinations.length && `${unresolvedDestinations.length} unresolved`,
+    limits.length && `${limits.length} ${limits.length === 1 ? "limit" : "limits"}`,
+  ].filter(Boolean).join(" · ");
+}
+
+// A display-only review priority, independent of policy enforcement and user decisions.
+export const riskWeights = { violation: 25, review: 10 };
+export function staticRisk(report: Report) {
+  if (!report.policy || hasPartialCoverage(report)) return null;
+  let violations = 0, reviews = 0;
+  for (const { status } of report.findings) {
+    if (status === "unconfigured") return null;
+    if (status === "violation") violations++;
+    if (status === "review") reviews++;
+  }
+  return { violations, reviews, score: Math.min(100, violations * riskWeights.violation + reviews * riskWeights.review) };
 }
 
 function difference(before: string[], after: string[]): Difference {

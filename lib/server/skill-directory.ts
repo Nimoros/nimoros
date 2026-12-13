@@ -96,7 +96,14 @@ export async function fetchSkillIndex(ref = "main", signal = AbortSignal.timeout
 async function getRepository(slug: Collection, signal: AbortSignal) {
   const data = await request(`https://api.github.com/repos/${slug}`, signal);
   if (typeof data.full_name !== "string" || data.full_name.toLowerCase() !== slug) return null;
+  const { owner, organization } = data;
+  // Never infer organization verification from a repository name, stored revision or author frontmatter.
+  const publisherVerified = data.private === false && data.visibility === "public" &&
+    isRecord(owner) && isRecord(organization) && owner.type === "Organization" && organization.type === "Organization" &&
+    isCount(owner.id) && owner.id > 0 && owner.id === organization.id && typeof owner.login === "string" &&
+    owner.login.toLowerCase() === slug.split("/")[0] && organization.login === owner.login && organization.is_verified === true;
   return {
+    publisherVerified,
     id: data.private === false && data.visibility === "public" && data.default_branch === "main" &&
       isCount(data.id) && data.id > 0 ? data.id : null,
     forks: isCount(data.forks_count) ? data.forks_count : null,
@@ -133,7 +140,7 @@ export async function fetchCollection(slug: Collection, saved?: SkillCollection,
     const skills = saved.skills.map(skill => ({
       ...skill, installs: installs?.get(skill.name) ?? skill.installs,
     }));
-    return { collection: { ...saved, skills, forks: forks ?? saved.forks }, savedRevision: true };
+    return { collection: { ...saved, skills, forks: forks ?? saved.forks }, savedRevision: true, publisherVerified: false };
   }
   if (!index) throw new Error("Missing GitHub revision.");
   // Reuse only descriptions tied to the same Git blob or exact commit.
@@ -157,5 +164,5 @@ export async function fetchCollection(slug: Collection, saved?: SkillCollection,
   }
   const repositoryId = repo?.id ?? (saved?.commit === index.commit ? saved.repositoryId : null);
   const collection = { slug, repositoryId, commit: index.commit, checkedAt: new Date().toISOString(), forks, skills };
-  return { collection, savedRevision: false };
+  return { collection, savedRevision: false, publisherVerified: Boolean(repo?.publisherVerified) };
 }

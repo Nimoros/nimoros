@@ -47,7 +47,7 @@ export function createWorkspaceDatabase(filename?: string): WorkspaceDatabase {
   }
 
   const supabaseVariables = ["DIRECT_URL", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY"];
-  if (filename === undefined && supabaseVariables.some(name => env[name])) {
+  if (filename === undefined && (supabaseVariables.some(name => env[name]) || (env.NODE_ENV === "production" && !env.FLOWMEAD_DB_PATH))) {
     throw new Error("Set DATABASE_URL to connect the workspace to PostgreSQL.");
   }
 

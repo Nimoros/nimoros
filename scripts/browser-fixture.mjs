@@ -5,6 +5,15 @@ import { realpathSync } from "node:fs";
 import { createJiti } from "jiti";
 
 const modules = createJiti(import.meta.url);
+export async function browserZips() {
+  const { zipFixture } = await modules.import("../lib/server/zip-fixture.ts");
+  return {
+    source: zipFixture([{ path: "index.ts", text: 'export const greeting = "Hello";' }]),
+    metadata: zipFixture([{ path: "package.json", text: '{"name":"metadata-only"}' }]),
+    partial: zipFixture([{ path: "index.ts", text: "export const value = 1;" }, { path: ".env", text: "EXCLUDED=true" }]),
+  };
+}
+
 export async function seedBrowserWorkspace(database) {
   const { WorkspaceStore } = await modules.import("../lib/server/workspace-store.ts");
   const { readLocalSource } = await modules.import("../lib/analysis/local.ts");
@@ -73,5 +82,16 @@ export async function checkFixtureWatchAndPairInventory(database, seed) {
     await installed.sync(otherPair.token, {...inventory, skills:rows});
     await installed.revoke(seed.workspace, otherPair.deviceId);
     return { deviceId, revokedId:otherPair.deviceId };
+  } finally { await db.close(); }
+}
+
+export async function accountSession(database) {
+  const { AccountStore } = await modules.import("../lib/server/auth.ts");
+  const { WorkspaceStore } = await modules.import("../lib/server/workspace-store.ts");
+  const { createWorkspaceDatabase } = await modules.import("../lib/server/workspace-database.ts");
+  const db = createWorkspaceDatabase(database);
+  try {
+    const guest = await new WorkspaceStore(db).workspace();
+    return (await new AccountStore(db).signIn(guest,"fixture-account")).token;
   } finally { await db.close(); }
 }

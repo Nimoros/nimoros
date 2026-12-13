@@ -68,6 +68,7 @@ export function PublicSharing({ reportId }: { reportId: string }) {
       {id === null && !preview && <><p>Preview the fields that anonymous visitors would see for this commit.</p>
         <button type="button" className={s.button} disabled={busy} onClick={() => void change("preview")}>{busy ? "Preparing preview…" : "Preview public snapshot"}</button></>}
       {preview && <><h3>Public snapshot preview</h3>
+        <p>This snapshot remains public even if the repository becomes private. Withdraw it here or delete the report in Settings. Guest access depends on this browser’s cookie.</p>
         <pre tabIndex={0} aria-label="Fields to publish">{JSON.stringify(preview.snapshot, null, 2)}</pre>
         <label><input type="checkbox" checked={consent} disabled={busy} onChange={event => setConsent(event.target.checked)} /> I have reviewed these fields and want to publish them in the public explorer.</label>
         <div className={s.actions}><button type="button" className={s.primary} disabled={busy || !consent} onClick={() => void change("publish")}>Confirm publication</button>

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { hasPartialCoverage } from "./evaluation";
+import { coverageCounts, coverageLabel, hasPartialCoverage } from "./evaluation";
 import { operationLabels, type Finding, type Report } from "./model";
 import { safeSourcePath } from "./analysis/source";
 
@@ -86,7 +86,7 @@ export function evaluateCi(report: Report, before?: Report, thresholds: CiThresh
   const conclusion = denied || reviewBlocks || partialBlocks ? "failure" : outcome === "allowed" ? "success" : "neutral";
   const summary = [`Policy: ${denied} denied, ${review} require review${report.policy ? "." : " (no policy selected)."}`,
     `Access observations: ${introduced.length} new, ${existing.length} pre-existing.`,
-    "Coverage: " + (coveragePartial ? "partial." : "complete within supported checks.")].join(" ");
+    coverageLabel(report) + ". " + coverageCounts(report) + "."].join(" ");
   return { outcome, conclusion, summary, annotations, introduced, existing, coveragePartial };
 }
 

@@ -111,13 +111,13 @@ export class MonitorStore {
     });
   }
 
-  private async claim(): Promise<Lease[]> {
+  private async claim(remaining = 2): Promise<Lease[]> {
     // A transaction advisory lock serializes claimers on PostgreSQL. Each
     // row also uses a compare-and-swap against workspace mutations.
     return this.db.transaction("nimoros.monitor.scheduler", true, async db => {
       const now = this.iso();
       const [active] = await db.query("SELECT count(*) AS n FROM nimoros.watch_subscriptions WHERE lease_until>?", [now]);
-      const limit = Math.max(0, 2 - Number(active.n));
+      const limit = Math.min(remaining, Math.max(0, 2 - Number(active.n)));
       if (!limit) return [];
       const rows = await db.query("SELECT * FROM nimoros.watch_subscriptions WHERE paused=0 AND due_at<=? AND (lease_until IS NULL OR lease_until<=?) ORDER BY due_at,workspace,id LIMIT ?", [now, now, limit]);
       const leases: Lease[] = [];
@@ -173,7 +173,7 @@ export class MonitorStore {
       }
       const job = await this.owned(lease, async (db, watch) => {
         const store = new WorkspaceStore(db);
-        const job = await store.enqueue(workspace, lease.token, { repository: watch.repository, scope: watch.scope, ref: revision.revision, policyVersion: watch.policyVersion });
+        const job = await store.enqueue(workspace, lease.token, { repository: watch.repository, scope: watch.scope, ref: revision.revision, policyVersion: watch.policyVersion }, "monitor");
         if (!await store.transitionJob(workspace, job.id, "queued", "fetching")) throw new WorkspaceError("Inspection cancelled.", 409);
         watch.jobId = job.id;
         await db.query("UPDATE nimoros.watch_subscriptions SET data=? WHERE workspace=? AND id=?", [JSON.stringify(watch), workspace, watch.id]);
@@ -214,9 +214,22 @@ export class MonitorStore {
       return "failed";
     } finally { controllers.delete(lease.token); }
   }
-  async tick() {
-    const leases = await this.claim();
+  async tick(remaining = 2) {
+    const leases = await this.claim(remaining);
     return Promise.all(leases.map(lease => this.process(lease)));
+  }
+
+  // Keep two concurrent checks fleet-wide, but refill available slots during
+  // the same scheduler invocation while there is due work.
+  async drain() {
+    const deadline = this.now() + 45_000;
+    const results = [];
+    while (results.length < 32 && this.now() < deadline) {
+      const batch = await this.tick(32 - results.length);
+      if (!batch.length) break;
+      results.push(...batch);
+    }
+    return results;
   }
 }
 export function getMonitorStore() { return new MonitorStore(getWorkspaceDatabase()); }

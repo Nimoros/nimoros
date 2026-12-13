@@ -122,3 +122,16 @@
     flex-basis: 100%;
   }
 }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  border: none;
+  margin: 16px 0;
+  padding: 0;
+  min-width: 0;
+}
+.controls :global(.ws-field) { flex: 1 1 260px; margin: 0; min-width: 0; }
+.controls select { max-width: 100%; text-overflow: ellipsis; }

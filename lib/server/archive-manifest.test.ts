@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { create } from "tar";
+import { createSync } from "tar";
 import { manifestDigest } from "../installed/digest";
 import { policyDigest } from "../installed/policy-proof";
 import { readRepositoryArchive } from "./github";
@@ -21,7 +21,7 @@ test("reviewed repository attestations bind the complete file manifest and works
   for (const file of entries) writeFileSync(join(skill, file.path), file.bytes);
   function archive() {
     const file = join(temp, "archive.tar.gz");
-    create({ cwd: temp, gzip: true, sync: true, file }, ["snapshot"]);
+    createSync({ cwd: temp, gzip: true, file }, ["snapshot"]);
     return readRepositoryArchive(readFileSync(file), "skill");
   }
   const contents = await archive();

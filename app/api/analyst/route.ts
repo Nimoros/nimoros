@@ -1,3 +1,4 @@
+import { enforceLimit } from "@/lib/server/rate-limit";
 import { NextRequest, NextResponse } from "next/server";
 import { configuredAnalyst, explainReport } from "@/lib/server/analyst";
 import { readBytes, WorkspaceError } from "@/lib/server/http";
@@ -8,6 +9,7 @@ export async function POST(request: NextRequest) {
   try {
     requireSameOrigin(request);
     const workspace = await requireWorkspace(request);
+    await enforceLimit(request, "analyst", workspace);
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") throw new WorkspaceError("Send the analyst request as JSON.", 415);
     const bytes = await readBytes(request, 4096, "Analyst request is too large.");
     let data: unknown;

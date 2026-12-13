@@ -1,0 +1,21 @@
+.score {
+  color: var(--r-muted, var(--sky-muted));
+  font-size: 13px;
+  line-height: 1.5;
+}
+.score summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  list-style: none;
+  min-height: 44px;
+  padding-block: 8px;
+  cursor: pointer;
+}
+.score summary::-webkit-details-marker { display: none; }
+.score summary span { display: inline-flex; align-items: center; gap: 8px; }
+.score strong { color: var(--r-ink, var(--sky-ink)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.score[open] svg { transform: rotate(180deg); }
+.score p { margin: 0; padding-bottom: 12px; max-width: 80ch; }

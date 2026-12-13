@@ -73,7 +73,15 @@
 .stats > div { display: flex; flex-direction: column-reverse; align-items: flex-start; padding-left: 14px; border-left: 1px solid var(--line); }
 .stats dt { color: var(--muted); font-size: 12px; }
 .stats dd { margin: 0; font: 400 38px/1.08 var(--nimoros-serif), Georgia, serif; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
-.findings { margin-top: 31px; }
+.findings { margin-top: 17px; }
+.coverageWarning {
+  margin: 14px 0;
+  color: #775519;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.coverageWarning p { margin: 4px 0 0; }
+.coverageWarning a { text-decoration: underline; text-underline-offset: 3px; }
 .findings h2 { margin: 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: -.025em; }
 .finding { border-top: 1px solid var(--line); }
 .finding summary, .coverage summary {

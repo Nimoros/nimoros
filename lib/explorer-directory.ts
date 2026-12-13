@@ -5,14 +5,14 @@ import { fetchCollection, sources, type Collection } from "./server/skill-direct
 export async function readSkillDirectory(selected: readonly Collection[] = sources) {
   const results = await Promise.all(selected.map(async slug => {
     const saved = bundled.collections.find(entry => entry.slug === slug);
-    const { collection, savedRevision } = await fetchCollection(slug, saved);
+    const { collection, savedRevision, publisherVerified } = await fetchCollection(slug, saved);
     const { commit, forks, checkedAt, repositoryId } = collection;
     const repository = `https://github.com/${slug}`;
     const publisher = slug.split("/")[0];
     const skills = collection.skills.map(({ scope, name, fileCount, totalBytes, author, description, installs }) => {
       const params = new URLSearchParams({ repository, ref: commit, scope });
       return {
-        key: slug + "/" + scope, name, scope, slug, publisher, repository, commit, checkedAt,
+        key: slug + "/" + scope, name, scope, slug, publisher, publisherVerified, repository, commit, checkedAt,
         fileCount, totalBytes, author, description, installs, forks, savedRevision, repositoryId,
         sourceUrl: `${repository}/blob/${commit}/${scope.split("/").map(encodeURIComponent).join("/")}/SKILL.md`,
         inspectHref: `/app/inspect?${params}`,

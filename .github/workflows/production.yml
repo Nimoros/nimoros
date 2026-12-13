@@ -1,0 +1,73 @@
+name: Production checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: "Request release of this verified main commit"
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: production-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      NIMOROS_SITE_URL: https://ci.example.org
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint && npm run typecheck
+      - run: npm test
+      - name: Test clean database, upgrades, worker recovery and backup restore
+        run: NIMOROS_PG_BIN="$(pg_config --bindir)" npm run test:postgres
+      - run: npm run build
+      - run: npm run test:browser
+      - name: Validate release image
+        run: docker build --build-arg NIMOROS_SITE_URL="$NIMOROS_SITE_URL" --tag nimoros:verified .
+
+  release:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 12
+    steps:
+      - name: Request a deployment of the verified commit
+        env:
+          DEPLOY_URL: ${{ secrets.NIMOROS_DEPLOY_HOOK }}
+          PUBLIC_ORIGIN: ${{ vars.NIMOROS_SITE_URL }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { setTimeout as delay } from 'node:timers/promises';
+          const { DEPLOY_URL, PUBLIC_ORIGIN, GITHUB_SHA } = process.env;
+          if (![DEPLOY_URL, PUBLIC_ORIGIN].every(v=>v?.startsWith("https://"))) throw Error("Configure the production hook and HTTPS origin.");
+          const response = await fetch(DEPLOY_URL, {
+            method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({commit:GITHUB_SHA}),
+            redirect:"error",signal:AbortSignal.timeout(30000)
+          }).catch(()=>null);
+          if (!response?.ok) throw Error("Release request failed.");
+          for (let i=0; i<50; i++) {
+            await delay(10000);
+            const check = await fetch(new URL("/api/health?ready=1", PUBLIC_ORIGIN), {
+              redirect:"error", signal:AbortSignal.timeout(5000)
+            }).catch(()=>null);
+            if (check?.ok && (await check.json()).release === GITHUB_SHA) process.exit(0);
+          }
+          throw Error("The verified commit did not become ready. Check the deployment and roll back if needed.");
+          NODE

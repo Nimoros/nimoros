@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { create } from "tar";
+import { createSync } from "tar";
 import { createGitHubApiClient, retryTime } from "./github-quota";
 import { loadRepository } from "./github";
 import bundled from "../data/public-skill-directory.json";
@@ -50,7 +50,7 @@ test("a verified directory pin uses only its public commit archive and rejects a
     mkdirSync(join(dir, prefix, scope), { recursive: true });
     writeFileSync(join(dir, prefix, scope, "SKILL.md"), "Skill instructions");
     const file = join(dir, prefix + ".tar.gz");
-    create({ cwd: dir, file, gzip: true, sync: true }, [prefix]);
+    createSync({ cwd: dir, file, gzip: true }, [prefix]);
     return new Uint8Array(readFileSync(file));
   };
   let archive = makeArchive(root);

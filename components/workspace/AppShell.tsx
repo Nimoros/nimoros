@@ -63,7 +63,7 @@ function Breadcrumb() {
   const parts = path.split("/").filter(Boolean);
   const section = parts[1] === "compare" ? "reports" : parts[1];
   const parent = navigation.find((item) => item.href === "/app/" + section);
-  const label = parts[1] === "compare" ? "Comparison" : parts[3] === "policy" ? "Project policy" : parts[2] ? (parts[1] === "reports" ? "Report detail" : "Project history") : parent?.label || "Overview";
+  const label = parts[1] === "team" ? "Team access" : parts[1] === "compare" ? "Comparison" : parts[3] === "policy" ? "Project policy" : parts[2] ? (parts[1] === "reports" ? "Report detail" : "Project history") : parent?.label || "Overview";
   return <nav className={`ws-breadcrumb ${styles.breadcrumb}`} aria-label="Breadcrumb">
     <Link href="/app">Workspace</Link><ChevronRight size={12} aria-hidden="true" />
     {parts[2] && parent && <><Link href={parent.href}>{parent.label}</Link><ChevronRight size={12} aria-hidden="true" /></>}

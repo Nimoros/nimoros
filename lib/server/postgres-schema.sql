@@ -281,6 +281,69 @@ END
 $ratings_privacy$;
 -- END ratings-only migration
 
+-- BEGIN launch-only migration
+CREATE TABLE IF NOT EXISTS nimoros.workspace_accounts (
+  workspace TEXT PRIMARY KEY REFERENCES nimoros.workspaces(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL UNIQUE, claimed_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS nimoros.team_members (
+  workspace TEXT NOT NULL REFERENCES nimoros.workspace_accounts(workspace) ON DELETE CASCADE,
+  member TEXT NOT NULL REFERENCES nimoros.workspace_accounts(workspace) ON DELETE CASCADE,
+  id TEXT UNIQUE NOT NULL, label TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('viewer','editor')),
+  PRIMARY KEY(workspace,member)
+);
+CREATE TABLE IF NOT EXISTS nimoros.team_invites (
+  workspace TEXT NOT NULL REFERENCES nimoros.workspace_accounts(workspace) ON DELETE CASCADE,
+  token_hash TEXT PRIMARY KEY, label TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('viewer','editor')), expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS nimoros.weekly_digests (
+  workspace TEXT PRIMARY KEY REFERENCES nimoros.workspaces(id) ON DELETE CASCADE, next_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS digests_due ON nimoros.weekly_digests(next_at);
+CREATE TABLE IF NOT EXISTS nimoros.workspace_sessions (
+  token_hash TEXT PRIMARY KEY, workspace TEXT NOT NULL REFERENCES nimoros.workspace_accounts(workspace) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS sessions_workspace ON nimoros.workspace_sessions(workspace);
+CREATE TABLE IF NOT EXISTS nimoros.inspection_runs (
+  workspace TEXT NOT NULL, job TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, lease_until TEXT,
+  lease_token TEXT, retry_at TEXT, PRIMARY KEY(workspace,job),
+  FOREIGN KEY(workspace,job) REFERENCES nimoros.scan_jobs(workspace,id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS scan_jobs_dispatch ON nimoros.scan_jobs(status,updated_at);
+CREATE TABLE IF NOT EXISTS nimoros.worker_heartbeats (worker TEXT PRIMARY KEY, checked_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS nimoros.request_limits (
+  bucket TEXT PRIMARY KEY, expires_at BIGINT NOT NULL, used INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS limits_expiry ON nimoros.request_limits(expires_at);
+CREATE TABLE IF NOT EXISTS nimoros.report_retention (
+  workspace TEXT PRIMARY KEY REFERENCES nimoros.workspaces(id) ON DELETE CASCADE, days INTEGER NOT NULL CHECK(days IN (7,30,90,365)),
+  enabled_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS nimoros.skill_bookmarks (
+  workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id) ON DELETE CASCADE, skill TEXT NOT NULL, created_at TEXT NOT NULL,
+  PRIMARY KEY(workspace, skill)
+);
+CREATE TABLE IF NOT EXISTS nimoros.community_reports (
+  workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id) ON DELETE CASCADE, skill TEXT NOT NULL, reason TEXT NOT NULL,
+  created_at TEXT NOT NULL, PRIMARY KEY(workspace,skill)
+);
+CREATE TABLE IF NOT EXISTS nimoros.developer_keys (
+  workspace TEXT NOT NULL REFERENCES nimoros.workspaces(id) ON DELETE CASCADE, id TEXT NOT NULL,
+  token_hash TEXT UNIQUE NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY(workspace,id)
+);
+
+REVOKE ALL ON TABLE nimoros.workspace_accounts, nimoros.workspace_sessions, nimoros.inspection_runs, nimoros.worker_heartbeats, nimoros.request_limits, nimoros.weekly_digests, nimoros.team_members, nimoros.team_invites, nimoros.report_retention, nimoros.skill_bookmarks, nimoros.community_reports, nimoros.developer_keys FROM PUBLIC;
+DO $launch_privacy$
+DECLARE api_role text;
+BEGIN
+  FOR api_role IN SELECT rolname FROM pg_catalog.pg_roles WHERE rolname IN ('anon','authenticated') LOOP
+    EXECUTE format('REVOKE ALL ON TABLE nimoros.workspace_accounts, nimoros.workspace_sessions, nimoros.inspection_runs, nimoros.worker_heartbeats, nimoros.request_limits, nimoros.weekly_digests, nimoros.team_members, nimoros.team_invites, nimoros.report_retention, nimoros.skill_bookmarks, nimoros.community_reports, nimoros.developer_keys FROM %I',api_role);
+  END LOOP;
+END
+$launch_privacy$;
+-- END launch-only migration
+
 REVOKE ALL ON ALL TABLES IN SCHEMA nimoros FROM PUBLIC;
 REVOKE ALL ON ALL SEQUENCES IN SCHEMA nimoros FROM PUBLIC;
 DO $privacy$

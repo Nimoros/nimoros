@@ -49,7 +49,7 @@ export default function Analyst() {
     } catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "The explanation could not be loaded."); }
     finally { if (!controller.signal.aborted) { setBusy(false); setConsent(false); } }
   }
-  if (resource.loading) return <p role="status">Loading the sample evidence…</p>;
+  if (resource.loading) return <p role="status">Loading inspection evidence…</p>;
   if (resource.error) return <p role="alert">{resource.error} <button type="button" className="ws-button" onClick={resource.retry}>Retry</button></p>;
   return <><PageHead title="Security analyst" description="Ask about the static evidence in a saved report or comparison."/>
     {!reports.length ? <div className="ws-panel ws-empty"><p>Save an inspection report to ask about its evidence.</p><Link className="ws-button" href="/app/inspect">Inspect a skill</Link></div> :

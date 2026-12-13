@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { compareReports } from "../evaluation";
+import { completeActivity, reportPageSize, summarizeReport, type WorkspaceIndex } from "../workspace-index";
 import { policyDigest } from "../installed/policy-proof";
 import { engineHashKey, findingsForImportId, readStoredReport } from "../analysis/engine";
 import { inspectionEngine, inspectionReport, inspectionRuleset } from "../analysis/report";
@@ -45,11 +46,41 @@ export class WorkspaceStore {
   }
 
   async snapshot(workspace: string): Promise<WorkspaceSnapshot> {
+    return (await this.readSnapshot(workspace, false)).workspace;
+  }
+
+  async index(workspace: string, since: string | null = null): Promise<WorkspaceIndex | { unchanged: true }> {
+    const scope = idFor("view", workspace);
+    if (since) {
+      const [row] = await this.db.query("SELECT revision FROM nimoros.workspaces WHERE id=?", [workspace]);
+      if (row && since === scope + "." + row.revision) return { unchanged: true };
+    }
+    return this.readSnapshot(workspace, true);
+  }
+
+  async reportPage(workspace: string, scope: string, after: string, limit: number) {
+    if (scope !== idFor("view", workspace)) throw new WorkspaceError("Workspace changed. Reload this page.", 409);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > reportPageSize || after.length > 512) {
+      throw new WorkspaceError("Invalid page size or cursor.", 400);
+    }
+    return this.transaction(workspace, async store => {
+      const [cursor] = after ? await store.db.query("SELECT created_at FROM public.reports WHERE workspace=? AND id=?", [workspace, after]) : [];
+      if (after && !cursor) throw new WorkspaceError("The report list changed. Refresh the workspace.", 409);
+      const stamp = String(cursor?.created_at ?? "");
+      const rows = await store.db.query(`SELECT id,data FROM public.reports WHERE workspace=?
+        ${after ? "AND (created_at<? OR (created_at=? AND id>?))" : ""}
+        ORDER BY created_at DESC,id LIMIT ?`, [workspace, ...(after ? [stamp,stamp,after] : []), limit + 1]);
+      return { reports: rows.slice(0,limit).map(row => summarizeReport(readStoredReport(row.data))),
+        next: rows.length > limit ? String(rows[limit - 1].id) : null };
+    }, false);
+  }
+
+  private async readSnapshot(workspace: string, compact: boolean): Promise<WorkspaceIndex> {
     return this.transaction(workspace, async store => {
       const [[workspaceRow], projectRows, reportRows, policyRows, reviewRows, [saved], activityRows, jobRows, comparisonRows, baselineRows] = await Promise.all([
         store.db.query("SELECT revision FROM nimoros.workspaces WHERE id = ?", [workspace]),
         store.db.query("SELECT data, policy FROM nimoros.projects WHERE workspace = ? ORDER BY id", [workspace]),
-        store.db.query("SELECT data, decision FROM public.reports WHERE workspace = ? ORDER BY created_at DESC, id", [workspace]),
+        store.db.query(`SELECT id, created_at, decision${compact ? "" : ", data"} FROM public.reports WHERE workspace = ? ORDER BY created_at DESC, id`, [workspace]),
         store.db.query("SELECT project, data, saved_at FROM nimoros.policy_versions WHERE workspace = ? ORDER BY version DESC", [workspace]),
         store.db.query("SELECT report, finding, data FROM nimoros.finding_reviews WHERE workspace = ?", [workspace]),
         store.db.query("SELECT data FROM nimoros.workspace_preferences WHERE workspace = ?", [workspace]),
@@ -73,9 +104,8 @@ export class WorkspaceStore {
         if (project.repository) policies[project.id] = row.policy ? JSON.parse(row.policy as string) : initialPolicy;
       }
       for (const row of reportRows) {
-        const report = readStoredReport(row.data);
-        reports.push(report);
-        if (row.decision) decisions[report.id] = JSON.parse(row.decision as string);
+        if (!compact) reports.push(readStoredReport(row.data));
+        if (row.decision) decisions[String(row.id)] = JSON.parse(row.decision as string);
       }
       projects.sort((a, b) => a.name.localeCompare(b.name));
       for (const row of policyRows) {
@@ -88,18 +118,15 @@ export class WorkspaceStore {
       }
       const settings = saved ? { ...defaultSettings, ...JSON.parse(saved.data as string) } : defaultSettings;
       const activity = activityRows.map(row => ({ ...JSON.parse(row.data as string), id: String(row.id), createdAt: row.created_at }) as WorkspaceActivity);
-      const recorded = new Set(activity.filter(item => ["report-recorded", "report-imported"].includes(item.kind)).map(item => item.reportId));
-      for (const report of reports) {
-        if (!recorded.has(report.id) && !isDemoReport(report)) activity.push({
-          id: report.id, kind: report.provenance === "repository" || report.provenance === "zip" ? "report-recorded" : "report-imported",
-          createdAt: report.createdAt, label: report.name, detail: report.version, projectId: report.projectId, reportId: report.id,
-        });
-      }
-      activity.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       const jobs = jobRows.map(row => JSON.parse(row.data as string) as InspectionJob);
       const comparisons = comparisonRows.map(row => JSON.parse(row.data as string) as SavedComparison);
       const baselines = baselineRows.map(row => ({ projectId: String(row.project), reportId: String(row.report), selectedAt: String(row.selected_at) }));
-      return { revision, projects, reports, policies, decisions, policyHistory, settings, activity: activity.slice(0, 300), jobs, findingDecisions, comparisons, baselines };
+      return {
+        scope: idFor("view", workspace),
+        reportKeys: compact ? reportRows.map(row => [String(row.id), String(row.created_at)] as [string, string]) : [],
+        workspace: { revision, projects, reports, policies, decisions, policyHistory, settings,
+          activity: compact ? activity : completeActivity(activity, reports), jobs, findingDecisions, comparisons, baselines },
+      };
     }, false);
   }
 
@@ -285,9 +312,9 @@ export class WorkspaceStore {
     });
   }
 
-  async saveDecision(workspace: string, reportId: string, candidate: unknown, findingId?: string) {
+  async saveDecision(workspace: string, reportId: string, candidate: unknown, findingId?: string, actor = "Workspace reviewer") {
     if (!isDecision(candidate)) throw new WorkspaceError("Choose a decision and enter a reason of 1 to 4,000 characters.", 400);
-    const decision: Decision = { action: candidate.action, reason: candidate.reason.trim(), actor: "Workspace reviewer", recordedAt: new Date().toISOString() };
+    const decision: Decision = { action: candidate.action, reason: candidate.reason.trim(), actor, recordedAt: new Date().toISOString() };
     if (candidate.action === "suppressed") {
       if (!findingId) throw new WorkspaceError("Select a specific finding to suppress.", 400);
       if (candidate.expiresAt) {
@@ -412,9 +439,10 @@ export class WorkspaceStore {
     return row ? JSON.parse(row.data as string) as InspectionJob : undefined;
   }
 
-  async enqueue(workspace: string, key: string, input: InspectionInput) {
+  async enqueue(workspace: string, key: string, input: InspectionInput, origin: "manual" | "monitor" = "manual") {
     return this.transaction(workspace, async store => {
-      const id = idFor("scan", key);
+      // Watch jobs are exclusively owned by the monitor's generation and lease.
+      const id = idFor(origin === "monitor" ? "watch-scan" : "scan", key);
       const existing = await store.job(workspace, id);
       if (existing) {
         if (existing.repository !== input.repository || existing.ref !== input.ref || existing.scope !== input.scope || existing.policyVersion !== input.policyVersion) {
@@ -435,6 +463,9 @@ export class WorkspaceStore {
   private async writeJob(workspace: string, job: InspectionJob, status: JobStatus, details: Partial<Pick<InspectionJob, "error" | "reportId" | "projectId">> = {}) {
     const next = { ...job, ...details, status, updatedAt: new Date().toISOString() };
     await this.db.query("UPDATE nimoros.scan_jobs SET status = ?, updated_at = ?, data = ? WHERE workspace = ? AND id = ?", [status, next.updatedAt, JSON.stringify(next), workspace, job.id]);
+    if (!activeJob(status)) {
+      await this.db.query("DELETE FROM nimoros.inspection_runs WHERE workspace=? AND job=?", [workspace, job.id]);
+    }
     await this.advance(workspace);
     return next;
   }

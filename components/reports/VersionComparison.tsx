@@ -110,13 +110,22 @@ function ComparisonView({ report, options }: { report: Report; options: Report[]
   const baseline = options.find(item => item.id !== report.id && item.id === requested);
   const [beforeId, setBeforeId] = useState(baseline?.id ?? options[Math.max(0, index - 1)]?.id ?? report.id);
   const [afterId, setAfterId] = useState(!baseline && index === 0 && options.length > 1 ? options[1].id : report.id);
-  const before = options.find(item => item.id === beforeId) ?? report;
-  const after = options.find(item => item.id === afterId) ?? report;
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const left = useReportResource(beforeId === report.id ? "" : beforeId);
+  const right = useReportResource(afterId === report.id ? "" : afterId);
+  if (left.loading || right.loading) return <p role="status">Loading comparison evidence…</p>;
+  if (left.error || right.error) return <div className={s.empty} role="alert">
+    <p>{left.error || right.error}</p><button type="button" className={s.button}
+      onClick={left.error ? left.retry : right.retry}>Try again</button>
+  </div>;
+  if (beforeId !== report.id && !left.report) return <MissingReport id={beforeId}/>;
+  if (afterId !== report.id && !right.report) return <MissingReport id={afterId}/>;
+  const before = left.report ?? report;
+  const after = right.report ?? report;
   const diff = compareReports(before, after);
   const changedGroups = differenceGroups.filter(([key]) => diff[key].added.length || diff[key].removed.length || diff[key].changed.length);
   const unchangedGroups = differenceGroups.filter(group => !changedGroups.includes(group));
-  const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
   const persisted = [before, after].every(item => workspace.reports.some(stored => stored.id === item.id));
   const saved = workspace.comparisons.some(item => item.beforeId === before.id && item.afterId === after.id);
   const samePolicy = workspace.policies[report.projectId]?.version;
@@ -187,7 +196,7 @@ function ComparisonView({ report, options }: { report: Report; options: Report[]
 export function ComparisonDetail({ id }: { id: string }) {
   const { report, loading, error, retry } = useReportResource(id);
   const reports = useReports();
-  if (loading) return <p role="status">Running sample inspections…</p>;
+  if (loading) return <p role="status">Loading comparison evidence…</p>;
   if (error) return <div className={s.empty} role="alert"><p>{error}</p><button className={s.button} type="button" onClick={retry}>Try again</button></div>;
   if (!report) return <MissingReport id={id} />;
   const options = reports.filter(item => comparableReports(item, report)).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));

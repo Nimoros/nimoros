@@ -1,3 +1,4 @@
+import { enforceLimit } from "@/lib/server/rate-limit";
 import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { readBytes, WorkspaceError } from "@/lib/server/http";
@@ -13,6 +14,7 @@ export async function POST(request: NextRequest) {
   try {
     requireSameOrigin(request);
     const workspace = await requireWorkspace(request);
+    await enforceLimit(request, "zip", workspace);
     const type = request.headers.get("content-type") ?? "";
     if (type.split(";")[0].trim().toLowerCase() !== "multipart/form-data") {
       throw new WorkspaceError("Upload a ZIP file using multipart form data.", 415);

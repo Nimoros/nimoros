@@ -1,3 +1,10 @@
+import "./server/auth.test";
+import "./server/team.test";
+import "./server/skill-community.test";
+import "./server/jobs.test";
+import "./analysis/coverage.test";
+import "./server/launch.test";
+import "./server/workspace-index.test";
 import "./public-projection.test";
 import "./server/explorer.test";
 import "./server/directory-metadata.test";
@@ -29,7 +36,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { create } from "tar";
+import { createSync } from "tar";
 import { buildAccessGraph } from "./access-graph";
 import { compareAccess } from "./baseline-changes";
 import { readLocalSource } from "./analysis/local";
@@ -160,7 +167,7 @@ test("repository archives expose supported files in memory and skip links", asyn
   writeFileSync(join(dir, "snapshot", "node_modules", "ignored.js"), "");
   symlinkSync("client.ts", join(dir, "snapshot", "link.ts"));
   const archive = join(dir, "repo.tar.gz");
-  create({ cwd: dir, file: archive, gzip: true, sync: true }, ["snapshot"]);
+  createSync({ cwd: dir, file: archive, gzip: true }, ["snapshot"]);
   const contents = await readRepositoryArchive(readFileSync(archive));
   assert.deepEqual(contents.files.map(({ path, text }) => [path, text]), [["client.ts", repository.files[0].text], ["tool.py", "print(1)"]]);
   assert.deepEqual(contents.unsupportedFiles, ["link.ts"]);
@@ -348,7 +355,7 @@ test("GitHub acquisition pins the ref, scopes the archive, and fails without rep
   writeFileSync(join(dir, "snapshot", "skill", "script.ts"), 'fetch("https://remote.example");');
   writeFileSync(join(dir, "snapshot", "outside.ts"), 'fetch("https://outside.example");');
   const archive = join(dir, "repo.tar.gz");
-  create({ cwd: dir, file: archive, gzip: true, sync: true }, ["snapshot"]);
+  createSync({ cwd: dir, file: archive, gzip: true }, ["snapshot"]);
   const revision = "f".repeat(40);
   const requested: string[] = [];
   const mock = t.mock.method(globalThis, "fetch", async (input: string | URL) => {

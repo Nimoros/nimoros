@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { ReadEntry } from "tar";
+import type { ReadEntrySync } from "tar";
 import { safeSourcePath, sensitivePath } from "../analysis/source";
 import { manifestDigest, type FileDigest } from "../installed/digest";
 
@@ -11,7 +11,7 @@ export function archiveManifest(scope: string) {
   let complete = true;
   let archiveRoot = "";
   return {
-    observe(entry: ReadEntry) {
+    observe(entry: ReadEntrySync, read: () => Uint8Array) {
       if (!complete) return;
       const [root, ...parts] = entry.path.replace(/\/$/, "").split("/");
       if (!archiveRoot) archiveRoot = root;
@@ -36,13 +36,9 @@ export function archiveManifest(scope: string) {
         complete = false;
         return;
       }
-      const hash = createHash("sha256");
-      let size = 0;
-      entry.on("data", (bytes: Buffer) => { size += bytes.length; hash.update(bytes); });
-      entry.on("end", () => {
-        if (size !== entry.size) complete = false;
-        files.push({ path: relative, digest: hash.digest("hex") });
-      });
+      const content = read();
+      if (content.length !== entry.size) complete = false;
+      files.push({ path: relative, digest: createHash("sha256").update(content).digest("hex") });
     },
     digest() { return complete && files.some(file => file.path === "SKILL.md") ? manifestDigest(files) : undefined; },
   };

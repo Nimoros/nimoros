@@ -5,7 +5,7 @@ import nextEnv from "@next/env";
 import { createPostgresClient } from "../lib/server/postgres-client.mjs";
 
 const schema = new URL("../lib/server/postgres-schema.sql", import.meta.url);
-const usage = "Usage: node scripts/migrate-workspace.mjs [--explorer-only | --features-only | --ratings-only | --import-sqlite [path]]";
+const usage = "Usage: node scripts/migrate-workspace.mjs [--explorer-only | --features-only | --ratings-only | --launch-only | --import-sqlite [path]]";
 const sourceColumns = {
   projects: "workspace, id, data, policy",
   reports: "workspace, id, project, created_at, data, decision",
@@ -26,6 +26,12 @@ const sourceColumns = {
   inventory_devices: "workspace, id, token_hash, created_at, last_sync, revoked_at",
   installed_inventories: "workspace, device_id, observed_at, saved_at, data",
   skill_ratings: "skill, workspace, rating",
+  workspace_accounts: "workspace, user_id, claimed_at",
+  developer_keys: "workspace, id, token_hash, created_at",
+  weekly_digests: "workspace, next_at",
+  report_retention: "workspace, days, enabled_at",
+  skill_bookmarks: "workspace, skill, created_at",
+  community_reports: "workspace, skill, reason, created_at",
   // Pairing challenges expire in minutes. The new installation issues fresh codes.
 };
 
@@ -92,6 +98,13 @@ async function importWorkspaces(sql, filename) {
           copied += count;
           if (table === "reports") copiedReports += count;
         }
+        // A unique identity may already own another workspace in the destination.
+        // Never silently import a claimed account as a cookie-only guest.
+        if (tables.has("workspace_accounts")) {
+          const account = db.prepare("SELECT user_id FROM workspace_accounts WHERE workspace=?").get(workspace.id);
+          const [destination] = await tx`SELECT user_id FROM nimoros.workspace_accounts WHERE workspace=${workspace.id}`;
+          if (account?.user_id !== destination?.user_id) throw new MigrationError("Workspace owner conflict. Resolve account ownership before importing.");
+        }
         if (!added.count && copied) {
           await tx`UPDATE nimoros.workspaces SET revision = greatest(revision + 1, ${workspace.revision})
             WHERE id = ${workspace.id}`;
@@ -101,6 +114,10 @@ async function importWorkspaces(sql, filename) {
       workspaces += result.workspaces;
       reports += result.reports;
     }
+    if (tables.has("team_members")) {
+      const memberships = db.prepare("SELECT workspace, member, id, label, role FROM team_members");
+      await sql.begin(async tx => { await insertRows(tx, "team_members", memberships.iterate()); });
+    }
     console.log(`SQLite import complete. Added ${workspaces} workspaces and ${reports} reports.`);
   } finally {
     db.close();
@@ -109,11 +126,11 @@ async function importWorkspaces(sql, filename) {
 
 async function migrate() {
   const { values, positionals } = parseArgs({
-    options: { "explorer-only": { type: "boolean" }, "features-only": { type: "boolean" }, "ratings-only": { type: "boolean" },
+    options: { "launch-only": { type: "boolean" }, "explorer-only": { type: "boolean" }, "features-only": { type: "boolean" }, "ratings-only": { type: "boolean" },
       "import-sqlite": { type: "boolean" }, help: { type: "boolean" } }, allowPositionals: true,
   });
   if (values.help) { console.log(usage); return; }
-  const sections = ["explorer-only", "features-only", "ratings-only"].filter(name => values[name]);
+  const sections = ["explorer-only", "features-only", "ratings-only", "launch-only"].filter(name => values[name]);
   const partial = sections[0];
   if (sections.length > 1 || (partial && values["import-sqlite"])) throw new MigrationError(usage);
   if (positionals.length > (values["import-sqlite"] ? 1 : 0)) throw new MigrationError(usage);
@@ -136,7 +153,8 @@ async function migrate() {
         await tx.unsafe(ddl).simple();
       }
     });
-    console.log(partial === "features-only" ? "PostgreSQL inventory, monitoring, notification and GitHub tables are ready." :
+    console.log(partial === "launch-only" ? "PostgreSQL launch tables are ready." :
+      partial === "features-only" ? "PostgreSQL inventory, monitoring, notification and GitHub tables are ready." :
       partial === "ratings-only" ? "PostgreSQL skill ratings are ready." :
       partial === "explorer-only" ? "PostgreSQL public explorer schema is ready." : "PostgreSQL workspace schema is ready.");
     if (values["import-sqlite"]) {
