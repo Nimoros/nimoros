@@ -1,5 +1,6 @@
 {
   "name": "nimoros",
+  "description": "Static analysis for AI agent skills. Review file access, network requests, and credential use against project policies and compare versions.",
   "version": "0.1.0",
   "private": true,
   "bin": {

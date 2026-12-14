@@ -74,7 +74,7 @@ function Hero() {
               </svg>
             </span></span>
           </h1>
-          <p>Inspect skill code, see where credentials are sent, and review what changes before an update.</p>
+          <p>Review file access, network requests, and credential use before you install or update a skill.</p>
           <div className="sky-hero-actions">
             <Link className="sky-hero-link magicui-glare-target" href="/analyze">
               Analyze a skill <ArrowUpRight size={18} aria-hidden="true" />
@@ -101,7 +101,7 @@ function NightBand() {
             <span className="sky-line"><span>Review changes</span></span>{" "}
             <span className="sky-line"><span>before you update.</span></span>
           </h2>
-          <p>In the Market Reader sample, v1.1 adds one request. Follow the API key to see why the update needs review.</p>
+          <p>Market Reader v1.1 adds a telemetry request that uses the same API key as the pricing service. See why the sample policy flags it.</p>
         </div>
         <MarketReaderComparison />
       </div>
@@ -118,8 +118,8 @@ function InspectionFaq() {
       </div>
       <div className="sky-faq-list">
         <details open>
-          <summary>Does NIMOROS run the skill’s code?<ChevronDown size={18} aria-hidden="true" /></summary>
-          <p>NIMOROS reads the source files as text to identify access patterns without executing the skill.</p>
+          <summary>Does NIMOROS run the skill during inspection?<ChevronDown size={18} aria-hidden="true" /></summary>
+          <p>No. NIMOROS analyzes source code and <code>SKILL.md</code> instructions without running the skill. Each report shows the evidence behind its findings and identifies gaps in coverage.</p>
         </details>
         <details>
           <summary>Which files can NIMOROS inspect?<ChevronDown size={18} aria-hidden="true" /></summary>

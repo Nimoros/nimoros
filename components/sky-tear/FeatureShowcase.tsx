@@ -11,8 +11,8 @@ import styles from "./FeatureShowcase.module.css";
 const features = [
   {
     tab: "Inspect",
-    title: "Inspect the source of an AI skill",
-    description: "Inspect a public repository across programming languages. Each report lists the languages checked and the source lines behind each finding.",
+    title: "Inspect an AI agent skill",
+    description: "Start with a public GitHub repository, a ZIP archive, or a local directory. Each finding points to the source file and line that triggered it.",
     items: [
       { label: "Repository", detail: "Choose a branch, tag, or commit.", Icon: GitBranch },
       { label: "Local CLI", detail: "Analyze source on your machine.", Icon: Terminal },
@@ -28,7 +28,7 @@ const features = [
   {
     tab: "Access map",
     title: "Trace where credentials go",
-    description: "Follow a credential reference from its source to the observed request. Check the destination, method, and placement against your project policy.",
+    description: "Follow an API key from an environment variable to the request that uses it. Check whether your policy allows that destination and request method.",
     items: [
       { label: "Access map", detail: "Follow connections backed by source evidence.", Icon: Network },
       { label: "Credentials", detail: "See where a reference is read and used.", Icon: KeyRound },
