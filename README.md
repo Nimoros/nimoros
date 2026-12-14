@@ -6,6 +6,8 @@
 
 Fork [Nimoros/nimoros](https://github.com/Nimoros/nimoros) and submit a pull request against `main`. See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and the review process. Report suspected vulnerabilities through [SECURITY.md](SECURITY.md).
 
+Maintainers can use the [private integration guide](docs/maintainer-workflow.md) to bring reviewed changes into core and share selected changes with the community.
+
 ## Production launch
 
 See [production deployment and recovery](docs/production.md), [account linking and team access](docs/accounts.md) and [workers, retention and notifications](docs/monitoring.md). On an existing installation with the previous schema, run `npm run db:migrate -- --launch-only`. Check the database with `npm run db:check`. You can leave `NIMOROS_SITE_URL` blank for a guest-only deployment.
