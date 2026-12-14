@@ -30,5 +30,5 @@ export function InstalledStatus({ report }: { report: Report }) {
   if (error) return <><strong>Unknown</strong><small>Device observations could not be loaded.</small></>;
   if (!observations.length) return <><strong>Unverified</strong><small><Link href="/app/installed">View local observations</Link></small></>;
   return <>{observations.map((item, index) => <small key={index}><strong>{labels[item.status]}</strong>{" · "}
-    <time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time></small>)}</>;
+    <time dateTime={item.at}>{new Date(item.at).toLocaleString("en")}</time></small>)}</>;
 }

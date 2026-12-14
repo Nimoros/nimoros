@@ -66,7 +66,7 @@ export default function NotificationSettingsPanel() {
           {kind === "email" && configured?.enabled && <div className={styles.digest}>
             <div><strong>Weekly security summary</strong>
               <small>Send counts of saved reports, new alerts and failed inspections to the configured email every seven days.</small>
-              {state.nextDigestAt && <small>Next summary on <time dateTime={state.nextDigestAt}>{new Date(state.nextDigestAt).toLocaleString()}</time></small>}
+              {state.nextDigestAt && <small>Next summary on <time dateTime={state.nextDigestAt}>{new Date(state.nextDigestAt).toLocaleString("en")}</time></small>}
             </div>
             <button type="button" className="ws-button" disabled={busy || (!state.storageReady && !state.nextDigestAt)}
               onClick={() => void change({ action: "weekly", enabled: !state.nextDigestAt, confirm: true },
@@ -86,7 +86,7 @@ export default function NotificationSettingsPanel() {
     <section className={"ws-panel " + styles.panel}><div className={styles.line}><h2>Delivery history</h2><button className="ws-button" type="button" disabled={busy} onClick={() => setReload(x => x + 1)}>Refresh</button></div>
       {state && !state.deliveries.length && <p>No external deliveries recorded.</p>}
       {state?.deliveries.map(d => <div className={styles.line} key={d.id}>
-        <div><strong>{d.weekly ? "Weekly email summary" : channelLabels[d.channel]} · {d.status}</strong><small>{new Date(d.updatedAt).toLocaleString()} · {d.attempts} attempts{d.detail && " · " + d.detail}</small></div>
+        <div><strong>{d.weekly ? "Weekly email summary" : channelLabels[d.channel]} · {d.status}</strong><small>{new Date(d.updatedAt).toLocaleString("en")} · {d.attempts} attempts{d.detail && " · " + d.detail}</small></div>
         {d.canRetry &&
           <button type="button" className="ws-button" disabled={busy} onClick={() => void change({ action: "retry", id: d.id }, "Delivery queued for retry.")}>Retry delivery</button>}
       </div>)}

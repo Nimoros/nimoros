@@ -15,7 +15,7 @@ const alertActions = { read: "Mark read", acknowledge: "Acknowledge", resolve: "
 type Mutation = (data: { action: string; [key: string]: unknown }) => Promise<void>;
 
 function Time({ value }: { value: string | null }) {
-  return value ? <time dateTime={value}>{new Date(value).toLocaleString()}</time> : <>Pending first check</>;
+  return value ? <time dateTime={value}>{new Date(value).toLocaleString("en")}</time> : <>Pending first check</>;
 }
 
 function WatchOptions({ report, mutate }: { report: Report; mutate: Mutation }) {

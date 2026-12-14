@@ -96,7 +96,7 @@ export function TeamAccessPage() {
             <label className={styles.consent}><input required type="checkbox" />Share current and future GitHub inspections from this workspace with the person who redeems this code.</label>
             <div><button className="ws-button ws-primary" disabled={busy}><UserPlus size={16} /> Create invitation</button></div>
             {invite && <div className={styles.card}>
-              <p>Send this single-use code privately. It expires at {new Date(invite.expiresAt).toLocaleTimeString()}.</p>
+              <p>Send this single-use code privately. It expires at {new Date(invite.expiresAt).toLocaleTimeString("en")}.</p>
               <code>{invite.code}</code>
               <div className={styles.row}>
                 <button type="button" className="ws-button" onClick={() => run(async () => {

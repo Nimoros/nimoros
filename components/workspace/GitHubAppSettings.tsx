@@ -70,11 +70,11 @@ export default function GitHubAppSettings() {
     {!state.configured && <p>GitHub App credentials are missing. Configure the app ID, private key, webhook secret, and app slug on the server.</p>}
     {state.configured && <><div className={styles.actions}>{state.installUrl && <a className="ws-button" href={state.installUrl} rel="noreferrer" target="_blank">Install GitHub App</a>}
       <button className="ws-button" disabled={busy} onClick={() => void change({ action: "code" })}>Generate connection code</button></div>
-      {code && <div role="status"><p>Give this single-use code to the NIMOROS server operator to bind the installation and repository to this workspace. Expires <time dateTime={code.expiresAt}>{new Date(code.expiresAt).toLocaleTimeString()}</time>.</p><code>{code.code}</code></div>}</>}
+      {code && <div role="status"><p>Give this single-use code to the NIMOROS server operator to bind the installation and repository to this workspace. Expires <time dateTime={code.expiresAt}>{new Date(code.expiresAt).toLocaleTimeString("en")}</time>.</p><code>{code.code}</code></div>}</>}
     {state.bindings.length ? <fieldset className={styles.controls} disabled={busy}><legend>Connected repositories</legend>{state.bindings.map(binding =>
       <RepositorySettings key={JSON.stringify(binding)} binding={binding} change={change} />)}</fieldset> : <p>No repositories connected.</p>}
     {state.checks.length > 0 && <div><h3>Recent pull request checks</h3>{state.checks.map(check => <div className={styles.row} key={check.id}>
-      <strong>{check.repository} #{check.number}</strong><small>{check.outcome || check.status} · <code>{check.head.slice(0, 12)}</code> · <time dateTime={check.createdAt}>{new Date(check.createdAt).toLocaleString()}</time></small>
+      <strong>{check.repository} #{check.number}</strong><small>{check.outcome || check.status} · <code>{check.head.slice(0, 12)}</code> · <time dateTime={check.createdAt}>{new Date(check.createdAt).toLocaleString("en")}</time></small>
       {check.summary && <p>{check.summary}</p>}
       {check.checkUrl?.startsWith("https://github.com/") && <a href={check.checkUrl} rel="noreferrer" target="_blank">Open check on GitHub</a>}</div>)}</div>}</>}
   </section>;

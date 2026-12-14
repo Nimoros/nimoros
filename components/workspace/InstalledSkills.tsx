@@ -14,7 +14,7 @@ type Row = { key: string; deviceId: string; skill: InstalledSkill };
 const integrityLabels = { matches: "Matches approval", modified: "Modified", missing: "Missing", unverified: "Unverified" };
 const coverageLabels = { complete: "Complete within supported checks", partial: "Partial", failed: "Failed", unknown: "Unknown" };
 const originLabel = (id: string) => id === "import" ? "File import" : "Device " + id.slice(-8);
-const formatTime = (time: string) => new Date(time).toLocaleString();
+const formatTime = (time: string) => new Date(time).toLocaleString("en");
 const message = (error: unknown) => error instanceof Error ? error.message : "Could not load inventory. Try again.";
 
 async function request(body?: object, signal?: AbortSignal) {

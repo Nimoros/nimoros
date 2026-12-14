@@ -236,7 +236,7 @@ export function NotificationCenter() {
           <article key={item.id} data-unread={item.status === "unread"}>
             <Link href={alertHref(item)} onClick={() => setOpen(false)}>
               {item.title}
-              <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString()}</time>
+              <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString("en")}</time>
             </Link>
             {item.status === "unread" && <button type="button" className={styles.icon} title="Mark as read"
               aria-label={"Mark as read · " + item.title} disabled={saving} onClick={() => {

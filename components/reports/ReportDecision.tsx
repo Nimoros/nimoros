@@ -48,8 +48,8 @@ export function ReportDecision({ report, finding }: { report: Report; finding?: 
       <h2 id={id}>{saved ? labels[saved.action] : "Record a decision"}</h2></div></div>
     {saved && <p className={s.panelDescription}>{saved.reason}
       {saved.actor && <small> · {saved.actor}</small>}
-      {saved.recordedAt && <small> · {new Date(saved.recordedAt).toLocaleString()}</small>}
-      {saved.expiresAt && <small> · Expires {new Date(saved.expiresAt).toLocaleString()}</small>}</p>}
+      {saved.recordedAt && <small> · {new Date(saved.recordedAt).toLocaleString("en")}</small>}
+      {saved.expiresAt && <small> · Expires {new Date(saved.expiresAt).toLocaleString("en")}</small>}</p>}
     {persisted && <DecisionForm key={saved?.recordedAt ?? finding?.id ?? "report"} reportId={report.id} findingId={finding?.id} saved={saved}/>}
   </section>;
 }

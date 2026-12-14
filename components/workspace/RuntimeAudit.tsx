@@ -7,7 +7,7 @@ import { PageHead } from "./WorkspaceUI";
 import styles from "./RuntimeAudit.module.css";
 
 const label = (value: string) => value === "timed_out" ? "Timed out" : value[0].toUpperCase() + value.slice(1);
-const time = (value: string) => <time dateTime={value}>{new Date(value).toLocaleString()}</time>;
+const time = (value: string) => <time dateTime={value}>{new Date(value).toLocaleString("en")}</time>;
 
 export function RuntimeAudit() {
   const [audit, setAudit] = useState<RuntimeAuditExport>();

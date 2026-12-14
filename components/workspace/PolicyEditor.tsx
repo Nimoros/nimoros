@@ -148,7 +148,7 @@ function PolicyForm({ initial, project, history, onSaved }: { initial: Policy; p
     <div className="ws-policy-save"><span className={dirty ? "is-pending" : ""}>{dirty ? <CircleAlert size={15}/> : <Check size={15}/>}{dirty ? "Unsaved changes" : "All changes saved"}</span><button className="ws-button ws-primary" type="submit" disabled={!dirty || stale || saving}><Save size={16}/>{saving ? "Saving…" : "Save new policy version"}</button></div>
     {!!history.length && <section className="ws-panel ws-policy-section"><h2>Policy version history</h2>
       {history.map(({ policy, savedAt }) => <div className={`ws-rule-row ${styles.versionRow}`} key={policy.version}>
-        <span><strong>{policy.name} · v{policy.version}</strong><small>{savedAt ? <time dateTime={savedAt}>{new Date(savedAt).toLocaleString()}</time> : "Recovered from workspace history"}</small></span>
+        <span><strong>{policy.name} · v{policy.version}</strong><small>{savedAt ? <time dateTime={savedAt}>{new Date(savedAt).toLocaleString("en")}</time> : "Recovered from workspace history"}</small></span>
         <button className="ws-button" type="button" onClick={() => edit({ ...policy, version: initial.version })}>Copy to draft</button>
         <button className="ws-icon-button" type="button" aria-label={"Export policy version " + policy.version} onClick={() => saveFile(policy)}><Download size={16}/></button>
       </div>)}

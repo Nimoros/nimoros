@@ -13,7 +13,7 @@ import s from "./reports.module.css";
 function snapshotLabel(report: Report) {
   const revision = report.revision?.slice(0, 8);
   return [report.version, revision && !report.version.includes(revision) ? revision : null,
-    new Date(report.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })].filter(Boolean).join(" · ");
+    new Date(report.createdAt).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })].filter(Boolean).join(" · ");
 }
 
 function findingLink(report: Report, finding: Finding) {

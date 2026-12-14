@@ -95,7 +95,7 @@ export default function WorkspaceAccessMap() {
           <table><caption className={styles.sr}>Evidence for the access paths on this page</caption>
             <thead><tr>{[group === "project" ? "Project" : "Device", "Skill and snapshot", "Credential", "Request and placement", "Destination", "Source location"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
             <tbody>{evidence.map(row => <tr key={row.id}>
-              <td>{row[group]}</td><td>{row.skill}<small>{row.kinds.join(" / ")} · {row.version}</small><time dateTime={row.observedAt}>{new Date(row.observedAt).toLocaleDateString()}</time></td>
+              <td>{row[group]}</td><td>{row.skill}<small>{row.kinds.join(" / ")} · {row.version}</small><time dateTime={row.observedAt}>{new Date(row.observedAt).toLocaleDateString("en")}</time></td>
               <td>{row.credential}</td><td>{row.request}{row.placement !== "—" && <small>{row.placement}</small>}</td><td>{row.destination}</td>
               <td><Link href={row.href} className="ws-text-link">{row.file}:{row.line}</Link></td>
             </tr>)}</tbody>

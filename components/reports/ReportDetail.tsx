@@ -114,7 +114,7 @@ function SnapshotDetails({ report }: { report: Report }) {
       {report.scope && <div><dt>Scope</dt><dd>{report.scope}</dd></div>}
       {report.digest && <div><dt>Digest</dt><dd>{report.digest}</dd></div>}
       {report.manifestDigest && report.provenance === "repository" && <div><dt>Installed manifest SHA-256 (v1)</dt><dd>{report.manifestDigest}</dd></div>}
-      <div><dt>Recorded</dt><dd>{new Date(report.createdAt).toLocaleString()}</dd></div>
+      <div><dt>Recorded</dt><dd><time dateTime={report.createdAt}>{new Date(report.createdAt).toLocaleString("en")}</time></dd></div>
       <div><dt>Analysis engine</dt><dd>{report.engine}</dd></div>
       <div><dt>Ruleset</dt><dd>{report.ruleset}</dd></div>
     </dl>

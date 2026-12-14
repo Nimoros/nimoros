@@ -73,7 +73,7 @@ export function WorkspaceAccount() {
     {!account && !error && <p role="status">Checking your session…</p>}
     {account && (account.signedIn ? <>
       <strong className={styles.status}><ShieldCheck size={17} /> Account connected</strong>
-      <p>Sign in again on any device to reopen your workspace. This session expires on {new Date(account.expiresAt).toLocaleDateString()}.</p>
+      <p>Sign in again on any device to reopen your workspace. This session expires on {new Date(account.expiresAt).toLocaleDateString("en")}.</p>
       {account.separateGuest && <p>Your separate guest workspace is still on this browser. Sign out to return to it.</p>}
       <div className={styles.row}>
         <Link className="ws-button ws-primary" href="/app/team"><Users size={16} /> Team access</Link>

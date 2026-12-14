@@ -315,8 +315,17 @@ try {
   await fits();
   console.log("Installed inventory: CLI export, empty state, invalid input, preview, offline error, retry, persistence, keyboard and mobile passed.");
 
+  await call("Emulation.setLocaleOverride", { locale: "id-ID" });
   await go("/app/reports/sample-market-reader-v11?tab=access");
   await visible("Declared vs. detected");
+  assert.equal(await evaluate("document.documentElement.lang"), "en");
+  assert.equal(await evaluate("new Intl.DateTimeFormat().resolvedOptions().locale"), "id-ID");
+  assert.ok(await evaluate(`(() => {
+    const label = [...document.querySelectorAll("dt")].find(dt => dt.textContent === "Recorded");
+    const time = label?.nextElementSibling.querySelector("time");
+    return time && time.textContent === new Date(time.dateTime).toLocaleString("en");
+  })()`), "Report timestamps should stay in English with an Indonesian browser locale.");
+  await call("Emulation.setLocaleOverride", { locale: "" });
   await visible("Matched");
   await visible("SKILL.md:3");
   await fits();

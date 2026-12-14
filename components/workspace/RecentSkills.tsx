@@ -44,7 +44,7 @@ function SkillRow({ report, risk, partial }: { report: Report; risk: SkillRisk; 
       {report.findings.length}<span>{report.findings.length === 1 ? " finding" : " findings"}</span>
     </div>
     <div role="cell" className={styles.date}>
-      <time dateTime={report.createdAt} title={new Date(report.createdAt).toLocaleString()}>{formatDate(report.createdAt)}</time>
+      <time dateTime={report.createdAt} title={new Date(report.createdAt).toLocaleString("en")}>{formatDate(report.createdAt)}</time>
     </div>
     <div role="cell" className={styles.actions}>
       <Link className="ws-text-link" href={reportHref(report)} aria-label={"Review " + name}>Review</Link>

@@ -31,7 +31,7 @@ function Notice({ children, error = false }: { children: ReactNode; error?: bool
 function inspectionError(message: string) {
   const reset = /^GitHub’s API limit was reached\. Retry after (\d{4}-\d\d-\d\dT[\d:.]+Z)\.$/.exec(message)?.[1];
   if (!reset) return message;
-  const local = new Intl.DateTimeFormat(undefined, {
+  const local = new Intl.DateTimeFormat("en", {
     month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short",
   });
   return <>GitHub’s API limit was reached. Retry after <time dateTime={reset}>{local.format(new Date(reset))}</time> or <Link href="/analyze">upload a ZIP</Link>.</>;
