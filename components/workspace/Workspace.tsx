@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, ChevronRight, CircleAlert, Files, FolderClosed, ListFilter, Plus, Search, ShieldAlert } from "lucide-react";
-import { hasPartialCoverage, policyResult, reviewService, type Finding, type Project, type Report } from "@/lib/review";
-import { reviewClosed, severityOf, workspaceSummary } from "@/lib/report-summary";
+import { reviewService, type Finding, type Project, type Report } from "@/lib/review";
+import { matchingReports } from "@/lib/report-filters";
+import { workspaceSummary } from "@/lib/report-summary";
 import { useProjects, useProject, useProjectPolicy, useWorkspace } from "@/lib/use-review";
-import { isDemoReport } from "@/lib/workspace";
 import { ActivityRows } from "./WorkspaceSettings";
 import ProjectBaselines from "./ProjectBaselines";
 import { InspectAction, MissingProject, PageHead, Pager, PanelTitle, projectHref, reportHref, ReportsTable, SkillIcon } from "./WorkspaceUI";
@@ -40,7 +40,8 @@ function FindingsList({ items, limit }: { items: ReviewItem[]; limit: number }) 
 }
 
 function ReportListContent() {
-  const { workspace, temporary } = useWorkspace();
+  const state = useWorkspace();
+  const { workspace } = state;
   const query = useSearchParams();
   const search = (query.get("q") ?? "").trim().toLowerCase();
   const source = query.get("source") ?? "";
@@ -52,18 +53,7 @@ function ReportListContent() {
   const date = query.get("since") ?? "";
   const sort = query.get("sort") ?? "";
   const filterCount = [source, severity, policy, coverage, review, project, date].filter(Boolean).length;
-  const reports = source === "preview" ? temporary.filter(report => report.id.startsWith("preview-")) : workspace.reports;
-  const rows = reports.filter(report => {
-    const matches = [report.name, report.version, report.source, report.id, report.revision].some(value => value?.toLowerCase().includes(search));
-    const reviewed = reviewClosed(workspace.decisions[report.id]) || (report.findings.length > 0 &&
-      report.findings.every(finding => finding.status === "match" || reviewClosed(workspace.findingDecisions[report.id]?.[finding.id])));
-    return matches && (source === "archive" ? isDemoReport(report) : !isDemoReport(report)) &&
-      (!source || source === "archive" || source === "preview" || report.provenance === source ||
-        ((source === "local" || source === "zip") && report.importedFrom?.provenance === source)) &&
-      (!severity || report.findings.some(finding => severityOf(finding) === severity)) && (!policy || policyResult(report) === policy) &&
-      (!coverage || (coverage === "partial") === hasPartialCoverage(report)) && (!review || (review === "reviewed") === reviewed) &&
-      (!project || project === report.projectId) && (!date || report.createdAt.slice(0, 10) >= date);
-  }).sort((a, b) => sort === "name" ? a.name.localeCompare(b.name) : sort === "oldest" ? a.createdAt.localeCompare(b.createdAt) : b.createdAt.localeCompare(a.createdAt));
+  const rows = matchingReports(state, { source, severity, policy, coverage, review, project, date, search, sort });
   const pageSize = workspace.settings.pageSize;
   const rawPage = Number(query.get("page")) || 0;
   const page = Math.max(0, Math.min(Number.isSafeInteger(rawPage) ? rawPage : 0, Math.ceil(rows.length / pageSize) - 1));

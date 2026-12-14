@@ -139,19 +139,19 @@ export class GithubAppStore {
     return Promise.all(claims.map(async ({ workspace, job, token, attempt }) => {
       async function setStatus(db: WorkspaceDatabase, status: GitHubCheckRecord["status"], due: string) {
         job.status = status;
-        await db.query("UPDATE nimoros.github_pr_checks SET data=?,status=?,lease_token=NULL,lease_until=NULL,due_at=? WHERE workspace=? AND id=? AND lease_token=?",
+        const [saved] = await db.query("UPDATE nimoros.github_pr_checks SET data=?,status=?,lease_token=NULL,lease_until=NULL,due_at=? WHERE workspace=? AND id=? AND lease_token=? RETURNING id",
           [JSON.stringify(job), status, due, workspace, job.id, token]);
-        return status;
+        return saved ? status : "superseded";
       }
       const owned = async () => {
         const [row] = await this.db.query(`SELECT b.data FROM nimoros.github_bindings b JOIN nimoros.github_pr_checks c ON c.workspace=b.workspace AND c.binding=b.id
           WHERE c.workspace=? AND c.id=? AND c.lease_token=? AND c.lease_until>? AND c.status='running'`, [workspace,job.id,token,this.iso()]);
         const binding = row && JSON.parse(String(row.data)) as GitHubBinding;
-        if (!binding?.enabled) throw new WorkspaceError("GitHub check lease superseded.",409);
-        return binding;
+        return binding?.enabled ? binding : undefined;
       };
       try {
         const binding = await owned();
+        if (!binding) return "superseded";
         const session = await this.operations.open(binding);
         const current = async () => {
           const pr = await session.head(job.number);
@@ -174,7 +174,7 @@ export class GithubAppStore {
         // Validate the authoritative GitHub PR again after analysis, independently
         // of webhook delivery order. Reports are always attached to this exact SHA.
         if (!await current()) { job.summary = "Pull request moved or closed."; return setStatus(this.db,"superseded",this.iso()); }
-        await owned();
+        if (!await owned()) return "superseded";
         const renewed = await this.db.query("UPDATE nimoros.github_pr_checks SET lease_until=? WHERE workspace=? AND id=? AND lease_token=? AND status='running' AND lease_until>? RETURNING id",
           [this.iso(5*60000),workspace,job.id,token,this.iso()]);
         if (!renewed.length) return "superseded";
@@ -182,7 +182,6 @@ export class GithubAppStore {
         job.outcome = result.outcome; job.summary = result.summary;
         return setStatus(this.db, result.outcome === "technical-failure" ? "failed" : "completed", this.iso());
       } catch (error) {
-        if (error instanceof WorkspaceError && error.status === 409) return "superseded";
         job.outcome = "technical-failure";
         job.summary = error instanceof WorkspaceError && [401,403].includes(error.status)
           ? "GitHub denied access. Check installation membership and app permissions." : "GitHub reporting failed. Check repository access and worker configuration.";

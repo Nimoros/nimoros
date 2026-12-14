@@ -6,7 +6,9 @@ import { Fragment, Suspense, useEffect, useRef, useState, type ReactNode } from 
 import { ArrowUpRight, Bell, BookOpen, ChevronRight, FileArchive, Files, FolderClosed, Globe, HardDrive, History, LayoutDashboard, Menu, MessageSquareText, Network, PanelLeftClose, PanelLeftOpen, Plug, Plus, Radio, ScanLine, Settings, SquareTerminal, X } from "lucide-react";
 import { Wordmark } from "@/components/BrandMark";
 import { brand } from "@/lib/brand";
+import { refreshWorkspace } from "@/lib/store";
 import { useWorkspace } from "@/lib/use-review";
+import { activeJob } from "@/lib/workspace";
 import { CommandPalette, NotificationCenter } from "./WorkspaceActions";
 import "./workspace.css";
 import styles from "./WorkspaceActions.module.css";
@@ -71,6 +73,22 @@ function Breadcrumb() {
   </nav>;
 }
 
+// The inspection form polls its own job. Keep the shared index current after
+// navigation, only while a job is active and the workspace is visible.
+function InspectionRefresh() {
+  const path = usePathname();
+  const { workspace } = useWorkspace();
+  const pending = path !== "/app/inspect" && workspace.jobs.some(job => activeJob(job.status));
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void refreshWorkspace();
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [pending]);
+  return null;
+}
+
 function Toolbar() {
   const path = usePathname();
   const zip = path === "/app/inspect";
@@ -85,7 +103,7 @@ function Toolbar() {
 }
 
 export default function AppShell({ children, fontClassName }: { children: ReactNode; fontClassName: string }) {
-  const { settings } = useWorkspace().workspace;
+  const { scope, workspace: { settings } } = useWorkspace();
   const menu = useRef<HTMLDialogElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -111,7 +129,7 @@ export default function AppShell({ children, fontClassName }: { children: ReactN
               {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
             </button>
             <Suspense fallback={<span className="ws-breadcrumb">Workspace</span>}><Breadcrumb /></Suspense>
-            <Suspense><Toolbar /></Suspense>
+            <Suspense><InspectionRefresh /><Toolbar key={scope} /></Suspense>
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="ws-main">{children}</main>

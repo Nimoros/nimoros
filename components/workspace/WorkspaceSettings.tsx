@@ -13,7 +13,7 @@ import { DataControls } from "./DataControls";
 import styles from "./preferences.module.css";
 
 export const activityLabels: Record<ActivityKind, string> = {
-  "inspection-started": "Inspection queued", "inspection-failed": "Inspection failed", "inspection-cancelled": "Inspection cancelled",
+  "inspection-started": "Inspection submitted", "inspection-failed": "Inspection failed", "inspection-cancelled": "Inspection cancelled",
   "report-recorded": "Inspection completed", "report-imported": "Report imported", "policy-saved": "Policy version saved",
   "decision-saved": "Review decision saved", "project-created": "Project created", "project-updated": "Project updated",
   "archive-migrated": "Historical data recovered", "report-exported": "Report exported", "comparison-saved": "Comparison saved",
@@ -23,13 +23,14 @@ export const activityLabels: Record<ActivityKind, string> = {
 export function ActivityRows({ activity }: { activity: WorkspaceActivity[] }) {
   return <div className="ws-activity">
     {activity.map(item => {
+      const detail = item.kind === "inspection-started" ? item.ref || "Default branch" : item.detail;
       const link = item.reportId ? "/app/reports/" + encodeURIComponent(item.reportId) :
         item.projectId ? projectHref(item.projectId) : item.repository ? "/app/inspect?" + new URLSearchParams({ repository: item.repository, ref: item.ref ?? "" }) : null;
       const text = <><span className="ws-timeline-mark"><History size={13} aria-hidden="true"/></span>
         <span className={styles.event}>
           <span className={styles.eventHeader}><strong>{activityLabels[item.kind]}</strong><time dateTime={item.createdAt}>{formatDate(item.createdAt)}</time></span>
           <span className={styles.eventItem}>{item.label}</span>
-          {item.detail && <small>{item.detail}</small>}
+          {detail && <small>{detail}</small>}
         </span></>;
       return link ? <Link href={link} key={item.id}>{text}</Link> : <div className="ws-activity-static" key={item.id}>{text}</div>;
     })}

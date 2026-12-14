@@ -23,8 +23,10 @@ export async function jobsContract(db: WorkspaceDatabase, second: WorkspaceDatab
   const restarted = new InspectionQueue(second, clock, provider);
   const enqueue = (key: string) => store.enqueue(workspace, key, input);
   for (const key of ["first", "second", "third", "fourth"]) await enqueue(key);
-  assert.deepEqual(await queue.drainBatch(), ["completed", "completed", "completed"]);
-  assert.deepEqual(await restarted.drainBatch(), ["completed"]);
+  // A scheduled invocation with one slot left must leave the other jobs for the next worker.
+  assert.deepEqual(await queue.drainBatch(0), []);
+  assert.deepEqual(await queue.drainBatch(1), ["completed"]);
+  assert.deepEqual(await restarted.drainBatch(), ["completed", "completed", "completed"]);
   assert.deepEqual(await queue.drainBatch(), []);
   assert.equal((await store.snapshot(workspace)).reports.length, 1);
 

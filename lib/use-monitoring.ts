@@ -3,7 +3,6 @@
 import { useSyncExternalStore } from "react";
 import type { MonitoringState } from "./monitoring";
 import { refreshWorkspace, reviewState } from "./store";
-import { useWorkspace } from "./use-review";
 
 // The bell, overview and monitoring page share a single workspace-scoped subscription.
 type Snapshot = { data: MonitoringState | null; error: string };
@@ -12,7 +11,9 @@ let current = empty;
 const listeners = new Set<() => void>();
 let interval: number | undefined;
 let loading: AbortController | null = null;
-let writing = false;
+let writing: AbortController | null = null;
+let activeScope = "";
+let stopTracking: (() => void) | undefined;
 
 function publish(snapshot: Snapshot) {
   current = snapshot;
@@ -28,7 +29,7 @@ async function request(body?: object, signal?: AbortSignal): Promise<MonitoringS
 }
 
 function refresh() {
-  if (loading || writing || !listeners.size) return;
+  if (!activeScope || loading || writing || !listeners.size) return;
   const controller = new AbortController();
   loading = controller;
   void request(undefined, controller.signal).then(data => {
@@ -44,10 +45,29 @@ function refresh() {
   });
 }
 
+function setScope(scope: string) {
+  if (scope === activeScope) return;
+  activeScope = scope;
+  loading?.abort();
+  writing?.abort();
+  loading = null;
+  writing = null;
+  publish(empty);
+  if (scope) refresh();
+}
+
+function syncWorkspace() {
+  const { status, scope } = reviewState.getSnapshot();
+  setScope(status === "ready" ? scope : "");
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (listeners.size === 1) {
-    refresh();
+    // Invalidate pending reads and writes as soon as the workspace changes,
+    // including when React keeps the bell mounted during a session refresh.
+    stopTracking = reviewState.subscribe(syncWorkspace);
+    syncWorkspace();
     window.addEventListener("focus", refresh);
     interval = window.setInterval(() => { if (!document.hidden) refresh(); }, 60_000);
   }
@@ -56,33 +76,33 @@ function subscribe(listener: () => void) {
     if (listeners.size) return;
     window.removeEventListener("focus", refresh);
     window.clearInterval(interval);
-    loading?.abort();
-    loading = null;
-    current = empty;
+    stopTracking?.();
+    stopTracking = undefined;
+    setScope("");
   };
 }
 
-const noSubscription = () => () => {};
 const initial = () => empty;
-const getSnapshot = () => current;
+export const monitoringState = { subscribe, getSnapshot: () => current };
 
 export function useMonitoringSnapshot() {
-  // Wait for the workspace request to establish its HTTP-only session cookie.
-  const ready = useWorkspace().status === "ready";
-  const snapshot = useSyncExternalStore(ready ? subscribe : noSubscription, ready ? getSnapshot : initial, initial);
+  const snapshot = useSyncExternalStore(monitoringState.subscribe, monitoringState.getSnapshot, initial);
   return { ...snapshot, refresh };
 }
 
 export async function mutateMonitoring(body: { action: string; [key: string]: unknown }) {
+  if (!activeScope) throw new Error("Open your workspace before updating monitoring.");
   if (writing) throw new Error("Another monitoring update is in progress. Try again.");
   loading?.abort();
   loading = null;
-  writing = true;
+  const controller = new AbortController();
+  writing = controller;
   try {
-    const data = await request(body);
-    if (listeners.size) publish({ data, error: "" });
+    const data = await request(body, controller.signal);
+    controller.signal.throwIfAborted();
+    publish({ data, error: "" });
   } finally {
-    writing = false;
+    if (writing === controller) writing = null;
   }
 }
 

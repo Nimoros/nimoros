@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, Bookmark, ChevronDown, Download, Flag, GitFork, SearchX, Star, X } from "lucide-react";
 import type { DirectorySkill } from "@/lib/explorer-directory";
+import { matchingSkills } from "@/lib/skill-search";
 import type { SkillRating } from "@/lib/server/skill-ratings";
 import { reportReasons, type ReportReason, type SkillPreferences, type SkillUpdate } from "@/lib/skill-community";
 
 const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
 const full = new Intl.NumberFormat("en-US");
-const normalize = (value: string) => value.toLowerCase().replace(/[\s_-]+/g, "");
 const pageSize = 9;
 type Ratings = Record<string, SkillRating>;
 
@@ -233,7 +233,7 @@ export function SkillBrowser({ skills, saved, search, clearHref }: {
   skills: DirectorySkill[]; saved: string[]; search: string; clearHref: string;
 }) {
   const [publisher, setPublisher] = useState("");
-  const [sort, setSort] = useState("installs");
+  const [sort, setSort] = useState(search ? "relevance" : "installs");
   const [limit, setLimit] = useState(pageSize);
   const [ratings, setRatings] = useState<Ratings | null>(null);
   const [loadingError, setLoadingError] = useState(false);
@@ -255,27 +255,9 @@ export function SkillBrowser({ skills, saved, search, clearHref }: {
   }, [attempt]);
 
   const publishers = [...new Set(skills.map(s => s.publisher))].sort();
-  const term = normalize(search);
-  const relevance = (s: DirectorySkill) => {
-    if (!term || normalize(s.name).includes(term)) return 2;
-    if (normalize(s.slug + "/" + s.scope).includes(term) || normalize(s.author ?? "").includes(term)) return 1;
-    return normalize(s.description ?? "").includes(term) ? 0 : -1;
-  };
-  const scores = new Map(skills.map(s => [s.key, relevance(s)]));
-  const matches = skills.filter(s => (!publisher || s.publisher === publisher) && scores.get(s.key)! >= 0 &&
+  const visible = skills.filter(s => (!publisher || s.publisher === publisher) &&
     (!bookmarksOnly || community.preferences?.[s.key]?.bookmarked));
-  matches.sort((a, b) => {
-    const priority = scores.get(b.key)! - scores.get(a.key)!;
-    if (priority) return priority;
-    if (sort === "name") return a.name.localeCompare(b.name, "en");
-    if (sort === "rating") {
-      const left = ratings?.[a.key], right = ratings?.[b.key];
-      const difference = (right?.average ?? 0) - (left?.average ?? 0) || (right?.count ?? 0) - (left?.count ?? 0);
-      if (difference) return difference;
-    }
-    if (sort === "forks" && a.forks !== b.forks) return (b.forks ?? -1) - (a.forks ?? -1);
-    return (b.installs ?? -1) - (a.installs ?? -1);
-  });
+  const matches = matchingSkills(visible, search, sort, ratings);
 
   return <section id="skill-directory" className="xp-directory" aria-labelledby="directory-heading">
     <div className="xp-toolbar">
@@ -291,6 +273,7 @@ export function SkillBrowser({ skills, saved, search, clearHref }: {
           {publishers.map(owner => <option key={owner} value={owner}>{owner}</option>)}
         </select>
         <select aria-label="Sort skills" value={sort} onChange={event => { setSort(event.target.value); setLimit(pageSize); }}>
+          {search && <option value="relevance">Relevance</option>}
           <option value="installs">Most installed</option>
           <option value="rating" disabled={!ratings}>Top rated</option>
           <option value="forks">Most repo forks</option>

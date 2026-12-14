@@ -126,13 +126,15 @@ export class InspectionQueue {
     }
   }
 
-  async drainBatch() {
+  async drainBatch(remaining = maxWorkers) {
+    const slots = Math.min(remaining, maxWorkers);
+    if (slots < 1) return [];
     // A quiet deployment only needs one availability check per wake-up.
     const first = await this.claim();
     if (!first) return [];
     const settled = await Promise.allSettled([
       first === "failed" ? first : this.process(first),
-      ...Array.from({ length: maxWorkers - 1 }, () => this.runOne()),
+      ...Array.from({ length: slots - 1 }, () => this.runOne()),
     ]);
     const outcomes: Outcome[] = [];
     for (const item of settled) {

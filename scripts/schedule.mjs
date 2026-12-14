@@ -1,7 +1,9 @@
+import nextEnv from "@next/env";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 import { once } from "node:events";
 
+nextEnv.loadEnvConfig(process.cwd(), process.env.NODE_ENV === "development", { info() {}, error() {} });
 const controller = new AbortController();
 for (const signal of ["SIGTERM","SIGINT"]) process.on(signal,()=>controller.abort());
 const jobs = [["scripts/run-monitor.mjs"]];

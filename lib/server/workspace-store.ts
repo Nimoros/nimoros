@@ -199,7 +199,7 @@ export class WorkspaceStore {
     return row && { policy: JSON.parse(row.data as string), savedAt: row.saved_at as string | null };
   }
 
-  private async writeInspection(workspace: string, source: RepositorySource, scan: RepositoryScan, version?: number): Promise<Report> {
+  private async writeInspection(workspace: string, source: RepositorySource, scan: RepositoryScan, version?: number, recordReuse = false): Promise<Report> {
     const existing = await this.project(workspace, source.project.id);
     const project = existing ? { ...source.project, ...existing.project, repository: source.project.repository, ref: source.project.ref } : source.project;
     await this.putProject(workspace, project);
@@ -210,6 +210,9 @@ export class WorkspaceStore {
     const id = idFor("inspection", [project.id, source.revision, source.scope ?? "", policy.version, engineHashKey(inspectionEngine), inspectionRuleset]);
     const recorded = await this.report(workspace, id);
     if (recorded) {
+      // A new job still needs a completion event when the report is unchanged.
+      if (recordReuse) await this.event(workspace, { kind: "report-recorded", label: recorded.name,
+        projectId: recorded.projectId, reportId: id, detail: recorded.version + " · Existing report" });
       await this.advance(workspace);
       return recorded;
     }
@@ -481,7 +484,7 @@ export class WorkspaceStore {
     return this.transaction(workspace, async store => {
       const job = await store.job(workspace, id);
       if (job?.status !== "generating") return undefined;
-      const report = await store.writeInspection(workspace, source, scan, job.policyVersion);
+      const report = await store.writeInspection(workspace, source, scan, job.policyVersion, true);
       return store.writeJob(workspace, job, "completed", { reportId: report.id, projectId: report.projectId });
     });
   }
