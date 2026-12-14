@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: "Request release of this verified main commit"
+        description: "Request a release from a private repository after verification"
         required: true
         type: boolean
         default: false
@@ -43,7 +43,7 @@ jobs:
 
   release:
     needs: verify
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    if: github.event.repository.private && github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 12

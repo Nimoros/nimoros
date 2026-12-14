@@ -2,6 +2,10 @@
 
 **Access made clear.** Inspect AI skill code, trace credential use, and review what changes before you update.
 
+## Community contributions
+
+Fork [Nimoros/nimoros](https://github.com/Nimoros/nimoros) and submit a pull request against `main`. See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and the review process. Report suspected vulnerabilities through [SECURITY.md](SECURITY.md).
+
 ## Production launch
 
 See [production deployment and recovery](docs/production.md), [account linking and team access](docs/accounts.md) and [workers, retention and notifications](docs/monitoring.md). On an existing installation with the previous schema, run `npm run db:migrate -- --launch-only`. Check the database with `npm run db:check`. You can leave `NIMOROS_SITE_URL` blank for a guest-only deployment.
@@ -29,7 +33,7 @@ The directory API, bookmarks and private skill reports use the same workspace as
 Use Node.js 22.13 or later.
 
 ```bash
-npm install
+npm ci --legacy-peer-deps
 npm run dev -- --hostname 127.0.0.1
 ```
 

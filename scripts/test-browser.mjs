@@ -12,7 +12,7 @@ import { verifyInstalledHttp } from "./test-installed-http.mjs";
 import { verifyRuntimeViewer } from "./test-runtime-viewer.mjs";
 
 const chromePath = [process.env.CHROME_BIN, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"].find(path => path && existsSync(path));
+  "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser"].find(path => path && existsSync(path));
 if (!chromePath) throw new Error("Set CHROME_BIN to an installed Chrome or Chromium executable.");
 if (!existsSync(".next/BUILD_ID")) throw new Error("Build the app with npm run build before running the browser check.");
 
@@ -63,18 +63,29 @@ function connect(child) {
       if (event.error) waiter.reject(new Error(event.error.message)); else waiter.resolve(event.result);
     }
   });
-  child.on("exit", () => {
-    for (const waiter of pending.values()) waiter.reject(new Error("Disposable browser closed."));
+  // Chrome may reset either DevTools pipe during shutdown. Preserve the
+  // original failure and reject any commands still waiting on the browser.
+  let closed;
+  function disconnect(error) {
+    closed ??= error;
+    for (const waiter of pending.values()) waiter.reject(closed);
     pending.clear();
-  });
+  }
+  child.on("error", disconnect);
+  child.stdio[3].on("error", disconnect);
+  child.stdio[4].on("error", disconnect);
+  child.once("exit", (code, signal) => disconnect(new Error(`Disposable browser exited (${signal ?? code}).`)));
   async function send(method, params = {}, sessionId) {
+    if (closed) throw closed;
     const request = ++id;
     const result = new Promise((resolve, reject) => pending.set(request, { resolve, reject }));
     child.stdio[3].write(JSON.stringify({ id: request, method, params, sessionId }) + "\0");
+    // The first command also waits for a fresh browser profile to initialize.
+    const timeout = method === "Target.createTarget" ? 45_000 : 10_000;
     const timer = setTimeout(() => {
       pending.get(request)?.reject(new Error("Browser command timed out: " + method));
       pending.delete(request);
-    }, 10000);
+    }, timeout);
     try { return await result; } finally { clearTimeout(timer); }
   }
   return { send, exceptions };
