@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getExplorerStore } from "@/lib/server/explorer-store";
+import { siteOrigin } from "@/lib/server/site-origin.mjs";
 import { operationLabels } from "@/lib/model";
 import { ShareSnapshot } from "@/components/explorer/ShareSnapshot";
 import { EvidenceList, publicPath, repoName, scanDate, SnapshotMeta } from "@/components/explorer/public-ui";
@@ -46,7 +47,7 @@ async function Snapshot({params}:{params:Promise<{id:string}>}) {
           : <><Link prefetch={false} href={publicPath(item.id)}><code>{item.commit.slice(0,12)}</code></Link>
             <Link prefetch={false} href={publicPath(id)+"/compare/"+encodeURIComponent(item.id)}>Compare with this snapshot</Link></>}
       </li>)}</ol></section>
-    <ShareSnapshot id={id}/>
+    <ShareSnapshot id={id} site={siteOrigin()}/>
   </>;
 }
 

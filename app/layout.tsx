@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { brand } from "@/lib/brand";
+import { siteTitle } from "@/lib/server/site-metadata";
 import { siteOrigin } from "@/lib/server/site-origin.mjs";
 import "./globals.css";
 
@@ -8,17 +9,11 @@ const sans = localFont({ src: "./fonts/geist-latin.woff2", variable: "--geist-sa
 const mono = localFont({ src: "./fonts/geist-mono-latin.woff2", variable: "--geist-mono", weight: "100 900", display: "swap", preload: false });
 
 const siteUrl = siteOrigin();
-const title = `${brand.name} — ${brand.category}`;
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   applicationName: brand.name,
-  title: { default: title, template: `%s · ${brand.name}` },
+  title: { default: siteTitle, template: `%s · ${brand.name}` },
   description: brand.description,
-  openGraph: {
-    type: "website", siteName: brand.name, title, description: brand.description,
-    // Only advertise the image when it can be resolved to a public URL.
-    images: siteUrl ? [{ url: "/opengraph-image", width: 1200, height: 630, type: "image/png", alt: title }] : [],
-  },
 };
 
 export const viewport: Viewport = { colorScheme: "light", themeColor: brand.ink, interactiveWidget: "resizes-content" };

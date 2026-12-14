@@ -121,6 +121,18 @@ try {
     return origin && (await fetch(origin + "/app/installed").catch(() => null))?.ok;
   });
 
+  const home = await (await fetch(origin + "/")).text();
+  const canonical = home.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  const publicOrigin = canonical ? new URL(canonical).origin : origin;
+  const sitemap = await (await fetch(origin + "/sitemap.xml")).text();
+  const robots = await (await fetch(origin + "/robots.txt")).text();
+  const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  assert.deepEqual(locations, canonical ? ["/", "/analyze", "/explore", "/docs", "/privacy"].map(path => publicOrigin + path) : []);
+  assert.equal(robots.includes("Sitemap: "), Boolean(canonical));
+  if (canonical) {
+    assert.ok(robots.includes("Sitemap: " + publicOrigin + "/sitemap.xml"));
+    assert.ok(home.includes('property="og:image" content="' + publicOrigin + '/opengraph-image"'));
+  }
   const preview = await fetch(origin + "/opengraph-image");
   assert.equal(preview.status, 200);
   assert.match(preview.headers.get("content-type") ?? "", /^image\/png/);
@@ -660,7 +672,8 @@ try {
   await fits();
   await visible("Markdown badge");
   const shareValues = await evaluate("[...document.querySelectorAll('.xp-share input[readonly]')].map(input => input.value)");
-  assert.deepEqual(shareValues, [origin + url, "[![NIMOROS inspection](" + badgeUrl + ")](" + origin + url + ")"]);
+  assert.deepEqual(shareValues, [publicOrigin + url, "[![NIMOROS inspection](" + publicOrigin + new URL(badgeUrl).pathname + ")](" + publicOrigin + url + ")"]);
+  assert.equal(await evaluate("document.querySelector('.xp-badge img').src"), badgeUrl);
   await visible("Compare with this snapshot");
   await evaluate("[...document.querySelectorAll('a')].find(a => a.innerText.trim() === 'Compare with this snapshot').click()");
   await visible("Compare public snapshots");

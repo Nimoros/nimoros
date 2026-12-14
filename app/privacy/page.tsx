@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { marketingFontClassName } from "@/app/fonts/marketing";
 import { BrandMark } from "@/components/BrandMark";
+import { publicMetadata } from "@/lib/server/site-metadata";
 import styles from "./privacy.module.css";
 
-export const metadata = { title: "Privacy and your data", description: "How NIMOROS processes inspections, reports and public snapshots." };
+export const metadata = publicMetadata("/privacy", "Privacy and your data",
+  "How NIMOROS processes inspections, reports and public snapshots.");
 
 export default function PrivacyPage() {
   const support = process.env.NIMOROS_SUPPORT_EMAIL?.trim();

@@ -5,11 +5,13 @@ import { marketingFontClassName } from "@/app/fonts/marketing";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { Footer } from "@/components/marketing/Footer";
 import { brand } from "@/lib/brand";
+import { publicMetadata } from "@/lib/server/site-metadata";
 import { marketReaderComparisonPath } from "@/lib/samples";
 import { DocsOutline } from "./DocsOutline";
 import "./docs.css";
 
-export const metadata: Metadata = { title: "Documentation" };
+export const metadata: Metadata = publicMetadata("/docs", "Documentation",
+  "Learn how to inspect AI agent skills, trace credential use, set project policies, and compare versions in NIMOROS.");
 export const viewport: Viewport = { colorScheme: "light", themeColor: brand.ink };
 
 const sections = [
