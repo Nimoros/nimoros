@@ -4,7 +4,7 @@
 
 ## Production launch
 
-See [production deployment and recovery](docs/production.md), [account linking and team access](docs/accounts.md) and [workers, retention and notifications](docs/monitoring.md). On an existing installation with the previous schema, run `npm run db:migrate -- --launch-only`. Check the database with `npm run db:check`. Configure the public origin before building.
+See [production deployment and recovery](docs/production.md), [account linking and team access](docs/accounts.md) and [workers, retention and notifications](docs/monitoring.md). On an existing installation with the previous schema, run `npm run db:migrate -- --launch-only`. Check the database with `npm run db:check`. You can leave `NIMOROS_SITE_URL` blank for a guest-only deployment.
 
 The directory API, bookmarks and private skill reports use the same workspace as Explore. The owner can manage retention, deletion, recovery and API keys from Settings.
 
@@ -135,7 +135,8 @@ For an existing SQLite installation, stop the old writer before switching traffi
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key for that API. `db:check` also accepts the spelling `NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY`. |
 | `FLOWMEAD_DB_PATH` | SQLite import source or local storage path when PostgreSQL and Supabase settings are empty. Defaults to `.flowmead/workspace.sqlite`. |
 | `GITHUB_TOKEN` | Optional server-side token for the public GitHub integration. |
-| `FLOWMEAD_SITE_URL` | Optional absolute origin for sharing metadata. The default is `http://localhost:3000`. |
+| `NIMOROS_SITE_URL` | Optional HTTPS origin for sign-in and social preview images. Set it at build and runtime once the domain is available, then rebuild. |
+| `FLOWMEAD_SITE_URL` | Legacy fallback for existing installations. Production ignores the old localhost default. |
 
 Guest access requires the original browser cookie. Link an account in Settings for recovery across browsers. Server-side API routes authorize the workspace before reading or writing its data.
 

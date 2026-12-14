@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { marketingFontClassName } from "@/app/fonts/marketing";
 import { SkyTearLanding } from "@/components/sky-tear/landing";
 import { brand } from "@/lib/brand";
+import { siteOrigin } from "@/lib/server/site-origin.mjs";
 import "@/components/sky-tear/sky-tear.css";
 
 const title = `${brand.name} — ${brand.category}`;
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     siteName: brand.name,
     title,
     description,
-    images: [{ url: brand.logo, width: 1254, height: 1254, alt: brand.name }],
+    images: siteOrigin() ? [{ url: brand.logo, width: 1254, height: 1254, alt: brand.name }] : [],
   },
 };
 

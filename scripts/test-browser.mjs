@@ -110,6 +110,10 @@ try {
     return origin && (await fetch(origin + "/app/installed").catch(() => null))?.ok;
   });
 
+  const preview = await fetch(origin + "/opengraph-image");
+  assert.equal(preview.status, 200);
+  assert.match(preview.headers.get("content-type") ?? "", /^image\/png/);
+  assert.ok((await preview.arrayBuffer()).byteLength > 0);
   await verifyInstalledHttp(origin);
   const seed = await seedBrowserWorkspace(env.FLOWMEAD_DB_PATH);
   chrome = spawn(chromePath, ["--headless", "--remote-debugging-pipe", "--disable-background-networking",

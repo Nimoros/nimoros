@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { isRecord, WorkspaceError } from "./http";
+import { siteOrigin } from "./site-origin.mjs";
 
 type Config = { issuer: string; key: string; site: string };
 const unavailable = () => new WorkspaceError("Sign-in is unavailable. You can keep using this browser as a guest.", 503);
@@ -17,7 +18,8 @@ function origin(value: string | undefined) {
 }
 
 export function authConfig(requestOrigin: string, env = process.env): Config | undefined {
-  const site = origin(env.NIMOROS_SITE_URL || env.FLOWMEAD_SITE_URL);
+  let site;
+  try { site = siteOrigin(env); } catch { return; }
   const issuer = origin(env.NEXT_PUBLIC_SUPABASE_URL);
   const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY;
   if (site && site === requestOrigin && issuer && key) return { issuer, key, site };

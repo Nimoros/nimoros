@@ -5,7 +5,7 @@ x-service: &service
   env_file: .env
   environment:
     NODE_ENV: production
-    NIMOROS_SITE_URL: ${NIMOROS_SITE_URL:?Set the public HTTPS origin}
+    NIMOROS_SITE_URL: "${NIMOROS_SITE_URL:-}"
     NIMOROS_REQUIRED_WORKERS: inspections,monitor
 services:
   web:
@@ -13,7 +13,7 @@ services:
     build:
       context: .
       args:
-        NIMOROS_SITE_URL: ${NIMOROS_SITE_URL}
+        NIMOROS_SITE_URL: "${NIMOROS_SITE_URL:-}"
         NIMOROS_SUPPORT_EMAIL: ${NIMOROS_SUPPORT_EMAIL:-}
     ports:
       - "127.0.0.1:${NIMOROS_PORT:-3000}:3000"

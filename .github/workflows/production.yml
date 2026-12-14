@@ -38,8 +38,8 @@ jobs:
         run: NIMOROS_PG_BIN="$(pg_config --bindir)" npm run test:postgres
       - run: npm run build
       - run: npm run test:browser
-      - name: Validate release image
-        run: docker build --build-arg NIMOROS_SITE_URL="$NIMOROS_SITE_URL" --tag nimoros:verified .
+      - name: Validate release image without a configured domain
+        run: docker build --tag nimoros:verified .
 
   release:
     needs: verify

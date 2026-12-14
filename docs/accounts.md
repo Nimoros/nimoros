@@ -1,6 +1,6 @@
 # Workspace accounts and teams
 
-Guest access works without a sign-in provider. A guest workspace belongs to the browser that holds its access cookie. Clearing browser data before linking a workspace can permanently disconnect you from it. Export important reports as JSON before changing devices.
+Leave `NIMOROS_SITE_URL` blank to start with guest access. An existing public `FLOWMEAD_SITE_URL` remains a fallback. A guest workspace belongs to the browser that holds its access cookie. Clearing browser data before linking a workspace can permanently disconnect you from it. Export important reports as JSON before changing devices or domains.
 
 ## Connect Supabase Auth
 

@@ -1,18 +1,23 @@
 import nextEnv from "@next/env";
 import { readFileSync } from "node:fs";
+import { siteOrigin } from "../lib/server/site-origin.mjs";
 nextEnv.loadEnvConfig(process.cwd(),false,{ info(){},error(){} });
 const env = process.env;
 const failures = [];
 const warnings = [];
-const site = env.NIMOROS_SITE_URL || env.FLOWMEAD_SITE_URL;
+let site;
 try {
-  const origin = new URL(site);
-  if (origin.protocol !== "https:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(origin.hostname) ||
-      origin.pathname !== "/" || origin.username || origin.password || origin.search || origin.hash) throw new Error();
+  site = siteOrigin(env, true);
+  if (!site) warnings.push("No public site URL. Guest access is available. Sign-in and social preview images require a configured origin.");
+} catch (error) {
+  failures.push(error.message);
+}
+try {
   const html = readFileSync(".next/server/app/index.html","utf8");
-  if (!html.includes('property="og:image" content="'+origin.origin+'/')) failures.push("Rebuild with the production origin so social previews point to this release.");
+  if (site && !html.includes('property="og:image" content="'+site+'/')) failures.push("Rebuild with the production origin so social previews point to this release.");
+  if (!site && !failures.length && html.includes('property="og:image"')) failures.push("Rebuild with a blank site URL to remove the previous social preview origin.");
 } catch {
-  failures.push("Set NIMOROS_SITE_URL to the public HTTPS origin and run a production build.");
+  failures.push("Run npm run build before checking the release.");
 }
 if (!env.DATABASE_URL) failures.push("Configure persistent PostgreSQL with DATABASE_URL.");
 if (!env.GITHUB_TOKEN) warnings.push("Workspace GitHub calls share anonymous quota.");
@@ -27,4 +32,4 @@ if (!(env.NEXT_PUBLIC_SUPABASE_URL && (env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY 
 warnings.forEach(warning=>console.warn("Warning:",warning));
 failures.forEach(message=>console.error("Blocked:",message));
 if (failures.length) process.exitCode=1;
-else console.log("Production origin, build metadata and storage configuration verified.");
+else console.log("Build metadata and storage configuration verified.");

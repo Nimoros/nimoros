@@ -2,11 +2,9 @@ import { ImageResponse } from "next/og";
 import { brand } from "@/lib/brand";
 import { readBrandLogo } from "@/lib/server/brand-logo";
 
-export const alt = `${brand.name}. ${brand.tagline}`;
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+const size = { width: 1200, height: 630 };
 
-export default async function SocialImage() {
+export async function GET() {
   const logo = await readBrandLogo();
   return new ImageResponse(
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", width: "100%", height: "100%", padding: 78,

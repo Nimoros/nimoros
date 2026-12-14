@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { AccountStore, sessionSeconds } from "./auth";
 import { authConfig, authProviders, startSignIn, verifySignIn } from "./supabase-auth";
+import { siteOrigin } from "./site-origin.mjs";
 import { createWorkspaceDatabase } from "./workspace-database";
 import { WorkspaceStore } from "./workspace-store";
 
@@ -38,6 +39,20 @@ test("signing in claims a guest once, preserves other guest data and supports si
   assert.ok(await accounts.session(another.token));
   now += sessionSeconds * 1000;
   assert.equal(await accounts.session(another.token), undefined);
+});
+
+test("a domainless production build keeps sign-in disabled and rejects invalid explicit origins", () => {
+  const env = { NODE_ENV: "production" as const, NIMOROS_SITE_URL: "  ", FLOWMEAD_SITE_URL: "http://localhost:3000",
+    NEXT_PUBLIC_SUPABASE_URL: "https://auth.example", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-test-key" };
+  assert.equal(siteOrigin(env), undefined);
+  assert.equal(authConfig("https://untrusted.example", env), undefined);
+  assert.equal(authConfig(env.FLOWMEAD_SITE_URL, env), undefined);
+  assert.ok(authConfig(env.FLOWMEAD_SITE_URL, { ...env, NODE_ENV: "development" }));
+  for (const value of ["invalid", "http://example.org", "https://localhost", "https://user@example.org", "https://example.org/path"]) {
+    const invalid = { ...env, NIMOROS_SITE_URL: value };
+    assert.throws(() => siteOrigin(invalid), /NIMOROS_SITE_URL/);
+    assert.equal(authConfig(value, invalid), undefined);
+  }
 });
 
 test("Supabase GitHub and email sign-in use a fixed callback and a workspace-bound PKCE proof", async t => {
