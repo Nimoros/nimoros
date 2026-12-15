@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { BrandMark } from "@/components/BrandMark";
-import { brand } from "@/lib/brand";
+import { GitHubLink, LandingBrand } from "./LandingLinks";
 
 export function LandingNav() {
   const menu = useRef<HTMLDetailsElement>(null);
@@ -26,17 +25,15 @@ export function LandingNav() {
 
   return (
     <header className="sky-nav">
-      <a href="#main-content" className="sky-brand" aria-label={`${brand.name} home`}>
-        <BrandMark />
-        {brand.name}
-      </a>
+      <LandingBrand />
       <nav className="sky-nav-links" aria-label="Main navigation">
         <a href="#features">How it works</a>
         <Link href="/explore">Explorer</Link>
         <Link href="/docs">Documentation</Link>
+        <Link className="sky-workspace-link" href="/app">Workspace</Link>
       </nav>
       <div className="sky-nav-actions">
-        <Link className="sky-workspace-link" href="/app">Workspace</Link>
+        <GitHubLink className="sky-nav-github" />
         <Link className="sky-nav-inspect" href="/analyze">
           Analyze a skill <ArrowUpRight size={15} aria-hidden="true" />
         </Link>
