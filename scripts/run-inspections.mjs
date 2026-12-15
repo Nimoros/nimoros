@@ -13,12 +13,13 @@ process.on("SIGTERM", () => { stopping = true; });
 process.on("SIGINT", () => { stopping = true; });
 const once = process.argv.includes("--once");
 const deadline = once ? Date.now() + 45_000 : Infinity;
+const limit = once ? 30 : Infinity;
 let lastBeat = 0;
 let total = 0;
 try {
   const queue = new InspectionQueue(getWorkspaceDatabase());
   do {
-    const outcomes = await queue.drainBatch();
+    const outcomes = await queue.drainBatch(limit - total);
     if (Date.now() - lastBeat > 15_000) {
       await recordHeartbeat("inspections");
       lastBeat = Date.now();
@@ -30,7 +31,7 @@ try {
       total += outcomes.length;
       console.log(JSON.stringify({ inspections: outcomes }));
     }
-  } while (!stopping && Date.now() < deadline && (!once || total < 30));
+  } while (!stopping && Date.now() < deadline && total < limit);
   if (once && !total) console.log(JSON.stringify({ inspections: [] }));
 } catch {
   console.error("The inspection worker stopped. Verify database access and migrations.");

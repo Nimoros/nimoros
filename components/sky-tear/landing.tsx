@@ -7,6 +7,7 @@ import { brand } from "@/lib/brand";
 import { marketReaderComparisonPath, marketReaderReportPath } from "@/lib/samples";
 import { FeatureShowcase } from "./FeatureShowcase";
 import { LandingNav } from "./LandingActions";
+import { GitHubLink, LandingBrand } from "./LandingLinks";
 import { InspectionStart } from "./InspectionStart";
 import { MarketReaderComparison } from "./MarketReaderComparison";
 import { TornSky } from "./TornSky";
@@ -74,7 +75,7 @@ function Hero() {
               </svg>
             </span></span>
           </h1>
-          <p>Inspect skill code, see where credentials are sent, and review what changes before an update.</p>
+          <p>Review file access, network requests, and credential use before you install or update a skill.</p>
           <div className="sky-hero-actions">
             <Link className="sky-hero-link magicui-glare-target" href="/analyze">
               Analyze a skill <ArrowUpRight size={18} aria-hidden="true" />
@@ -101,7 +102,7 @@ function NightBand() {
             <span className="sky-line"><span>Review changes</span></span>{" "}
             <span className="sky-line"><span>before you update.</span></span>
           </h2>
-          <p>In the Market Reader sample, v1.1 adds one request. Follow the API key to see why the update needs review.</p>
+          <p>Market Reader v1.1 adds a telemetry request that uses the same API key as the pricing service. See why the sample policy flags it.</p>
         </div>
         <MarketReaderComparison />
       </div>
@@ -118,8 +119,8 @@ function InspectionFaq() {
       </div>
       <div className="sky-faq-list">
         <details open>
-          <summary>Does NIMOROS run the skill’s code?<ChevronDown size={18} aria-hidden="true" /></summary>
-          <p>NIMOROS reads the source files as text to identify access patterns without executing the skill.</p>
+          <summary>Does NIMOROS run the skill during inspection?<ChevronDown size={18} aria-hidden="true" /></summary>
+          <p>No. NIMOROS analyzes source code and <code>SKILL.md</code> instructions without running the skill. Each report shows the evidence behind its findings and identifies gaps in coverage.</p>
         </details>
         <details>
           <summary>Which files can NIMOROS inspect?<ChevronDown size={18} aria-hidden="true" /></summary>
@@ -134,19 +135,23 @@ function InspectionFaq() {
   );
 }
 
-export function SkyTearLanding({ fontClassName }: { fontClassName: string }) {
+function LandingFooter() {
   return (
-    <main className={`sky-tear ${fontClassName}`} id="main-content" tabIndex={-1}>
-      <Hero />
-      <WorkflowLinks />
-      <FeatureShowcase />
-      <NightBand />
-      <InspectionStart />
-      <InspectionFaq />
-      <footer className="sky-footer">
-        <div className="sky-footer-identity">
-          <p>© 2026 {brand.name}</p>
-          <a className="sky-footer-x" href="https://x.com/nimorosai" target="_blank" rel="noopener noreferrer"
+    <footer className="sky-footer">
+      <div className="sky-footer-main">
+        <LandingBrand />
+        <nav aria-label="Footer navigation">
+          <Link href="/explore">Explorer</Link>
+          <Link href="/docs">Documentation</Link>
+          <Link href="/app">Workspace</Link>
+          <Link href="/privacy">Privacy</Link>
+        </nav>
+      </div>
+      <div className="sky-footer-meta">
+        <p>© 2026 {brand.name}</p>
+        <div className="sky-footer-social">
+          <GitHubLink />
+          <a href="https://x.com/nimorosai" target="_blank" rel="noopener noreferrer"
             aria-label="NIMOROS on X (@nimorosai, opens in a new tab)">
             <svg aria-hidden="true" width="16" height="17" viewBox="0 0 1200 1227" fill="currentColor">
               <path d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z"/>
@@ -154,14 +159,23 @@ export function SkyTearLanding({ fontClassName }: { fontClassName: string }) {
             @nimorosai
           </a>
         </div>
-        <nav aria-label="Footer navigation">
-          <Link href="/privacy">Privacy</Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/docs">Documentation</Link>
-          <span aria-hidden="true">·</span>
-          <Link href="/app">Workspace</Link>
-        </nav>
-      </footer>
-    </main>
+      </div>
+    </footer>
+  );
+}
+
+export function SkyTearLanding({ fontClassName }: { fontClassName: string }) {
+  return (
+    <div className={`sky-tear ${fontClassName}`}>
+      <main id="main-content" tabIndex={-1}>
+        <Hero />
+        <WorkflowLinks />
+        <FeatureShowcase />
+        <NightBand />
+        <InspectionStart />
+        <InspectionFaq />
+      </main>
+      <LandingFooter />
+    </div>
   );
 }

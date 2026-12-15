@@ -22,7 +22,7 @@ export function authConfig(requestOrigin: string, env = process.env): Config | u
   try { site = siteOrigin(env); } catch { return; }
   const issuer = origin(env.NEXT_PUBLIC_SUPABASE_URL);
   const key = env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY;
-  if (site && site === requestOrigin && issuer && key) return { issuer, key, site };
+  if (site && site === origin(requestOrigin) && issuer && key) return { issuer, key, site };
 }
 
 async function authRequest(config: Config, path: string, data?: object) {

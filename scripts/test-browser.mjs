@@ -121,6 +121,18 @@ try {
     return origin && (await fetch(origin + "/app/installed").catch(() => null))?.ok;
   });
 
+  const home = await (await fetch(origin + "/")).text();
+  const canonical = home.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  const publicOrigin = canonical ? new URL(canonical).origin : origin;
+  const sitemap = await (await fetch(origin + "/sitemap.xml")).text();
+  const robots = await (await fetch(origin + "/robots.txt")).text();
+  const locations = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
+  assert.deepEqual(locations, canonical ? ["/", "/analyze", "/explore", "/docs", "/privacy"].map(path => publicOrigin + path) : []);
+  assert.equal(robots.includes("Sitemap: "), Boolean(canonical));
+  if (canonical) {
+    assert.ok(robots.includes("Sitemap: " + publicOrigin + "/sitemap.xml"));
+    assert.ok(home.includes('property="og:image" content="' + publicOrigin + '/opengraph-image"'));
+  }
   const preview = await fetch(origin + "/opengraph-image");
   assert.equal(preview.status, 200);
   assert.match(preview.headers.get("content-type") ?? "", /^image\/png/);
@@ -478,6 +490,16 @@ try {
     return cards;
   }
   await viewport(widths.desktop);
+  await go("/explore?skill=reader");
+  await checkDirectory([reader, canvas]);
+  const searchOrder = `[...document.querySelectorAll('li[data-skill]')].map(li=>li.dataset.skill)
+    .filter(key=>${JSON.stringify([reader, canvas])}.includes(key))`;
+  assert.deepEqual(await evaluate(searchOrder), [reader, canvas]);
+  await until("interactive skill filters", () => evaluate(`!!${readerCard}?.querySelector('.xp-rate:enabled')`));
+  await evaluate(`const sortSkills = document.querySelector('select[aria-label="Sort skills"]');
+    sortSkills.value = 'name'; sortSkills.dispatchEvent(new Event('change', { bubbles: true }))`);
+  await until("name sort across relevance groups", () => evaluate(`(${searchOrder})[0] === '${canvas}'`));
+  assert.deepEqual(await evaluate(searchOrder), [canvas, reader]);
   await go("/explore?skill=browser");
   const cards = await checkDirectory([reader, writer, canvas]);
   assert.match(cards[reader].metadata, /\b2 files\b/);
@@ -650,7 +672,8 @@ try {
   await fits();
   await visible("Markdown badge");
   const shareValues = await evaluate("[...document.querySelectorAll('.xp-share input[readonly]')].map(input => input.value)");
-  assert.deepEqual(shareValues, [origin + url, "[![NIMOROS inspection](" + badgeUrl + ")](" + origin + url + ")"]);
+  assert.deepEqual(shareValues, [publicOrigin + url, "[![NIMOROS inspection](" + publicOrigin + new URL(badgeUrl).pathname + ")](" + publicOrigin + url + ")"]);
+  assert.equal(await evaluate("document.querySelector('.xp-badge img').src"), badgeUrl);
   await visible("Compare with this snapshot");
   await evaluate("[...document.querySelectorAll('a')].find(a => a.innerText.trim() === 'Compare with this snapshot').click()");
   await visible("Compare public snapshots");
@@ -674,6 +697,60 @@ try {
   await until("withdrawal removed search match", () => evaluate("document.readyState === 'complete' && ![...document.querySelectorAll('a')].some(a => a.pathname === " + JSON.stringify(url) + ")"));
   console.log("Public explorer: GitHub directory and pinned inspection links, private scan isolation, explicit sanitized preview, confirmed publication, anonymous projection and SVG, share fields, mobile timeline, version comparison, search and withdrawal passed.");
   await verifyRuntimeViewer({ directory, env, go, visible, upload, viewport, evaluate, offline, enter, fits, click });
+  await viewport(widths.desktop);
+  await call("Network.clearBrowserCookies");
+  await call("Emulation.setTimezoneOverride", { timezoneId: "Asia/Makassar" });
+  await go("/app/inspect?job=missing");
+  await visible("Inspection job not found.");
+  assert.equal(await evaluate("document.body.innerText.includes('Checking inspection')"), false);
+  await delay(2100); // Longer than the initial transient retry interval.
+  assert.equal(await evaluate("performance.getEntriesByType('resource').filter(r=>r.name.endsWith('/api/workspace?job=missing')).length"), 1);
+
+  const inspectionUrl = "/app/inspect?repository=https://github.com/example/market-reader-fixture&ref=" + "a".repeat(40);
+  await go(inspectionUrl);
+  await visible("Run inspection");
+  await click("Run inspection");
+  await visible("Cancel inspection");
+  await evaluate(`document.querySelector('a[aria-label="Overview"]').click()`);
+  await visible("Workspace overview");
+  await visible("Inspection completed");
+  await visible("1 saved report");
+  await until("newly completed scan on the chart", () =>
+    evaluate(`!!document.querySelector('[aria-label="Inspections by interval"] button[aria-label$="1 inspection"]')`));
+  assert.equal(await evaluate("location.pathname"), "/app");
+  const finished = await evaluate("fetch('/api/workspace').then(r=>r.json()).then(d=>d.workspace.jobs[0])");
+  assert.equal(finished.status, "completed");
+  const refreshes = () => evaluate("performance.getEntriesByType('resource').filter(r=>r.name.includes('/api/workspace?view=index')).length");
+  const countAfterCompletion = await refreshes();
+  await delay(2300);
+  assert.equal(await refreshes(), countAfterCompletion, "A completed job should stop dashboard polling");
+  await go(inspectionUrl);
+  await visible("Run inspection");
+  await click("Run inspection");
+  await until("completed inspection opens its existing report", async () =>
+    await evaluate("location.pathname") === "/app/reports/" + finished.reportId);
+  const completedReport = await evaluate(`fetch('/api/workspace?report=${finished.reportId}').then(r=>r.json()).then(d=>d.report)`);
+  const previewFile = join(directory, "local-preview.json");
+  await writeFile(previewFile, JSON.stringify({ ...completedReport, schemaVersion: 1, name: "Local preview only",
+    createdAt: "2026-12-14T17:00:00.000Z", decision: { action: "acknowledged", reason: "Reviewed in this browser" } }));
+  await go("/app/inspect?mode=local");
+  await visible("Choose JSON file");
+  await upload(previewFile);
+  await visible("Local preview only");
+  await evaluate(`document.querySelector('a[aria-label="Reports"]').click()`);
+  await visible("Inspection reports");
+  await evaluate("window.history.replaceState(null, '', '/app/reports?source=preview&review=reviewed&since=2026-12-15')");
+  await visible("Local preview only");
+  await visible("Dec 15, 2026");
+  const scope = () => evaluate("fetch('/api/workspace?view=index').then(r=>r.json()).then(d=>d.scope)");
+  const previousScope = await scope();
+  assert.ok(previousScope);
+  await call("Network.clearBrowserCookies");
+  await evaluate("window.dispatchEvent(new Event('focus'))");
+  await visible("No matching reports");
+  assert.equal(await evaluate("document.body.innerText.includes('Local preview only')"), false);
+  assert.notEqual(await scope(), previousScope);
+  console.log("Missing inspection, live dashboard, local dates, reviewed previews and session isolation passed.");
   assert.deepEqual(exceptions, []);
 } finally {
   await stop(chrome);

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { brand } from "@/lib/brand";
+import { siteTitle } from "@/lib/server/site-metadata";
 import { siteOrigin } from "@/lib/server/site-origin.mjs";
 import "./globals.css";
 
@@ -11,14 +12,8 @@ const siteUrl = siteOrigin();
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   applicationName: brand.name,
-  title: { default: brand.name + " · " + brand.tagline, template: `%s · ${brand.name}` },
+  title: { default: siteTitle, template: `%s · ${brand.name}` },
   description: brand.description,
-  openGraph: {
-    type: "website", siteName: brand.name, title: brand.name + " · " + brand.tagline, description: brand.description,
-    // Only advertise the image when it can be resolved to a public URL.
-    images: siteUrl ? [{ url: "/opengraph-image", width: 1200, height: 630, type: "image/png",
-      alt: `${brand.name}. ${brand.tagline}` }] : [],
-  },
 };
 
 export const viewport: Viewport = { colorScheme: "light", themeColor: brand.ink, interactiveWidget: "resizes-content" };

@@ -11,6 +11,10 @@ import { explorerFilterKeys, type ExplorerFilters, type ExplorerResults } from "
 import { operationLabels } from "@/lib/model";
 import { getExplorerStore } from "@/lib/server/explorer-store";
 import { WorkspaceError } from "@/lib/server/http";
+import { publicMetadata } from "@/lib/server/site-metadata";
+
+export const metadata = publicMetadata("/explore", "Public skill explorer",
+  "Browse skills from GitHub, inspect their source, and compare published findings by commit.");
 
 type Params = Promise<Record<string, string | string[] | undefined>>;
 type ExplorerQuery = { filters: ExplorerFilters; skill: string };

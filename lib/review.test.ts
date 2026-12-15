@@ -5,6 +5,9 @@ import "./server/jobs.test";
 import "./analysis/coverage.test";
 import "./server/launch.test";
 import "./server/workspace-index.test";
+import "./store.test";
+import "./report-filters.test";
+import "./skill-search.test";
 import "./public-projection.test";
 import "./server/explorer.test";
 import "./server/directory-metadata.test";
@@ -405,6 +408,12 @@ test("jobs, finding reviews, and historical browser data keep separate workspace
     }
     const finished = await store.finishJob(id, retried.id, repository, scanRepository(repository));
     assert.ok(finished?.reportId);
+    const repeat = await store.enqueue(id, "request-rescan", input);
+    await store.transitionJob(id, repeat.id, "queued", "generating");
+    assert.equal((await store.finishJob(id, repeat.id, repository, scanRepository(repository)))?.reportId, finished.reportId);
+    const afterRescan = await store.snapshot(id);
+    assert.equal(afterRescan.reports.length, 1);
+    assert.equal(afterRescan.activity.filter(event => event.kind === "report-recorded" && event.reportId === finished.reportId).length, 2);
     assert.equal((await store.job(id, job.id))?.status, "cancelled");
     const report = (await store.snapshot(id)).reports.find(item => item.id === finished.reportId)!;
     const finding = report.findings.find(item => item.credential)!;

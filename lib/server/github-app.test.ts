@@ -105,6 +105,41 @@ test("fork events verify workspace binding, single-use codes, delivery replay an
   assert.deepEqual(await store.receive("pull_request","delivery-0006",body(next)),{accepted:false});
 });
 
+test("GitHub HTTP 409 retries stop after three attempts and cannot overwrite a revoked lease", async t => {
+  const db = createWorkspaceDatabase(":memory:");
+  t.after(() => db.close());
+  const workspace = await new WorkspaceStore(db).workspace();
+  let now = Date.now();
+  const hooks: { onOpen?: () => Promise<void> } = {};
+  const store = new GithubAppStore(db, () => now, {
+    verify: async () => fixtureBinding,
+    open: async () => {
+      await hooks.onOpen?.();
+      throw new WorkspaceError("GitHub request failed (HTTP 409).", 409);
+    },
+    scan: async () => assert.fail("No session was opened"),
+  });
+  const binding = await store.bind((await store.code(workspace)).code, 7, "fixture/reader");
+  const queue = (head: string) => store.receive("pull_request", "delivery-" + head, {
+    action: "synchronize", installation: { id: 7 }, repository: { id: 88 },
+    pull_request: { number: 1, base: { sha: base, repo: { id: 88 } }, head: { sha: head } },
+  });
+  await queue(first);
+  for (const wait of [60_000, 120_000]) {
+    assert.deepEqual(await store.tick(), ["queued"]);
+    assert.equal((await store.list(workspace)).checks[0].status, "queued");
+    now += wait - 1;
+    assert.deepEqual(await store.tick(), []);
+    now++;
+  }
+  assert.deepEqual(await store.tick(), ["failed"]);
+  assert.equal((await store.list(workspace)).checks[0].status, "failed");
+  await queue(next);
+  hooks.onOpen = () => store.settings(workspace, { ...binding, action: "settings", enabled: false });
+  assert.deepEqual(await store.tick(), ["superseded"]);
+  assert.equal((await store.list(workspace)).checks[0].status, "superseded");
+});
+
 test("GitHub client requests only the bound repository and permissions, keeps tokens off archive redirects and emits check runs for exact head", async t => {
   const secret="synthetic-integration-test-secret-000000";
   const key=generateKeyPairSync("rsa",{modulusLength:2048}).privateKey.export({type:"pkcs8",format:"pem"}).toString();

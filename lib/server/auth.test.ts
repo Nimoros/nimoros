@@ -48,10 +48,22 @@ test("a domainless production build keeps sign-in disabled and rejects invalid e
   assert.equal(authConfig("https://untrusted.example", env), undefined);
   assert.equal(authConfig(env.FLOWMEAD_SITE_URL, env), undefined);
   assert.ok(authConfig(env.FLOWMEAD_SITE_URL, { ...env, NODE_ENV: "development" }));
-  for (const value of ["invalid", "http://example.org", "https://localhost", "https://user@example.org", "https://example.org/path"]) {
+  for (const value of ["invalid", "http://example.org", "https://localhost", "https://user@example.org", "https://example.org/path",
+    "example.org/path", "user@example.org", "//example.org", "example.org?query", "127.0.0.1", "example.org#id"]) {
     const invalid = { ...env, NIMOROS_SITE_URL: value };
     assert.throws(() => siteOrigin(invalid), /NIMOROS_SITE_URL/);
     assert.equal(authConfig(value, invalid), undefined);
+  }
+});
+
+test("the configured domain normalizes to a single HTTPS origin for sign-in", () => {
+  const env = { NODE_ENV: "production" as const, NIMOROS_SITE_URL: " Inspect.Example.org/ ",
+    NEXT_PUBLIC_SUPABASE_URL: "https://auth.example", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "public-test-key" };
+  const site = "https://inspect.example.org";
+  assert.equal(siteOrigin(env), site);
+  assert.equal(authConfig("https://INSPECT.example.org:443", env)?.site, site);
+  for (const other of ["http://inspect.example.org", site + ":8443", site + ".other.org", "https://user@inspect.example.org"]) {
+    assert.equal(authConfig(other, env), undefined);
   }
 });
 

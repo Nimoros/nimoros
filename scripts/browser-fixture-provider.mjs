@@ -24,7 +24,7 @@ const collections = [
   {
     source: "openai/skills", sha: "e".repeat(40), tree: "f".repeat(40), forks: 24,
     skills: [
-      { scope: "skills/.curated/browser-canvas", description: "Draw a canvas.", author: "Canvas Team", installs: 671, size: 235 },
+      { scope: "skills/.curated/browser-canvas", description: "Draw a canvas for the reader.", author: "Canvas Team", installs: 671, size: 235 },
     ],
     files: [],
   },
@@ -64,6 +64,8 @@ globalThis.fetch = async (input, init) => {
   const listing = directoryResponse(url);
   if (listing) return listing;
   if (url.hostname === "api.github.com" && url.pathname === api) {
+    // Allow the browser to leave Inspect while the request is still in progress.
+    await new Promise(resolve => setTimeout(resolve, 800));
     return Response.json({ id: 111, private: false, visibility: "public", full_name: owner + "/" + repository, default_branch: "main" });
   }
   const revision = url.pathname.split("/").at(-1);

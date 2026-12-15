@@ -1,34 +1,25 @@
 # NIMOROS
 
-**Access made clear.** Inspect AI skill code, trace credential use, and review what changes before you update.
+**NIMOROS is a security review platform for AI agent skills.** It helps developers and security teams understand what a skill can access before they install it and what changes with each update.
 
-## Community contributions
+NIMOROS inspects source code and `SKILL.md` instructions without running the skill. It links findings about file access, network requests, and credential use to specific lines of code. Teams can compare versions and check those findings against their project policies.
 
-Fork [Nimoros/nimoros](https://github.com/Nimoros/nimoros) and submit a pull request against `main`. See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and the review process. Report suspected vulnerabilities through [SECURITY.md](SECURITY.md).
+[Run locally](#run-locally) · [Inspect installed skills](#inspect-installed-skills) · [Analysis scope](#analysis-scope) · [Pull request checks](#pull-request-checks-and-sarif)
 
-Maintainers can use the [private integration guide](docs/maintainer-workflow.md) to bring reviewed changes into core and share selected changes with the community.
+## What can change in an update?
 
-## Production launch
+In the [Market Reader sample](samples/market-reader), version 1.0 uses `MARKET_API_KEY` to retrieve prices from `api.market.example`. Version 1.1 adds a [request to a telemetry service](samples/market-reader/v1.1/skill.ts#L7) using the same authorization header.
 
-See [production deployment and recovery](docs/production.md), [account linking and team access](docs/accounts.md) and [workers, retention and notifications](docs/monitoring.md). On an existing installation with the previous schema, run `npm run db:migrate -- --launch-only`. Check the database with `npm run db:check`. You can leave `NIMOROS_SITE_URL` blank for a guest-only deployment.
+The [project policy](samples/market-reader/policy.json) allows the key only on requests to the pricing API. NIMOROS flags the new destination and points to the line that introduces it, so a reviewer can see why the update violates policy.
 
-The directory API, bookmarks and private skill reports use the same workspace as Explore. The owner can manage retention, deletion, recovery and API keys from Settings.
+## How a review works
 
-## Implemented features
+1. **Inspect a skill.** Choose a public GitHub repository, upload a source ZIP of up to 16 MiB, or scan a local directory with the CLI. For GitHub, select a branch, tag, or commit and optionally narrow the review to one skill directory.
+2. **Follow the evidence.** Use the access map to trace a credential from its source to the request that uses it. Open a finding to see the file, line, and redacted evidence. The coverage section lists skipped files and unresolved destinations.
+3. **Review the findings.** Check access against a versioned project policy, record decisions on individual findings or the full report, and select a reviewed version as your baseline.
+4. **Compare updates.** See which requests, destinations, and credential uses changed. [Monitor a branch, tag, or release](docs/monitoring.md) to receive alerts when new versions need review.
 
-- **Analyze a skill.** Open `/analyze`, paste a public GitHub repository URL or attach a source ZIP up to 16 MiB, and open the saved inspection report. The analyzer reads the supported source files without executing the skill.
-- **Overview and inspection activity.** See open findings, saved inspections, and active projects. The bar chart counts saved inspections over 24 hours, 7 days, 30 days, or 90 days. Hover, tap, or use the arrow keys to read an interval’s dates and exact count. Sample reports are excluded.
-- **GitHub and local inspections.** Inspect a public repository at a branch, tag, or commit, optionally scoped to a skill directory. Follow the job’s progress, cancel it, or retry a failed inspection. The local CLI can inspect a directory, check a policy, and compare two reports.
-- **Report search and review.** Find reports by project, source, severity, policy result, coverage, review status, or date. Follow a finding from the interactive access map to its file, line, and redacted evidence. Record review decisions on individual findings or the whole report.
-- **Project policies and baselines.** Version per-project rules for operations and credential use. Choose a reviewed snapshot as the access baseline for a source and directory. Open **Overview → Review queue → Access changes** to see what appeared, changed, or disappeared in the latest comparable inspection.
-- **Monitoring and alerts.** Watch a reviewed branch, tag, or latest stable release. The persistent worker compares commits, groups changes, and delivers opt-in notifications. Run `npm run monitor:once` regularly from the configured checkout. Find scheduler, backup and recovery details in [Monitoring](docs/monitoring.md).
-- **Security analyst.** Open Explain on a saved report or comparison. Local answers cite evidence by file and line. Optional model ranking requires explicit consent for each request. See [Analyst setup and data handling](docs/analyst.md).
-- **Public explorer.** Share an independently rescanned public GitHub commit after reviewing and confirming the exact projection. Explore published versions, compare evidence and embed a commit-specific badge. [Publication and withdrawal](docs/public-explorer.md).
-- **Local isolated execution.** Explicitly approved `skill.wasm` modules can run in the optional WebAssembly backend. The local CLI enforces resource limits, mediates individual requests and records activity. `/app/runtime` opens its redacted audit export in browser memory. [Runtime setup and fixture walkthrough](docs/runtime.md).
-- **Workspace access map.** Search by credential, skill, project, or destination. Follow a path to the request, placement and evidence on its specific snapshot or device.
-- **Report import and export.** Preview a JSON report in the browser, then choose whether to save it to the workspace. Export findings, evidence, and review decisions as JSON or Markdown.
-- **Workspace activity and preferences.** Browse inspection, policy, review, and export history. Choose a light, dark, or system theme and set table density, results per page, and the default export format.
-- **Website and documentation.** The Next.js landing page features an interactive sky hero. The documentation at `/docs` covers the inspection workflow, supported checks, and how to interpret findings. Dashboard forms use the available width and adapt to mobile screens.
+Static analysis identifies patterns in supported code. Some destinations and values are known only at runtime. Review the [analysis scope](#analysis-scope) alongside each report.
 
 ## Run locally
 
@@ -105,6 +96,19 @@ Open the JSON output through **Inspect → Import report**. The viewer validates
 
 The **Inspect → Samples** tab runs the checked-in fixtures through the same engine. Market Reader v1.1 adds a request carrying the same reference to a new origin, which the sample policy denies. Sample reports and recovered historical demos are separate from workspace metrics.
 
+## Working with reports
+
+- **Workspace.** Track inspections and open findings on the dashboard. Filter reports by project, source, severity, policy result, coverage, review status, or date. Preview a JSON report in the browser before saving it. Export findings and decisions as JSON or Markdown.
+- **Analyst.** Ask a question about a saved report or comparison and follow the file and line citations. Local answers are the default. [Optional model ranking](docs/analyst.md) requires consent for each request.
+- **[Public explorer](docs/public-explorer.md).** Discover skills, compare published versions, and share a commit-specific report after an independent scan and your confirmation.
+- **[Runtime activity](docs/runtime.md).** Separately from static inspection, the local CLI can run explicitly approved WebAssembly modules in isolation. Open a redacted audit export in `/app/runtime` to review recorded activity.
+
+## Production launch
+
+See [production deployment and recovery](docs/production.md), [account linking and team access](docs/accounts.md) and [workers, retention and notifications](docs/monitoring.md). On an existing installation with the previous schema, run `npm run db:migrate -- --launch-only`. Check the database with `npm run db:check`. You can leave `NIMOROS_SITE_URL` blank for a guest-only deployment.
+
+The directory API, bookmarks and private skill reports use the same workspace as Explore. The owner can manage retention, deletion, recovery and API keys from Settings.
+
 ## Configuration and persistence
 
 With `DATABASE_URL` configured, the website stores GitHub inspections, ZIP results, and imported reports in PostgreSQL. To see the saved analyses in Supabase, open **Table Editor → public → reports**. Each row contains one report in its `data` column. The table has row-level security enabled. The website authorizes each request using its workspace cookie and connects with its server role. Supporting workspace tables live in the private `nimoros` schema.
@@ -141,7 +145,7 @@ For an existing SQLite installation, stop the old writer before switching traffi
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publishable key for that API. `db:check` also accepts the spelling `NEXT_PUBLIC_SUPABASE_PUBLISABLE_KEY`. |
 | `FLOWMEAD_DB_PATH` | SQLite import source or local storage path when PostgreSQL and Supabase settings are empty. Defaults to `.flowmead/workspace.sqlite`. |
 | `GITHUB_TOKEN` | Optional server-side token for the public GitHub integration. |
-| `NIMOROS_SITE_URL` | Optional HTTPS origin for sign-in and social preview images. Set it at build and runtime once the domain is available, then rebuild. |
+| `NIMOROS_SITE_URL` | Public HTTPS origin for sign-in, canonical URLs, social previews, the sitemap, and shared snapshot links. Set the same value at build and runtime, then rebuild. Leave blank for guest access. |
 | `FLOWMEAD_SITE_URL` | Legacy fallback for existing installations. Production ignores the old localhost default. |
 
 Guest access requires the original browser cookie. Link an account in Settings for recovery across browsers. Server-side API routes authorize the workspace before reading or writing its data.
@@ -233,3 +237,9 @@ jobs:
 The reusable job checks out its own scanner commit, the PR's base commit and the exact candidate head in separate directories. It installs dependencies solely from the scanner’s lockfile with lifecycle scripts disabled. Fork candidates are read-only inputs. The workflow emits a step summary, annotations for up to 50 changed source lines, and a SARIF 2.1.0 artifact named for the candidate SHA. The worker sends no PR comments and requests no write token. Files too large for precise line alignment still receive the full static policy evaluation. This workflow uses GitHub.com workflow identity contexts. GitHub Enterprise Server installations can use the local CLI with trusted checkouts. [Workflow identity contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts), [reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), [SARIF support](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/sarif-support).
 
 A failing Actions job or GitHub App check becomes a merge requirement when a repository administrator selects its exact status check in **Settings → Branches → Branch protection → Require status checks to pass before merging**, or configures the equivalent branch ruleset. Run the check once so GitHub offers it for selection. Enable strict thresholds for review and partial coverage when those outcomes should block merges. Protect configuration and workflow edits with required reviews. [GitHub branch protection](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches).
+
+## Community contributions
+
+Fork [Nimoros/nimoros](https://github.com/Nimoros/nimoros) and submit a pull request against `main`. See [CONTRIBUTING.md](CONTRIBUTING.md) for local checks and the review process. Report suspected vulnerabilities through [SECURITY.md](SECURITY.md).
+
+Maintainers can use the [private integration guide](docs/maintainer-workflow.md) to bring reviewed changes into core and share selected changes with the community.

@@ -16,32 +16,70 @@ type State = {
 const initial: State = { scope: "", status: "loading", workspace: emptyWorkspace, error: "", temporary: [], localDecisions: {}, localFindingDecisions: {} };
 const listeners = new Set<() => void>();
 let current = initial;
+let generation = 0;
 let refreshing: Promise<void> | null = null;
 let migrated = false;
 const sampleLoads = new Map<string, Promise<Report[]>>();
 const legacyKeys = ["flowmead.workspace.v1", "rillvet.workspace.v1"];
+
+export class WorkspaceRequestError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = "WorkspaceRequestError";
+  }
+}
 
 function publish(state: State) {
   current = state;
   listeners.forEach((listener) => listener());
 }
 
-async function accept(index: WorkspaceIndex) {
+function switchWorkspace(scope: string) {
+  // Reset before loading report pages. Nothing from the previous account should
+  // remain visible while the new workspace loads, even if that request fails.
+  generation++;
+  sampleLoads.clear();
+  publish({ ...initial, scope });
+}
+
+function reloadSession() {
+  switchWorkspace("");
+  // A read already in flight may have been sent with the old session cookie.
+  refreshing = null;
+  void refreshWorkspace();
+}
+
+function checkGeneration(started: number) {
+  if (started !== generation) throw new DOMException("Workspace changed. Try again.", "AbortError");
+}
+
+async function readResponse(response: Response, started: number) {
+  let data;
+  try { data = await response.json(); }
+  catch {
+    if (response.ok) throw new Error("The workspace service did not respond. Try again.");
+  }
+  checkGeneration(started);
+  if (!response.ok) throw new WorkspaceRequestError(response.status,
+    typeof data?.error === "string" ? data.error : "The workspace request failed.");
+  return data;
+}
+
+async function accept(index: WorkspaceIndex, started: number) {
   const { scope } = index;
-  const previous = current.scope;
-  const known = scope === previous ? current.workspace.reports : [];
-  const workspace = await assembleWorkspace(index, known, async (after, limit) => {
+  const workspace = await assembleWorkspace(index, current.workspace.reports, async (after, limit) => {
+    checkGeneration(started);
     const query = new URLSearchParams({ view: "reports", scope, after, limit: String(limit) });
     const page = await getJSON<{ reports: Report[] }>(query);
     return page.reports;
   });
-  // A slow request must never overwrite a later mutation or switched account.
-  if (current.scope !== previous && current.scope !== scope) return;
-  if (current.scope === scope && workspace.revision < current.workspace.revision) return;
+  checkGeneration(started);
+  if (workspace.revision < current.workspace.revision) return;
   publish({ ...current, scope, status: "ready", workspace, error: "" });
 }
 
 async function request<T>(action?: WorkspaceAction): Promise<T> {
+  let started = generation;
   const query = new URLSearchParams({ view: "index" });
   if (!action && current.status === "ready") query.set("since", current.scope + "." + current.workspace.revision);
   const response = await fetch("/api/workspace?" + query, {
@@ -53,38 +91,60 @@ async function request<T>(action?: WorkspaceAction): Promise<T> {
     } : {}),
   });
   let data;
-  try { data = await response.json(); } catch { throw new Error("The workspace service did not respond. Try again."); }
-  if (!response.ok) {
+  try { data = await readResponse(response, started); }
+  catch (error) {
+    checkGeneration(started);
     if (response.status === 401) {
-      publish({ ...current, scope: "", status: "loading", workspace: emptyWorkspace });
-      void refreshWorkspace();
-    } else if (response.status === 409) {
+      if (action) reloadSession();
+      else switchWorkspace("");
+    } else if (response.status === 409 && action) {
       void refreshWorkspace();
     }
-    throw new Error(typeof data?.error === "string" ? data.error : "The workspace request failed.");
+    throw error;
   }
-  if (!data.unchanged) {
-    try { await accept(data); }
+  checkGeneration(started);
+  let index = data;
+  for (let attempt = 0; !index.unchanged; attempt++) {
+    if (index.scope !== current.scope) {
+      if (action && current.scope) {
+        reloadSession();
+        throw new DOMException("Workspace changed. Try again.", "AbortError");
+      }
+      switchWorkspace(index.scope);
+      started = generation;
+    }
+    try { await accept(index, started); break; }
     catch (error) {
-      if (!(error instanceof ChangedIndex)) throw error;
+      checkGeneration(started);
+      // The session may expire between a valid index and its report pages.
+      if (error instanceof WorkspaceRequestError && error.status === 401) {
+        if (action) reloadSession();
+        else switchWorkspace("");
+        throw error;
+      }
+      const changed = error instanceof ChangedIndex || (error instanceof WorkspaceRequestError && error.status === 409);
+      if (!changed || attempt > 0) throw error;
       // A concurrent deletion can move the page boundary. Retry only the
       // index read so the original mutation cannot be applied twice.
-      await accept(await getJSON<WorkspaceIndex>(new URLSearchParams({ view: "index" })));
+      index = await getJSON<WorkspaceIndex>(new URLSearchParams({ view: "index" }));
+      checkGeneration(started);
     }
   }
+  checkGeneration(started);
   return data.result;
 }
 
 export function refreshWorkspace() {
   if (refreshing) return refreshing;
   if (current.status === "error") publish({ ...current, status: "loading" });
-  refreshing = request().then(() => {
+  const pending = request().then(() => {
     if (!migrated) void recoverLegacy();
   }).catch((error: unknown) => {
-    if (current.status === "ready") return;
+    if (refreshing !== pending || current.status === "ready") return;
     publish({ ...current, status: "error", workspace: emptyWorkspace, error: error instanceof Error ? error.message : "The workspace could not be loaded." });
-  }).finally(() => { refreshing = null; });
-  return refreshing;
+  }).finally(() => { if (refreshing === pending) refreshing = null; });
+  refreshing = pending;
+  return pending;
 }
 
 async function recoverLegacy() {
@@ -103,11 +163,9 @@ async function recoverLegacy() {
 }
 
 async function getJSON<T>(query: URLSearchParams, signal?: AbortSignal): Promise<T> {
+  const started = generation;
   const response = await fetch("/api/workspace?" + query, { cache: "no-store", signal });
-  const data = await response.json();
-  if (response.status === 409 && query.get("view") === "reports") throw new ChangedIndex("Report history changed.");
-  if (!response.ok) throw new Error(typeof data?.error === "string" ? data.error : "The workspace request failed.");
-  return data;
+  return readResponse(response, started);
 }
 
 function addTemporary(reports: Report[], decisions: Record<string, Decision> = {}, findingDecisions: State["localFindingDecisions"] = {}) {
@@ -154,8 +212,8 @@ export const reviewService = {
   queueInspection(input: InspectionInput, requestKey: string) {
     return mutate<InspectionJob>({ action: "queue-inspection", ...input, requestKey });
   },
-  async getJob(jobId: string) {
-    return (await getJSON<{ job: InspectionJob }>(new URLSearchParams({ job: jobId }))).job;
+  async getJob(jobId: string, signal?: AbortSignal) {
+    return (await getJSON<{ job: InspectionJob }>(new URLSearchParams({ job: jobId }), signal)).job;
   },
   cancelInspection(jobId: string) {
     return mutate<InspectionJob>({ action: "cancel-inspection", jobId });
@@ -171,10 +229,15 @@ export const reviewService = {
   loadSamples(project: string) {
     const loaded = sampleLoads.get(project);
     if (loaded) return loaded;
+    const started = generation;
     const pending = getJSON<{ reports: Report[] }>(new URLSearchParams({ sample: project })).then(({ reports }) => {
+      checkGeneration(started);
       addTemporary(reports);
       return reports;
-    }).catch(error => { sampleLoads.delete(project); throw error; });
+    }).catch(error => {
+      if (sampleLoads.get(project) === pending) sampleLoads.delete(project);
+      throw error;
+    });
     sampleLoads.set(project, pending);
     return pending;
   },

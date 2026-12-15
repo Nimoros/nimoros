@@ -30,7 +30,11 @@ test("release checks allow a blank domain without skipping build, storage or con
   assert.equal(run({ DATABASE_URL: "" }).status, 1);
   const site = "https://inspect.example.org";
   assert.equal(run({ NIMOROS_SITE_URL: site }).status, 1);
-  writeFileSync(join(app, "index.html"), `<meta property="og:image" content="${site}/nimoros.png"/>`);
+  const social = `<meta property="og:url" content="${site}"/><meta property="og:image" content="${site}/opengraph-image"/>`;
+  writeFileSync(join(app, "index.html"), `<link rel="canonical" href="https://other.example.org"/>${social}`);
+  assert.equal(run({ NIMOROS_SITE_URL: site }).status, 1);
+  writeFileSync(join(app, "index.html"), `<link rel="canonical" href="${site}/"/>${social}`);
+  assert.equal(run({ NIMOROS_SITE_URL: "inspect.example.org" }).status, 0);
   assert.equal(run({ NIMOROS_SITE_URL: site + "/" }).status, 0);
   assert.equal(run({ FLOWMEAD_SITE_URL: site }).status, 0);
   assert.equal(run().status, 1);

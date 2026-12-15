@@ -1,11 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { refreshWorkspace } from "@/lib/store";
 import { useWorkspace } from "@/lib/use-review";
 
 export default function WorkspaceContent({ children }: { children: ReactNode }) {
-  const { status, error } = useWorkspace();
+  const { scope, status, error } = useWorkspace();
   if (status === "loading") return <div className="ws-loading" role="status">
     <span className="ws-sr">Loading workspace…</span>
     <div aria-hidden="true" /><div aria-hidden="true" /><div aria-hidden="true" />
@@ -17,5 +17,5 @@ export default function WorkspaceContent({ children }: { children: ReactNode }) 
       <button className="ws-button ws-primary" type="button" onClick={() => void refreshWorkspace()}>Try again</button>
     </div>
   );
-  return children;
+  return <Fragment key={scope}>{children}</Fragment>;
 }

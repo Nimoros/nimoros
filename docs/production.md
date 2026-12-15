@@ -4,7 +4,7 @@ The web server, inspection worker and scheduler use one PostgreSQL database. Run
 
 ## Before sending traffic
 
-1. Leave `NIMOROS_SITE_URL` blank or unset for an initial deployment. Without a configured public origin, users can work as guests and pages omit social preview images. Once you have a domain, set the HTTPS origin at build and runtime, configure the sign-in callback and rebuild. Supply `NIMOROS_SUPPORT_EMAIL` at build time for the public privacy page. Keep server credentials in the deployment secret store. Keep `DIRECT_URL` with the migration runner.
+1. Set `NIMOROS_SITE_URL` to the public HTTPS origin at build and runtime. A bare domain such as `inspect.example.org` resolves to `https://inspect.example.org`. Configure the [sign-in callback](accounts.md#connect-supabase-auth) and rebuild after changing the domain. For a guest-only deployment without a domain, leave both site URL variables blank. Supply `NIMOROS_SUPPORT_EMAIL` at build time for the public privacy page. Keep server credentials in the deployment secret store. Keep `DIRECT_URL` with the migration runner.
 2. Use `DATABASE_URL` for the application. Production requires a database unless a local SQLite path was explicitly configured. Set `GITHUB_TOKEN` for interactive repository lookups. Public visibility checks use anonymous GitHub access. Configure [Supabase sign-in](accounts.md) and verify a new and returning account on staging. A confirmed identity is required for team access and directory API keys.
 3. Take a protected backup. For an installation with the existing monitoring, Explorer and ratings schema, run `npm run db:migrate -- --launch-only`. For a clean database, run `npm run db:migrate`. Run `npm run db:check` against the runtime role. Migrations add private tables in the nimoros schema and revoke public API access.
 4. Build and verify from the project root.
@@ -35,6 +35,12 @@ docker compose up -d --wait
 Without Compose, supervise `npm start`, `npm run worker` and `node scripts/schedule.mjs` as separate processes from the project root. The last command runs monitoring every minute and GitHub App checks when enabled. Use only one scheduling mechanism. Read [monitoring](monitoring.md) for cron alternatives, weekly email and notification setup.
 
 Allow 16 MiB plus multipart overhead for ZIPs and sufficient time for worker execution. Test a full size upload on the intended hosting platform. Configure the proxy to overwrite the host, forwarded protocol and real IP headers. Enable `NIMOROS_TRUST_PROXY=1` only behind that trusted proxy. Shared database counters apply per workspace and across the installation. A trusted IP header adds a client-address limit. Clients should respect HTTP 429 and Retry-After. Malware and private-source reviews should stay local when upload is inappropriate.
+
+## Verify the public domain
+
+The Docker build excludes local environment files. Set `NIMOROS_SITE_URL` in the hosting service as well. When building the image directly, pass it with `--build-arg NIMOROS_SITE_URL` from an exported environment variable and supply the same variable to the running container. Compose passes both values from `.env`.
+
+Verify that HTTPS serves the correct certificate and that the homepage canonical URL, social image, `/robots.txt`, and `/sitemap.xml` use the configured domain. The sitemap contains only the public landing, analysis, explorer, documentation, and privacy pages. Check a published snapshot's share link and Markdown badge. With no domain configured, sharing uses the current browser origin and the sitemap is empty.
 
 ## Health, alerts and releases
 

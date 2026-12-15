@@ -3,14 +3,13 @@ import { marketingFontClassName } from "@/app/fonts/marketing";
 import { titleItalic } from "@/app/fonts/title-italic";
 import { BrandMark } from "@/components/BrandMark";
 import { brand } from "@/lib/brand";
+import { publicMetadata } from "@/lib/server/site-metadata";
 import { AnalyzeSession } from "./AnalyzeSession";
 import { CloudSky } from "./CloudSky";
 import styles from "./analyze.module.css";
 
-export const metadata = {
-  title: "Analyze a skill",
-  description: "Analyze an AI skill from a public GitHub repository or a ZIP archive.",
-};
+export const metadata = publicMetadata("/analyze", "Analyze a skill",
+  "Analyze an AI agent skill from a public GitHub repository or a ZIP archive.");
 
 export default function AnalyzePage() {
   return (

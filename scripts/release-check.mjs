@@ -14,8 +14,12 @@ try {
 }
 try {
   const html = readFileSync(".next/server/app/index.html","utf8");
-  if (site && !html.includes('property="og:image" content="'+site+'/')) failures.push("Rebuild with the production origin so social previews point to this release.");
-  if (!site && !failures.length && html.includes('property="og:image"')) failures.push("Rebuild with a blank site URL to remove the previous social preview origin.");
+  const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  const shared = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
+  const image = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
+  if (site && (canonical?.replace(/\/$/, "") !== site || shared?.replace(/\/$/, "") !== site ||
+      image !== site + "/opengraph-image")) failures.push("Rebuild with NIMOROS_SITE_URL so the canonical URL and social previews match this release.");
+  if (!site && !failures.length && (canonical || shared || image)) failures.push("Rebuild with a blank site URL to remove the previous public origin.");
 } catch {
   failures.push("Run npm run build before checking the release.");
 }

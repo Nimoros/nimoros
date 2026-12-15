@@ -8,7 +8,7 @@ import { brand } from "@/lib/brand";
 import { parseRepositoryInput, parseRepositoryScope } from "@/lib/repository";
 import { reviewService, type InspectionJob, type JobStatus } from "@/lib/review";
 import { sampleCatalog } from "@/lib/samples";
-import { refreshWorkspace } from "@/lib/store";
+import { refreshWorkspace, reviewState, WorkspaceRequestError } from "@/lib/store";
 import { useWorkspace } from "@/lib/use-review";
 import { activeJob } from "@/lib/workspace";
 import { reportHref } from "./WorkspaceUI";
@@ -119,27 +119,43 @@ function RepositoryForm({ repository, reference, directory, resume, version }: {
 
   useEffect(() => {
     if (!jobId || !polling) return;
-    let stopped = false;
+    const controller = new AbortController();
+    const workspaceScope = reviewState.getSnapshot().scope;
+    const stopped = () => controller.signal.aborted || reviewState.getSnapshot().scope !== workspaceScope;
     let timer: ReturnType<typeof setTimeout>;
+    let retryDelay = 1800;
     async function poll() {
       try {
-        const next = await reviewService.getJob(jobId);
-        if (stopped) return;
+        const next = await reviewService.getJob(jobId, controller.signal);
+        if (stopped()) return;
+        retryDelay = 1800;
         setPollError("");
-        setJob(current => !current || current.updatedAt <= next.updatedAt ? next : current);
         if (next.status === "completed" && next.reportId) {
           await refreshWorkspace();
+          if (stopped()) return;
           router.push("/app/reports/" + next.reportId);
         } else if (activeJob(next.status)) timer = setTimeout(poll, 650);
         else void refreshWorkspace();
+        setJob(current => !current || current.updatedAt <= next.updatedAt ? next : current);
       } catch (cause) {
-        if (stopped) return;
+        if (stopped()) return;
+        if (cause instanceof WorkspaceRequestError && cause.status >= 400 && cause.status < 500 &&
+            ![408, 425, 429].includes(cause.status)) {
+          requestKey.current = "";
+          setJob(null);
+          setResumeId("");
+          setPollError("");
+          setError(cause.message);
+          if (cause.status === 401 || cause.status === 403) void refreshWorkspace();
+          return;
+        }
         setPollError(cause instanceof Error ? cause.message : "Could not check the job.");
-        timer = setTimeout(poll, 1800);
+        timer = setTimeout(poll, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30_000);
       }
     }
     timer = setTimeout(poll, 150);
-    return () => { stopped = true; clearTimeout(timer); };
+    return () => { controller.abort(); clearTimeout(timer); };
   }, [jobId, polling, router]);
 
   function edit() { requestKey.current = ""; setError(""); setPollError(""); setJob(null); setResumeId(""); }
@@ -268,7 +284,10 @@ function LocalForm() {
     if (file.size > 2 * 1024 * 1024) { setError("Choose a report smaller than 2 MB."); return; }
     setReading(true);
     try {
-      const report = reviewService.openReport(await file.text());
+      const workspaceScope = reviewState.getSnapshot().scope;
+      const json = await file.text();
+      if (!input.current || reviewState.getSnapshot().scope !== workspaceScope) return;
+      const report = reviewService.openReport(json);
       router.push(reportHref(report));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "This file could not be read as a report.");

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Bell, Boxes, ChevronDown, ChevronRight, CircleCheck, ClipboardList, Clock3, Files, GitCompareArrows, Radio, ShieldAlert, TriangleAlert } from "lucide-react";
 import { dashboardSummary, monitoringSummary, priorityQueue, type PriorityItem } from "@/lib/dashboard";
+import { reviewState } from "@/lib/store";
 import { useMonitoringSnapshot } from "@/lib/use-monitoring";
 import { useWorkspace } from "@/lib/use-review";
 import { ActivityRows } from "./WorkspaceSettings";
@@ -125,9 +126,11 @@ export default function Overview() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const update = () => setNow(Date.now());
+    // Include scans completed after the last clock tick in the current chart.
+    const unsubscribe = reviewState.subscribe(update);
     const timer = window.setInterval(update, 60_000);
     window.addEventListener("focus", update);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", update); };
+    return () => { unsubscribe(); window.clearInterval(timer); window.removeEventListener("focus", update); };
   }, []);
   const summary = useMemo(() => dashboardSummary(workspace, now), [workspace, now]);
   const { reports, newest, activity } = summary;
