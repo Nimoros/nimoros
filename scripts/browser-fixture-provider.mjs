@@ -8,7 +8,7 @@ if (!fixtures) throw new Error("Missing disposable browser fixtures.");
 const original = globalThis.fetch;
 const owner = "example", repository = "market-reader-fixture";
 const api = "/repos/" + owner + "/" + repository;
-const revisions = new Map([["a".repeat(40), "v1.tgz"], ["b".repeat(40), "v11.tgz"]]);
+const revisions = new Map([["a".repeat(40), "v1.tgz"], ["b".repeat(40), "v11.tgz"], ["c".repeat(40), "collection.tgz"]]);
 const collections = [
   {
     source: "anthropics/skills", sha: "c".repeat(40), tree: "d".repeat(40), forks: 71,

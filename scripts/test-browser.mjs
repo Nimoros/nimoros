@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -107,6 +107,12 @@ try {
   for (const [version, file] of [["v1", "v1.tgz"], ["v1.1", "v11.tgz"]]) {
     await create({ cwd: "samples/market-reader", gzip: true, file: join(directory, file) }, [version]);
   }
+  const skillScope = "skills/find-skills";
+  const collection = join(directory, "collection");
+  await mkdir(join(collection, skillScope), { recursive: true });
+  await writeFile(join(collection, skillScope, "SKILL.md"), "# Find skills\nSearch the skill directory.\n");
+  await writeFile(join(collection, "skills/find-skills-extra.js"), "fetch('https://sibling.example/');");
+  await create({ cwd: directory, gzip: true, file: join(directory, "collection.tgz") }, ["collection"]);
   // Next prints the actual ephemeral port after it owns the listening socket.
   server = spawn(process.execPath, ["--import", "./scripts/browser-fixture-provider.mjs", "node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "0"],
     { env: { ...env, NIMOROS_BROWSER_FIXTURES: directory }, stdio: ["ignore", "pipe", "pipe"] });
@@ -229,6 +235,20 @@ try {
   await until("reloaded inspection", () => evaluate("performance.getEntriesByType('navigation')[0]?.type === 'reload' && !!document.getElementById('analysis-result-title')"));
   assert.equal(await evaluate("location.href"), firstResult);
   await visible("Static risk score");
+  await click("New analysis");
+  await visible("Attach ZIP");
+  const treeRepository = "https://github.com/example/market-reader-fixture", treeCommit = "c".repeat(40);
+  const treeUrl = `${treeRepository}/tree/${treeCommit}/${skillScope}`;
+  await evaluate("document.querySelector('input[name=repository]').focus()");
+  await call("Input.insertText", { text: treeUrl });
+  await click("Analyze");
+  await visible("Open in workspace");
+  await visible(treeRepository + " · " + skillScope);
+  const treeReport = await evaluate("fetch('/api/workspace' + location.search).then(r => r.json()).then(d => d.report)");
+  assert.deepEqual([treeReport.source, treeReport.requestedRef, treeReport.revision, treeReport.scope],
+    [treeRepository, treeCommit, treeCommit, skillScope]);
+  assert.deepEqual(treeReport.coverage.analyzedFiles, [skillScope + "/SKILL.md"]);
+  await fits();
   for (const [name, verdict] of [["partial", "Incomplete coverage"], ["metadata", "No source evaluated"]]) {
     await click("New analysis");
     await visible("Attach ZIP");
@@ -267,7 +287,7 @@ try {
   await go("/privacy");
   await visible("Privacy and your data");
   await fits();
-  console.log("First visit, ZIP replacement, multi-file drop, disclosure, coverage, report reload and privacy controls passed.");
+  console.log("First visit, pinned GitHub folder analysis, ZIP replacement, multi-file drop, disclosure, coverage, report reload and privacy controls passed.");
   const accountToken = await accountSession(env.FLOWMEAD_DB_PATH);
   await call("Network.setCookie",{name:"nimoros_session",value:accountToken,url:origin,path:"/",httpOnly:true,sameSite:"Lax"});
   await go("/app/settings");
@@ -627,8 +647,15 @@ try {
   console.log("Bookmarks and private reports passed creation, filtering, isolation and removal.");
   await evaluate(`${readerCard}.querySelector('a.xp-inspect').click()`);
   await until("prefilled GitHub inspection", () => evaluate("!!document.querySelector('input[name=scope]')?.value"));
-  assert.deepEqual(await evaluate("['repository','ref','scope'].map(name => document.querySelector('input[name=' + name + ']').value)"),
-    ["https://github.com/anthropics/skills", "c".repeat(40), "skills/browser-reader"]);
+  const inspectionFields = () => evaluate("['repository','ref','scope'].map(name => document.querySelector('input[name=' + name + ']').value)");
+  assert.deepEqual(await inspectionFields(), ["https://github.com/anthropics/skills", "c".repeat(40), "skills/browser-reader"]);
+  await go("/");
+  await visible("Configure inspection");
+  await evaluate("document.getElementById('inspection-start-url').focus()");
+  await call("Input.insertText", { text: treeUrl });
+  await click("Configure inspection");
+  await visible("Run inspection");
+  assert.deepEqual(await inspectionFields(), [treeRepository, treeCommit, skillScope]);
   await viewport(widths.mobile);
   // The publication service uses an anonymous, exact-commit GitHub adapter.
   // The test process supplies only this fixture's archive to its isolated server.

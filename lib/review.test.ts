@@ -45,7 +45,7 @@ import { compareAccess } from "./baseline-changes";
 import { readLocalSource } from "./analysis/local";
 import { inspectionReport } from "./analysis/report";
 import { defaultPolicy, dynamicConnector, marketV1, marketV11, transactionHelper } from "./fixtures";
-import { parseRepositoryInput } from "./repository";
+import { parseInspectionSource, parseRepositoryInput } from "./repository";
 import { compareReports, evaluateObservation, exportJson, exportMarkdown, hasPartialCoverage, policyResult, validatePolicy, validateRepository } from "./review";
 import { loadRepository, readRepositoryArchive, type RepositorySource } from "./server/github";
 import { scanRepository } from "./server/scan";
@@ -349,6 +349,34 @@ test("local source inventory maps fenced JS and excludes secret files, shadowing
   const before = inspectionReport({ id: "a", projectId: "local", source: "local:fixture", name: "Local fixture", version: "1", provenance: "local" }, scan, null);
   const after = inspectionReport({ ...before, id: "b", version: "2" }, changed, null);
   assert.deepEqual(compareReports(before, after).destinations.added, ["https://second.example"]);
+});
+
+test("inspection URLs retain GitHub tree versions and folders without changing repository identity rules", () => {
+  const repository = "https://github.com/vercel-labs/skills";
+  const ref = "589a5553fa12fdb489a2b551c3a289f4db7ad4c4";
+  const scope = "skills/find-skills";
+  const tree = `${repository}/tree/${ref}/${scope}`;
+  assert.deepEqual(parseInspectionSource(tree), { repository, ref, scope });
+  assert.deepEqual(parseInspectionSource(" " + tree + "/ ", ref, scope + "/"), { repository, ref, scope });
+  assert.deepEqual(parseInspectionSource(repository + "/tree/main/skills/a%20b"), { repository, ref: "main", scope: "skills/a b" });
+  assert.deepEqual(parseInspectionSource(repository + "/tree/v1.2"), { repository, ref: "v1.2", scope: "" });
+  assert.deepEqual(parseInspectionSource(repository + ".git/"), { repository, ref: "", scope: "" });
+  assert.deepEqual(parseInspectionSource(repository, "release/v1", scope), { repository, ref: "release/v1", scope });
+  assert.throws(() => parseRepositoryInput(tree, ""));
+  assert.throws(() => parseInspectionSource(tree, "main"), /different versions/);
+  assert.throws(() => parseInspectionSource(tree, ref, "other"), /different folders/);
+});
+
+test("invalid GitHub inspection URLs never fall back to scanning a broader scope", () => {
+  const root = "https://github.com/owner/repo";
+  for (const input of [
+    "https://github.com.invalid/owner/repo/tree/main/skill", "http://github.com/owner/repo/tree/main",
+    "https://user@github.com/owner/repo/tree/main", root + "/issues/1", root + "/blob/main/index.js",
+    root + "/tree/", root + "/tree//skills", root + "/tree/-bad", root + "/tree/main/skill?x=1",
+    root + "/tree/main/skill#readme", root + "/tree/main/skills/..", root + "/tree/main/skills/%2E%2e",
+    root + "/tree/main/a//b", root + "/tree/main/%2fetc", root + "/tree/main/%5c", root + "/tree/main/%00",
+    root + "/tree/main/%ZZ", root + "/tree/main/" + "a".repeat(241), root + "/tree/" + "b".repeat(256),
+  ]) assert.throws(() => parseInspectionSource(input), Error, input);
 });
 
 test("GitHub acquisition pins the ref, scopes the archive, and fails without replacing the source", async (t) => {

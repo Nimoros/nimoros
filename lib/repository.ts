@@ -29,3 +29,37 @@ export function parseRepositoryInput(value: string, ref: string) {
   if (issue) throw new Error(issue);
   return { owner, repository, ref: reference };
 }
+
+const inspectionUrlError = "Enter a public GitHub repository or folder URL, such as https://github.com/owner/repo/tree/main/skills/my-skill.";
+
+function decodeTreeSegment(segment: string) {
+  let value: string;
+  try { value = decodeURIComponent(segment); }
+  catch { throw new Error(inspectionUrlError); }
+  if (!value || value !== value.trim() || /[/\\\p{Cc}]/u.test(value)) throw new Error(inspectionUrlError);
+  return value;
+}
+
+// Only inspection inputs may include a tree path. Other callers require a repository identity.
+export function parseInspectionSource(value: string, ref = "", directory = "") {
+  const input = value.trim();
+  if (input.length > 512 || /[\\?#\p{Cc}]/u.test(input)) throw new Error(inspectionUrlError);
+  // Split before URL parsing so dot segments cannot silently change the selected directory.
+  const match = /^(https:\/\/[^/]+\/[^/]+\/[^/]+)(?:\/tree\/(.+))?$/i.exec(input.replace(/\/$/, ""));
+  if (!match) throw new Error(inspectionUrlError);
+  const [treeRef, ...folders] = match[2] ? match[2].split("/").map(decodeTreeSegment) : [];
+  const treeScope = folders.join("/");
+  const scope = parseRepositoryScope(directory);
+  if (treeRef && ref.trim() && treeRef !== ref.trim()) {
+    throw new Error("The GitHub URL and the branch, tag, or commit field specify different versions.");
+  }
+  if (treeScope && scope && treeScope !== scope) {
+    throw new Error("The GitHub URL and the skill directory field specify different folders.");
+  }
+  const parsed = parseRepositoryInput(match[1], treeRef || ref);
+  return {
+    repository: `https://github.com/${parsed.owner}/${parsed.repository}`,
+    ref: parsed.ref,
+    scope: treeScope ? parseRepositoryScope(treeScope) : scope,
+  };
+}

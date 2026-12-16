@@ -79,10 +79,10 @@ export default function Docs() {
             <section id="workflows" tabIndex={-1}>
               <h2>Repository and CLI quickstart</h2>
               <h3>Analyze a skill</h3>
-              <p>Enter a public GitHub URL or upload a ZIP of your source files (up to 16 MiB). Review the findings and their evidence on the same page. The report is also saved in your workspace.</p>
+              <p>Paste a public GitHub repository or folder URL, or upload a ZIP of up to 16 MiB. A link ending in <code>/tree/main/skills/my-skill</code> limits the analysis to that folder on <code>main</code>. Use a commit SHA in place of <code>main</code> to check a specific version. The report opens on the analysis page and is saved in your workspace.</p>
               <Link className="doc-link" href="/analyze">Analyze a skill <ArrowRight size={15} aria-hidden="true" /></Link>
               <h3>Public GitHub repository</h3>
-              <p>Paste the repository URL, select a ref and policy, and optionally enter a skill directory. A blank ref uses the default branch. Follow the job as it fetches, parses, evaluates, and records the report.</p>
+              <p>Paste the repository URL, select a ref and policy, and optionally enter a skill directory. A blank ref uses the default branch. For a branch name containing a slash, enter it separately in the branch field so the slash stays part of the name.</p>
               <h3>Local inspection</h3>
               <p>From the project checkout, run these commands with Node.js 22.13 or later.</p>
               <figure className="doc-command">
