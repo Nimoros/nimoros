@@ -69,3 +69,20 @@ test("a verified directory pin uses only its public commit archive and rejects a
   archive = makeArchive("agent-skills-other");
   await assert.rejects(inspect(), /does not match the requested commit/);
 });
+
+test("the standalone worker verifies an unlisted commit without refreshing the Next.js directory", async t => {
+  const slug = "vercel-labs/skills";
+  const api = "https://api.github.com/repos/" + slug;
+  const ref = "1".repeat(40);
+  const url = `https://github.com/${slug}/tree/${ref}/skills/find-skills`;
+  const requested: string[] = [];
+  t.mock.method(globalThis, "fetch", async (input: string | URL) => {
+    const address = String(input);
+    requested.push(address);
+    if (address === api) return Response.json({ id: 123, private: false, visibility: "public", full_name: slug, default_branch: "main" });
+    if (address === api + "/commits/" + ref) return new Response("2".repeat(40));
+    throw new Error("Unexpected request");
+  });
+  await assert.rejects(loadRepository(url, "", AbortSignal.timeout(2000)), /different commit/);
+  assert.deepEqual(requested, [api, api + "/commits/" + ref]);
+});

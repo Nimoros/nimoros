@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { ArrowRight, CircleAlert, CloudUpload, FileArchive, Github, LoaderCircle, ShieldCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { JobStatus } from "@/lib/model";
-import { parseRepositoryInput } from "@/lib/repository";
+import type { InspectionInput, JobStatus } from "@/lib/model";
+import { parseInspectionSource } from "@/lib/repository";
 import { refreshWorkspace, reviewService, reviewState } from "@/lib/store";
 import { activeJob } from "@/lib/workspace";
 import styles from "./composer.module.css";
@@ -62,7 +62,7 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
     if (!archive || count !== 1 || !/\.zip$/i.test(archive.name) || !archive.size || archive.size > zipLimit) {
       setFile(null);
       setInvalidArchive(true);
-      setError("Choose one non-empty ZIP file up to 16 MB or enter a repository URL.");
+      setError("Choose one non-empty ZIP file up to 16 MB or enter a GitHub repository or folder URL.");
       return;
     }
     setFile(archive);
@@ -72,20 +72,16 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
     if (busy || request.current || invalidArchive) return;
     setError("");
     setInvalidSource(false);
-    const archive = file;
-    let source = "";
-    if (!archive) {
-      const field = fields.get("repository");
-      const value = typeof field === "string" ? field.trim() : "";
-      try {
-        const parsed = parseRepositoryInput(value, "");
-        source = `https://github.com/${parsed.owner}/${parsed.repository}`;
-      } catch (cause) {
-        setError(value && cause instanceof Error ? cause.message : "Enter a public GitHub repository URL or attach a ZIP file.");
-        setInvalidSource(true);
-        urlInput.current?.focus();
-        return;
-      }
+    const field = fields.get("repository");
+    const value = typeof field === "string" ? field.trim() : "";
+    let source: File | InspectionInput;
+    try {
+      source = file ?? parseInspectionSource(value);
+    } catch (cause) {
+      setError(value && cause instanceof Error ? cause.message : "Enter a public GitHub repository or folder URL, or attach a ZIP file.");
+      setInvalidSource(true);
+      urlInput.current?.focus();
+      return;
     }
     const controller = new AbortController();
     const { signal } = controller;
@@ -99,13 +95,13 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
       if (workspace.status !== "ready") throw new Error(workspace.error || "Could not open the workspace. Try again.");
 
       let reportId: string;
-      if (archive) {
+      if (source instanceof File) {
         setProgress("Analyzing the ZIP archive…");
-        reportId = await analyzeArchive(archive, signal);
+        reportId = await analyzeArchive(source, signal);
       } else {
         setProgress("Starting inspection…");
         jobKey.current ||= crypto.randomUUID();
-        let job = await reviewService.queueInspection({ repository: source, ref: "", scope: "" }, jobKey.current);
+        let job = await reviewService.queueInspection(source, jobKey.current);
         signal.throwIfAborted();
         setJobId(job.id);
         while (activeJob(job.status)) {
@@ -160,7 +156,7 @@ export function AnalyzeComposer({ onComplete }: { onComplete: (id: string) => vo
       }}>
       <div className={styles.entry}>
         <label className={styles.sourceField} hidden={Boolean(file)}>
-          Public GitHub repository URL
+          Public GitHub repository or folder URL
           <span className={styles.url}>
             <Github size={19} aria-hidden="true" />
             <input ref={urlInput} type="url" name="repository"

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowRight, Ban, Check, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Clock3, CodeXml, FileJson2, FileText, FlaskConical, GitBranch, GitCommitHorizontal, Github, Info, ScanLine, ShieldCheck, Terminal, Upload } from "lucide-react";
 import { brand } from "@/lib/brand";
-import { parseRepositoryInput, parseRepositoryScope } from "@/lib/repository";
+import { parseInspectionSource } from "@/lib/repository";
 import { reviewService, type InspectionJob, type JobStatus } from "@/lib/review";
 import { sampleCatalog } from "@/lib/samples";
 import { refreshWorkspace, reviewState, WorkspaceRequestError } from "@/lib/store";
@@ -93,6 +93,12 @@ function InspectionProgress({ status, reportId, error }: { status?: JobStatus; r
   );
 }
 
+// Leave incomplete or conflicting values editable and show validation errors on submit.
+function inspectionFields(repository: string, ref: string, scope: string) {
+  try { return parseInspectionSource(repository, ref, scope); }
+  catch { return { repository, ref, scope }; }
+}
+
 function RepositoryForm({ repository, reference, directory, resume, version }: { repository: string; reference: string; directory: string; resume: string; version: string }) {
   const router = useRouter();
   const { workspace } = useWorkspace();
@@ -166,12 +172,11 @@ function RepositoryForm({ repository, reference, directory, resume, version }: {
     setError("");
     setPollError("");
     try {
-      parseRepositoryInput(url, ref);
-      const directory = parseRepositoryScope(scope);
+      const source = parseInspectionSource(url, ref, scope);
       setBusy(true);
       if (job && !activeJob(job.status)) requestKey.current = "";
       requestKey.current ||= crypto.randomUUID();
-      const queued = await reviewService.queueInspection({ repository: url.trim(), ref: ref.trim(), scope: directory,
+      const queued = await reviewService.queueInspection({ ...source,
         policyVersion: policyVersion ? Number(policyVersion) : undefined }, requestKey.current);
       setJob(queued);
       if (queued.status === "completed" && queued.reportId) router.push("/app/reports/" + queued.reportId);
@@ -192,18 +197,24 @@ function RepositoryForm({ repository, reference, directory, resume, version }: {
         <header className="ws-repository-head">
           <div className="ws-repository-title">
             <h2 id="ws-repository-title"><Github size={23} aria-hidden="true" />GitHub repository</h2>
-            <p>Enter a public repository URL. Leave the branch and directory blank to inspect the default branch in full.</p>
+            <p>Paste a public GitHub folder URL to fill in the version and directory, or enter a repository URL to choose them yourself.</p>
           </div>
           <div role="status">{statusLabel && <JobBadge status={status} label={statusLabel} />}</div>
         </header>
         <form className="ws-repository-form" onSubmit={submit} aria-labelledby="ws-repository-title" aria-busy={pending}>
           <label className="ws-field">
-            Repository URL
+            Repository or folder URL
             <span className="ws-repository-url">
               <GitBranch size={17} aria-hidden="true" />
               <input type="url" name="repository" required maxLength={512} placeholder="https://github.com/owner/repo"
                 autoCapitalize="none" spellCheck={false} value={url} disabled={pending}
-                onChange={event => { setUrl(event.target.value); setPolicyVersion(""); edit(); }} />
+                onChange={event => { setUrl(event.target.value); setPolicyVersion(""); edit(); }}
+                onBlur={() => {
+                  const source = inspectionFields(url, ref, scope);
+                  setUrl(source.repository);
+                  setRef(source.ref);
+                  setScope(source.scope);
+                }} />
             </span>
             {project && <small>Project · {project.name}</small>}
           </label>
@@ -359,9 +370,8 @@ function InspectView({ initialMode, ...source }: { repository: string; reference
 
 export default function Inspect() {
   const params = useSearchParams();
-  const repository = params.get("repository") ?? "";
-  const ref = params.get("ref") ?? "";
-  const directory = params.get("scope") ?? "";
+  const { repository, ref, scope: directory } = inspectionFields(
+    params.get("repository") ?? "", params.get("ref") ?? "", params.get("scope") ?? "");
   const resume = params.get("job") ?? "";
   const version = params.get("policy") ?? "";
   const mode = modes.find(item => item.id === params.get("mode"))?.id ?? "repository";

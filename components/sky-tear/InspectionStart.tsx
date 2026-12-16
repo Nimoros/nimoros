@@ -3,7 +3,7 @@
 import Form from "next/form";
 import { ArrowRight } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { parseRepositoryInput } from "@/lib/repository";
+import { parseInspectionSource } from "@/lib/repository";
 import styles from "./InspectionStart.module.css";
 
 export function InspectionStart() {
@@ -14,11 +14,10 @@ export function InspectionStart() {
     const field = repositoryInput.current;
     if (!field) return;
     try {
-      const { owner, repository } = parseRepositoryInput(field.value, "");
-      field.value = `https://github.com/${owner}/${repository}`;
+      parseInspectionSource(field.value);
     } catch (cause) {
       event.preventDefault();
-      setError(cause instanceof Error ? cause.message : "Enter a public GitHub repository URL.");
+      setError(cause instanceof Error ? cause.message : "Enter a public GitHub repository or folder URL.");
       field.focus();
     }
   }
@@ -30,7 +29,7 @@ export function InspectionStart() {
         <p>Choose a branch and optional skill directory in the workspace before running your inspection.</p>
       </div>
       <Form className={`${styles.form} sky-arrive`} action="/app/inspect" onSubmit={configure}>
-        <label htmlFor="inspection-start-url">Public GitHub repository URL</label>
+        <label htmlFor="inspection-start-url">Public GitHub repository or folder URL</label>
         <div className={styles.controls}>
           <input
             id="inspection-start-url"

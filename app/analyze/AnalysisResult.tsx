@@ -137,7 +137,7 @@ export function AnalysisResult({ report }: { report: Report }) {
           <Link href={"/app/reports/" + encodeURIComponent(report.id)}>Open in workspace <ArrowUpRight size={15} aria-hidden="true" /></Link>
         </div>
         <h1 id="analysis-result-title">{report.name}</h1>
-        <p className={styles.source}>{report.source}</p>
+        <p className={styles.source}>{report.source}{report.scope && ` · ${report.scope}`}</p>
       </header>
 
       <div className={styles.overview}>

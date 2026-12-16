@@ -5,7 +5,7 @@ import {
   safeSourcePath, sensitivePath, sourceKind, sourceLimit, totalSourceLimit, type SourceFiles,
 } from "../analysis/source";
 import type { Project } from "../model";
-import { parseRepositoryInput, parseRepositoryScope } from "../repository";
+import { parseInspectionSource, parseRepositoryInput, parseRepositoryScope } from "../repository";
 import { isRecord, readBytes, WorkspaceError } from "./http";
 import { archiveManifest } from "./archive-manifest";
 import { githubApiFetch } from "./github-quota";
@@ -193,7 +193,9 @@ async function loadDirectorySkill(url: string, revision: string, scope: string, 
   let repositoryId: number | null | undefined;
   if (saved.commit === revision && saved.skills.some(skill => skill.scope === scope)) {
     repositoryId = saved.repositoryId;
-  } else {
+  } else if (process.env.NEXT_RUNTIME === "nodejs") {
+    // The standalone queue worker has no Next.js cache context. On a miss it
+    // verifies the requested revision through GitHub instead.
     const { getSkillDirectory } = await import("../explorer-directory");
     const current = await getSkillDirectory();
     repositoryId = current.skills.find(skill => skill.repository === url && skill.commit === revision && skill.scope === scope)?.repositoryId;
@@ -213,14 +215,15 @@ async function loadDirectorySkill(url: string, revision: string, scope: string, 
 }
 
 export async function loadRepository(value: string, reference: string, requestSignal: AbortSignal, directory = ""): Promise<RepositorySource> {
-  let scope: string;
-  try { scope = parseRepositoryScope(directory); }
+  let source;
+  try { source = parseInspectionSource(value, reference, directory); }
   catch (error) { throw new WorkspaceError((error as Error).message, 400); }
+  const { repository, ref, scope } = source;
   const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(25_000)]);
-  const indexed = await loadDirectorySkill(value.trim(), reference.trim(), scope, signal);
+  const indexed = await loadDirectorySkill(repository, ref, scope, signal);
   if (indexed) return indexed;
-  const revision = await resolvePinnedRepository(value, reference, signal);
-  return downloadRevision(revision, scope, signal, reference.trim());
+  const revision = await resolvePinnedRepository(repository, ref, signal);
+  return downloadRevision(revision, scope, signal, ref);
 }
 
 export async function resolvePinnedRepository(value: string, reference: string, requestSignal: AbortSignal, anonymous = false): Promise<ResolvedRevision> {
@@ -233,6 +236,9 @@ export async function resolvePinnedRepository(value: string, reference: string, 
   const revision = commitBody.startsWith("{") ? (JSON.parse(commitBody) as { sha?: string })?.sha : commitBody;
   if (typeof revision !== "string" || !/^[a-f0-9]{40}$/i.test(revision)) {
     throw new WorkspaceError("GitHub did not return a valid commit identifier.", 502);
+  }
+  if (/^[a-f0-9]{40}$/i.test(ref) && revision.toLowerCase() !== ref.toLowerCase()) {
+    throw new WorkspaceError("GitHub returned a different commit than requested.", 502);
   }
 
   return { repository: project.repository, ref, revision, project };

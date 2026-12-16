@@ -2,7 +2,7 @@ import { enforceLimit } from "@/lib/server/rate-limit";
 import { activeJob } from "@/lib/workspace";
 import { reportPageSize } from "@/lib/workspace-index";
 import { after, connection, NextRequest, NextResponse } from "next/server";
-import { parseRepositoryInput, parseRepositoryScope } from "@/lib/repository";
+import { parseInspectionSource } from "@/lib/repository";
 import { describeRepository, loadRepository } from "@/lib/server/github";
 import { isRecord, readBytes, WorkspaceError } from "@/lib/server/http";
 import { cancelInspection, processInspection } from "@/lib/server/jobs";
@@ -106,10 +106,10 @@ export async function POST(request: NextRequest) {
           (input.policyVersion !== undefined && (typeof input.policyVersion !== "number" || !Number.isSafeInteger(input.policyVersion) || input.policyVersion < 1))) {
           throw new WorkspaceError("Enter a repository, valid reference, and optional relative skill directory.", 400);
         }
-        let scope: string;
-        try { parseRepositoryInput(input.repository, input.ref); scope = parseRepositoryScope(input.scope); }
+        let source;
+        try { source = parseInspectionSource(input.repository, input.ref, input.scope); }
         catch (error) { throw new WorkspaceError((error as Error).message, 400); }
-        const job = await store.enqueue(id, input.requestKey, { repository: input.repository.trim(), ref: input.ref.trim(), scope, policyVersion: input.policyVersion });
+        const job = await store.enqueue(id, input.requestKey, { ...source, policyVersion: input.policyVersion });
         after(() => processInspection(id, job.id));
         result = job;
         break;
